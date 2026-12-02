@@ -30,7 +30,7 @@ from matplotlib.colors import to_hex
 from timezonefinder import timezone_at
 
 from accuratum.core.builder import build_plot
-from accuratum.core.hints import RenderHints
+from accuratum.core.hints import LINE_STYLES, RenderHints
 from accuratum.core.plot import Plot
 from accuratum.core.project import Project, hints_from_dict
 from accuratum.core.project_io import PROJECT_FILE, StaleProjectError, load_project, save_project
@@ -138,6 +138,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         metavar="COLOR",
         help=f"Name or #rrggbb. Default {RenderHints.hourline_color}.",
+    )
+    parser.add_argument(
+        "--dayline-style",
+        choices=LINE_STYLES,
+        default=None,
+        help=f"Default {RenderHints.dayline_style}. Hourlines are always solid.",
     )
     parser.add_argument(
         "--title",
@@ -274,6 +280,7 @@ def _render_hints(args: argparse.Namespace, saved: RenderHints | None) -> Render
         label_fontsize=args.label_fontsize if args.label_fontsize is not None else base.label_fontsize,
         dayline_color=args.dayline_color or base.dayline_color,
         hourline_color=args.hourline_color or base.hourline_color,
+        dayline_style=args.dayline_style or base.dayline_style,
     )
 
 
