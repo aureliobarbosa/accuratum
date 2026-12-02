@@ -356,7 +356,7 @@ PLAN Step 5.1, 2026-09-29. Commit 2c2ef86.
   left of the frame.
 - **No frame around the drawing** (user request). The axes spines were
   matplotlib's default, not a feature; the axis numbers (plumb lengths)
-  stay.
+  stayed until issue #12 replaced them with scale bars.
 - **Tests.** The renderer keeps wide, square and tall drawings inside
   `axes_rect` and pinned to its top; the CLI's default overlays lie above
   it.
@@ -958,6 +958,33 @@ curve under it is slanted.
   contact prof. Marco Barbosa by LinkedIn or e-mail.
 - **From now on, changes come in through GitHub issues** (owner,
   2026-11-27), so this task added nothing to PLAN.md.
+
+## Scale bars instead of ticks (issue #12, 2026-12-02)
+
+- **No axis ticks.** Two bars, one horizontal and one vertical, each one
+  plumb (gnomon) long, with perpendicular end caps (markers `|` and `_`,
+  so the caps keep a fixed size in points). A printed dial is scaled at
+  print time (Step 2), so the bars say how tall to make the gnomon.
+  The numbers they replaced were in plumb lengths and meant nothing on paper.
+- **`Plot.plumb_length`** carries the length (renderers draw only what the
+  Plot says). `build_plot` copies it from the spec; `load_project` takes it
+  from the saved spec, so `project.json` does not store it twice.
+- **Placement:** just outside the lower-left corner of everything drawn
+  (polylines, plumb and label boxes measured by matplotlib, hand-moved labels
+  included), with a gap of 3 % of the data extent. The bars carry
+  `gid="scale-bar-x"`/`"scale-bar-y"`, which SVG output keeps as ids.
+- **Trap: the bars must not widen the axes limits.** Drawing them as
+  ordinary lines grew the limits by the label overhang plus the gap, so
+  the drawing shrank and the labels came out ~7 % larger in data units than
+  `defaults/placement.font_size_in_data_units` assumes, so placement would
+  miss collisions. The renderer freezes the autoscaled limits and draws the bars
+  with `clip_on=False` outside them; every `savefig` (CLI, website, gallery)
+  uses `bbox_inches="tight"`, which takes them in. Measured on five real
+  dials (−15.8°, 45°, 65°, 0°): the drawn/estimated em ratio is 1.000 again.
+- **No text on the bars,** so there is nothing to translate on the website;
+  both READMEs explain them.
+- The gallery PNGs were regenerated (the #9 trap); they reach the site
+  with the next `site-v*` release.
 
 ## Label placement lessons (from the unmerged `labels` branch)
 

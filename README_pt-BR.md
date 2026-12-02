@@ -50,6 +50,10 @@ nada.
 4. **Baixe o PDF.** Ele traz as duas metades do ano (dezembro → junho e
    junho → dezembro), prontas para imprimir.
 
+As duas barrinhas no canto inferior esquerdo de cada desenho têm o
+comprimento da altura do gnômon. Imprima o relógio no tamanho que quiser
+e faça o gnômon com a altura de uma barra.
+
 Este é o relógio de sol de Brasília (junho → dezembro de 2026):
 
 <p align="center">

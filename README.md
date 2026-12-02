@@ -49,6 +49,10 @@ needed.
 4. **Download the PDF.** It has both halves of the year (December → June
    and June → December), ready to print.
 
+The two short bars in the bottom-left corner of each drawing are as long
+as the gnomon is tall. Print the dial at any size you like, then make the
+gnomon as tall as one bar.
+
 This is the sundial for Brasília (June → December 2026):
 
 <p align="center">

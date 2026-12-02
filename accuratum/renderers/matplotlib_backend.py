@@ -24,6 +24,8 @@ def render(plot: Plot, hints: RenderHints | None = None) -> tuple[Figure, Axes]:
     ax.set_anchor("N")  # hug the header band, whatever the drawing's shape
     for spine in ax.spines.values():
         spine.set_visible(False)
+    ax.set_xticks([])  # the scale bars give the size instead
+    ax.set_yticks([])
 
     colors = {"dayline": hints.dayline_color, "hourline": hints.hourline_color}
     for poly in plot.polylines:
@@ -63,7 +65,46 @@ def render(plot: Plot, hints: RenderHints | None = None) -> tuple[Figure, Axes]:
     xp, yp = plot.plumb_xy
     ax.scatter(xp, yp, s=10, facecolors="none", edgecolors="k", linewidths=0.5, zorder=5)
 
+    _draw_scale_bars(fig, ax, plot, hints)
     return fig, ax
+
+
+SCALE_BAR_PAD = 0.03  # gap between the drawing and a scale bar, as a fraction of the data extent
+SCALE_BAR_WIDTH = 0.8  # points
+SCALE_BAR_CAP = 6.0  # length of the perpendicular end caps, in points
+
+
+def _draw_scale_bars(fig: Figure, ax: Axes, plot: Plot, hints: RenderHints) -> None:
+    """Draw a horizontal and a vertical bar, each one plumb (gnomon) long,
+    with perpendicular end caps like a map's scale bar.
+
+    They sit just outside the lower-left corner of everything already drawn
+    (lines, plumb and labels, wherever a hand edit put them), so they never
+    cover the dial. The axes limits are frozen first and the bars drawn
+    unclipped outside them: widening the limits would shrink the drawing
+    and break the label size estimate the placement heuristic relies on
+    (``defaults/placement.font_size_in_data_units``). Outputs are saved
+    with ``bbox_inches="tight"``, which takes the bars in."""
+    ax.set_xlim(ax.get_xlim())
+    ax.set_ylim(ax.get_ylim())
+    ax.apply_aspect()
+    renderer = FigureCanvasAgg(fig).get_renderer()
+    to_data = ax.transData.inverted()
+    left, bottom = ax.dataLim.x0, ax.dataLim.y0
+    for text in ax.texts:
+        box = text.get_window_extent(renderer).transformed(to_data)
+        left, bottom = min(left, box.x0), min(bottom, box.y0)
+    pad = SCALE_BAR_PAD * plot.data_extent
+    length = plot.plumb_length
+    style = {
+        "color": hints.label_color,
+        "linewidth": SCALE_BAR_WIDTH,
+        "markersize": SCALE_BAR_CAP,
+        "markeredgewidth": SCALE_BAR_WIDTH,
+        "clip_on": False,
+    }
+    ax.plot([left, left + length], [bottom - pad] * 2, marker="|", gid="scale-bar-x", **style)
+    ax.plot([left - pad] * 2, [bottom, bottom + length], marker="_", gid="scale-bar-y", **style)
 
 
 HEADER_PAD = 0.01  # figure fraction kept free on each side of the header texts

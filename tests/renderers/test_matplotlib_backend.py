@@ -85,7 +85,84 @@ def test_daylines_and_hourlines_take_their_own_colors():
         data_extent=1.0,
     )
     fig, ax = render(plot, RenderHints(dayline_color="#d55e00", hourline_color="#0072b2"))
-    assert [line.get_color() for line in ax.lines] == ["#d55e00", "#0072b2"]
+    polylines = [line for line in ax.lines if line.get_gid() not in SCALE_BARS]
+    assert [line.get_color() for line in polylines] == ["#d55e00", "#0072b2"]
+
+
+# --- scale bars instead of ticks ----------------------------------------------
+
+SCALE_BARS = ("scale-bar-x", "scale-bar-y")
+
+
+def _with_label(plot: Plot, plumb_length: float) -> Plot:
+    from dataclasses import replace
+
+    label = Label(text="12/21 long label", x=-6.0, y=-2.5, ha="right", va="top", kind="dayline")
+    return replace(plot, labels=[label], plumb_length=plumb_length)
+
+
+def _bars(ax) -> dict:
+    return {line.get_gid(): line for line in ax.lines if line.get_gid() in SCALE_BARS}
+
+
+def test_no_ticks_on_either_axis():
+    fig, ax = render(_outline(12.0, 5.0))
+    fig.canvas.draw()
+    assert len(ax.get_xticks()) == 0 and len(ax.get_yticks()) == 0
+
+
+@pytest.mark.parametrize("plumb_length", [1.0, 0.4])
+def test_two_scale_bars_are_one_plumb_long(plumb_length):
+    fig, ax = render(_with_label(_outline(12.0, 5.0), plumb_length))
+    bars = _bars(ax)
+    assert set(bars) == set(SCALE_BARS)
+    (x0, x1), (y0, y1) = bars["scale-bar-x"].get_xdata(), bars["scale-bar-x"].get_ydata()
+    assert y0 == y1 and x1 - x0 == pytest.approx(plumb_length)
+    (x0, x1), (y0, y1) = bars["scale-bar-y"].get_xdata(), bars["scale-bar-y"].get_ydata()
+    assert x0 == x1 and y1 - y0 == pytest.approx(plumb_length)
+
+
+def test_scale_bars_have_end_caps():
+    fig, ax = render(_outline(12.0, 5.0))
+    bars = _bars(ax)
+    assert bars["scale-bar-x"].get_marker() == "|"
+    assert bars["scale-bar-y"].get_marker() == "_"
+
+
+def test_scale_bars_sit_below_and_left_of_the_lines_and_labels():
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    fig, ax = render(_with_label(_outline(12.0, 5.0), 1.0))
+    canvas = FigureCanvasAgg(fig)
+    canvas.draw()
+    to_data = ax.transData.inverted()
+    renderer = canvas.get_renderer()
+    label = ax.texts[0].get_window_extent(renderer).transformed(to_data)
+    bottom = min(-2.5, label.y0)
+    left = min(-6.0, label.x0)
+    bars = _bars(ax)
+    assert max(bars["scale-bar-x"].get_ydata()) < bottom
+    assert max(bars["scale-bar-y"].get_xdata()) < left
+
+
+@pytest.mark.parametrize("width, height", [(12.0, 5.0), (4.0, 11.0)])
+def test_scale_bars_keep_the_drawing_scale_and_land_in_a_tight_save(width, height):
+    """The bars don't widen the axes limits (the label size estimate depends
+    on them), and a ``bbox_inches="tight"`` save takes them in."""
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    plot = _with_label(_outline(width, height), 1.0)
+    fig, ax = render(plot)
+    canvas = FigureCanvasAgg(fig)
+    canvas.draw()
+    renderer = canvas.get_renderer()
+    # The outline's own span plus matplotlib's default 5 % margin, as without bars.
+    assert ax.get_xlim() == pytest.approx((-0.55 * width, 0.55 * width))
+    assert ax.get_ylim() == pytest.approx((-0.55 * height, 0.55 * height))
+    tight = fig.get_tightbbox(renderer)
+    for bar in _bars(ax).values():
+        box = bar.get_window_extent(renderer).transformed(fig.dpi_scale_trans.inverted())
+        assert tight.x0 <= box.x0 and box.x1 <= tight.x1 and tight.y0 <= box.y0 and box.y1 <= tight.y1
 
 
 def test_render_leaves_pyplot_alone_and_saves_without_it():
