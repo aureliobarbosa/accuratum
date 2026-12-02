@@ -986,6 +986,27 @@ curve under it is slanted.
 - The gallery PNGs were regenerated (the #9 trap); they reach the site
   with the next `site-v*` release.
 
+## Dashed daylines (issue #14, 2026-12-02)
+
+- **Daylines are dashed by default; hourlines stay solid.** Two solid
+  families crossing in the narrow middle of the dial read as noise. The
+  hourlines are the ones a reader follows to tell the time, so they keep
+  the solid stroke and the daylines step back. Compared on Brasília and
+  Tokyo (2026, period 0) before the owner's visual approval.
+- **`RenderHints.dayline_style`**, one of `LINE_STYLES` (matplotlib's
+  named styles `solid`, `dashed`, `dotted`, `dashdot`), checked in
+  `__post_init__`. It is a render hint, outside `spec_hash`, so changing it
+  never invalidates the geometry. CLI: `--dayline-style`, saved in
+  `project.json` and overridable with `--project` like the colors.
+- **Old projects render dashed:** a `project.json` saved before this has
+  no `dayline_style` key and takes the new default. Pass
+  `--dayline-style solid` to get the old look.
+- No hourline style option: nobody asked for one. Add it the same way if
+  needed.
+- The website takes the default through `default_render_hints()`, with no
+  form field. The gallery PNGs are committed output (the #9 trap) and still
+  show solid daylines until regenerated.
+
 ## Label placement lessons (from the unmerged `labels` branch)
 
 Ported to `defaults/placement.py`. Originally recorded in

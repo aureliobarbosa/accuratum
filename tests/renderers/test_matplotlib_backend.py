@@ -89,6 +89,30 @@ def test_daylines_and_hourlines_take_their_own_colors():
     assert [line.get_color() for line in polylines] == ["#d55e00", "#0072b2"]
 
 
+def _one_of_each() -> Plot:
+    return Plot(
+        polylines=[
+            Polyline("dayline", np.array([0.0, 1.0]), np.array([0.0, 0.0]), {"kind": "dayline"}),
+            Polyline("hourline", np.array([0.0, 0.0]), np.array([0.0, 1.0]), {"kind": "hourline"}),
+        ],
+        labels=[],
+        data_extent=1.0,
+    )
+
+
+def test_daylines_are_dashed_and_hourlines_solid_by_default():
+    fig, ax = render(_one_of_each())
+    polylines = [line for line in ax.lines if line.get_gid() not in SCALE_BARS]
+    assert [line.get_linestyle() for line in polylines] == ["--", "-"]
+
+
+@pytest.mark.parametrize(("style", "drawn"), [("solid", "-"), ("dotted", ":"), ("dashdot", "-.")])
+def test_dayline_style_is_a_render_hint(style, drawn):
+    fig, ax = render(_one_of_each(), RenderHints(dayline_style=style))
+    polylines = [line for line in ax.lines if line.get_gid() not in SCALE_BARS]
+    assert [line.get_linestyle() for line in polylines] == [drawn, "-"]
+
+
 # --- scale bars instead of ticks ----------------------------------------------
 
 SCALE_BARS = ("scale-bar-x", "scale-bar-y")

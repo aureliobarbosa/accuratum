@@ -28,10 +28,11 @@ def render(plot: Plot, hints: RenderHints | None = None) -> tuple[Figure, Axes]:
     ax.set_yticks([])
 
     colors = {"dayline": hints.dayline_color, "hourline": hints.hourline_color}
+    styles = {"dayline": hints.dayline_style, "hourline": "solid"}
     for poly in plot.polylines:
         if poly.xs.size == 0:
             continue
-        ax.plot(poly.xs, poly.ys, "-", color=colors[poly.kind], linewidth=hints.line_width)
+        ax.plot(poly.xs, poly.ys, linestyle=styles[poly.kind], color=colors[poly.kind], linewidth=hints.line_width)
 
     for label in plot.labels:
         if label.hidden:

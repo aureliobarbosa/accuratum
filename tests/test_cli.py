@@ -413,6 +413,35 @@ def test_line_color_flag_overrides_a_saved_project(tmp_path):
     assert (hints.dayline_color, hints.hourline_color) == ("#d55e00", "#000000")
 
 
+def test_dayline_style_is_saved(tmp_path):
+    _generate("--dayline-style=solid")
+    render = json.loads((tmp_path / AUTO_DIR / PROJECT_FILE).read_text())["render"]
+    assert render["dayline_style"] == "solid"
+
+
+def test_dayline_style_flag_overrides_a_saved_project(tmp_path):
+    from accuratum.cli import main
+
+    _generate("--dayline-style=solid")
+    with patch("accuratum.cli._save") as save:
+        main(["--project", AUTO_DIR, "--dayline-style", "dotted"])
+    assert save.call_args.args[1].dayline_style == "dotted"
+
+
+def test_saved_dayline_style_is_kept_without_the_flag(tmp_path):
+    from accuratum.cli import main
+
+    _generate("--dayline-style=solid")
+    with patch("accuratum.cli._save") as save:
+        main(["--project", AUTO_DIR])
+    assert save.call_args.args[1].dayline_style == "solid"
+
+
+def test_unknown_dayline_style_is_rejected_by_the_cli():
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["--dayline-style", "wavy"])
+
+
 def test_unknown_color_is_rejected():
     with pytest.raises(SystemExit):
         build_parser().parse_args(["--dayline-color", "not-a-color"])

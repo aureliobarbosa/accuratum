@@ -8,6 +8,9 @@ them never invalidates the computed geometry. Renderers take ``(plot, hints)``.
 
 from dataclasses import dataclass, field
 
+LINE_STYLES = ("solid", "dashed", "dotted", "dashdot")
+"""matplotlib's named line styles, the ones ``dayline_style`` accepts."""
+
 
 @dataclass(frozen=True)
 class Overlay:
@@ -34,13 +37,18 @@ class RenderHints:
 
     Daylines and hourlines differ in color so the two families read apart.
     The defaults are the Okabe-Ito vermillion and blue, which stay distinct
-    under protan-, deutan- and tritanopia. Colors are ``#rrggbb`` strings."""
+    under protan-, deutan- and tritanopia. Colors are ``#rrggbb`` strings.
+
+    Daylines are dashed by default (issue #14): the solid grid of two line
+    families read as noise. ``dayline_style`` is one of :data:`LINE_STYLES`;
+    hourlines stay solid, since they are the lines a reader follows."""
 
     overlays: list[Overlay] = field(default_factory=list)
     figsize: tuple[float, float] = (8.0, 6.0)
     axes_rect: tuple[float, float, float, float] = (0.07, 0.05, 0.9, 0.75)
     dayline_color: str = "#d55e00"
     hourline_color: str = "#0072b2"
+    dayline_style: str = "dashed"
     line_width: float = 0.5
     label_color: str = "black"
     label_fontsize: float = 7.0
@@ -48,3 +56,7 @@ class RenderHints:
     subtitle_xy: tuple[float, float] = (0.51, 0.85)
     title_fontsize: float = 14.0
     subtitle_fontsize: float = 10.0
+
+    def __post_init__(self) -> None:
+        if self.dayline_style not in LINE_STYLES:
+            raise ValueError(f"dayline_style must be one of {LINE_STYLES}, got {self.dayline_style!r}")
