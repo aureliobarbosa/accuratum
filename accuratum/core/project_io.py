@@ -82,7 +82,7 @@ def load_project(directory: str | Path) -> Project:
     subtitle = data.get("subtitle", default_subtitle(spec))
     project = Project(
         spec=spec,
-        plot=plot_from_parts(polylines, labels, title, subtitle),
+        plot=plot_from_parts(polylines, labels, title, subtitle, spec.plumb_length),
         render=hints_from_dict(data.get("render", {})),
         provenance=data.get("provenance", {}),
     )

@@ -99,6 +99,11 @@ def test_plot_has_the_default_title_and_subtitle(plot):
     assert plot.subtitle == "2025-12-21 / 2026-06-21"
 
 
+def test_plot_carries_the_plumb_length_for_the_scale_bars():
+    spec = SundialSpec(location=PLANALTINA, timeframe=FAST_FRAME, plumb_length=0.3, grid=FAST_GRID)
+    assert build_plot(spec).plumb_length == 0.3
+
+
 def test_data_extent_is_positive(plot):
     assert plot.data_extent > 0
 

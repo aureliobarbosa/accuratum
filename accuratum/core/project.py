@@ -49,13 +49,17 @@ def project_to_dict(project: Project) -> dict[str, Any]:
     }
 
 
-def plot_from_parts(polylines: list[Polyline], labels: list[Label], title: str = "", subtitle: str = "") -> Plot:
-    """Rebuild a :class:`Plot`; ``data_extent`` is derived from the polylines."""
+def plot_from_parts(
+    polylines: list[Polyline], labels: list[Label], title: str = "", subtitle: str = "", plumb_length: float = 1.0
+) -> Plot:
+    """Rebuild a :class:`Plot`; ``data_extent`` is derived from the polylines,
+    ``plumb_length`` comes from the spec."""
     return Plot(
         polylines=polylines,
         labels=labels,
         plumb_xy=(0.0, 0.0),
         data_extent=data_extent(polylines),
+        plumb_length=plumb_length,
         title=title,
         subtitle=subtitle,
     )

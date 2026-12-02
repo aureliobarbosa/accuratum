@@ -76,6 +76,15 @@ def test_data_extent_is_recomputed_on_load(tmp_path):
     assert load_project(tmp_path).plot.data_extent == 10.0  # x from -5 to 5
 
 
+def test_plumb_length_comes_from_the_spec_on_load(tmp_path):
+    from dataclasses import replace
+
+    project = _project()
+    project.spec = replace(project.spec, plumb_length=2.5)
+    save_project(project, tmp_path)
+    assert load_project(tmp_path).plot.plumb_length == 2.5
+
+
 def test_project_json_is_short_with_one_label_per_line(tmp_path):
     save_project(_project(), tmp_path)
     text = (tmp_path / PROJECT_FILE).read_text()

@@ -57,12 +57,16 @@ class Label:
 @dataclass(frozen=True)
 class Plot:
     """What a renderer draws. ``title`` and ``subtitle`` are the exact texts
-    for the header band (``""`` for none); their placement is a render hint."""
+    for the header band (``""`` for none); their placement is a render hint.
+
+    ``plumb_length`` is the gnomon's height in data units: the length of the
+    scale bars that replace axis ticks, so a printed dial can be measured."""
 
     polylines: list[Polyline]
     labels: list[Label]
     plumb_xy: tuple[float, float] = (0.0, 0.0)
     data_extent: float = 1.0
+    plumb_length: float = 1.0
     title: str = ""
     subtitle: str = ""
 

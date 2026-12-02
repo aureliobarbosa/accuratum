@@ -56,6 +56,7 @@ def build_plot(spec: SundialSpec) -> Plot:
         labels=labels,
         plumb_xy=(0.0, 0.0),
         data_extent=extent,
+        plumb_length=spec.plumb_length,
         title=default_title(spec),
         subtitle=default_subtitle(spec),
     )
