@@ -61,6 +61,15 @@ def test_always_light_on_the_logo_white():
     assert '<meta name="color-scheme" content="light">' in HTML
 
 
+def test_the_carousel_has_no_caption_for_now():
+    # Issue #16: the city name is already in each image's title. Captions come
+    # back later with photos of real sundials; alt keeps the city for screen readers.
+    css = (STATIC / "css" / "site.css").read_text(encoding="utf-8")
+    assert "gallery-caption" not in HTML + JS
+    assert ".carousel figcaption" not in css
+    assert '$("#gallery-img").alt = entry.city;' in JS
+
+
 def test_the_brand_is_the_only_home_link_in_the_top_bar():
     # Owner's choice (issue #3): the clickable "Accuratum" brand already goes home,
     # so a separate "Home" link in the nav would be redundant.

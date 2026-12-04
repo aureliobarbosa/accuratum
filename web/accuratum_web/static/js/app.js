@@ -298,7 +298,6 @@ async function setupGallery() {
     const entry = entries[index];
     $("#gallery-img").src = `gallery/${entry.image}`;
     $("#gallery-img").alt = entry.city;
-    $("#gallery-caption").textContent = entry.city;
   };
   document.querySelectorAll(".carousel-step").forEach((button) =>
     button.addEventListener("click", () => {
