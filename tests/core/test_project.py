@@ -179,6 +179,24 @@ def test_default_line_colors_are_okabe_ito_vermillion_and_blue():
     assert (RenderHints().dayline_color, RenderHints().hourline_color) == ("#d55e00", "#0072b2")
 
 
+def test_daylines_are_dashed_by_default():
+    """Issue #14: dashed daylines make the dense grid less noisy."""
+    assert RenderHints().dayline_style == "dashed"
+
+
+def test_unknown_dayline_style_is_rejected():
+    with pytest.raises(ValueError, match="dayline_style"):
+        RenderHints(dayline_style="wavy")
+
+
+def test_dayline_style_round_trips_through_project_json():
+    from dataclasses import asdict
+
+    from accuratum.core.project import hints_from_dict
+
+    assert hints_from_dict(asdict(RenderHints(dayline_style="dotted"))).dayline_style == "dotted"
+
+
 def test_project_json_shows_the_texts_drawn(tmp_path):
     save_project(_project(), tmp_path)
     data = json.loads((tmp_path / PROJECT_FILE).read_text())

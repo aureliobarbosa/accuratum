@@ -131,6 +131,9 @@ See [PROJECT_KNOWLEDGE.md § Title and subtitle](PROJECT_KNOWLEDGE.md#title-and-
   deutan- and tritanopia.
 - `--dayline-color`/`--hourline-color` take any matplotlib color and save
   it as `#rrggbb`, the format of a browser's `<input type="color">`.
+- Daylines dashed by default (issue #14), `--dayline-style` /
+  `RenderHints.dayline_style` to change it. See
+  [PROJECT_KNOWLEDGE.md § Dashed daylines](PROJECT_KNOWLEDGE.md#dashed-daylines-issue-14-2026-12-02).
 
 See [PROJECT_KNOWLEDGE.md § Line colors](PROJECT_KNOWLEDGE.md#line-colors-step-54).
 
