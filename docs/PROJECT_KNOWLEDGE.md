@@ -1024,6 +1024,23 @@ curve under it is slanted.
 - No gallery PNG changed, so this doesn't run into the "regenerate the
   gallery once at the end" note of § Dashed daylines.
 
+## No leading zeros on the labels (issue #17, 2026-12-04)
+
+- **Hours read `7h`, dates `6/8`** (`f"{hour}h"`, `f"{month}/{day}"` in
+  `defaults/labels.py`). The format stays inline, with no helper: a later
+  issue will regionalize the date format and decide its shape then.
+- **Placement isn't affected.** Labels are found by `selector`, never by
+  text, and each one is anchored at its line end (hours centred, dates
+  right/left aligned). The only effect is the narrower box from
+  `text_box`. A label pushed out until its box clears the lines may now
+  stop a little nearer its endpoint (Edinburgh p0 `7h`: 0.04 nearer), so
+  it keeps the same `GAP_EM` from the line. On Brasília and Edinburgh
+  2026 p0 the same labels are shown and hidden as before.
+- **Saved projects keep their old texts** until `--regenerate`, because
+  labels live in `project.json`. `example-projects/` and the web gallery
+  were left as they were. The owner regenerates the gallery once, after
+  the other gallery issues (see § Dashed daylines).
+
 ## Label placement lessons (from the unmerged `labels` branch)
 
 Ported to `defaults/placement.py`. Originally recorded in

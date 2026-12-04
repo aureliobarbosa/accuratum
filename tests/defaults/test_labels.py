@@ -32,7 +32,7 @@ def test_dayline_one_label_per_month_transition():
         _dayline("2026-02-03"),
         _dayline("2026-03-01"),
     ]
-    assert select_dayline_labels(polys) == ["01/05", None, "02/03", "03/01"]
+    assert select_dayline_labels(polys) == ["1/5", None, "2/3", "3/1"]
 
 
 def test_dayline_skips_non_dayline_rows():
@@ -41,7 +41,7 @@ def test_dayline_skips_non_dayline_rows():
         _hourline(6, 0),
         _dayline("2026-02-03"),
     ]
-    assert select_dayline_labels(polys) == ["01/05", None, "02/03"]
+    assert select_dayline_labels(polys) == ["1/5", None, "2/3"]
 
 
 def test_dayline_handles_year_rollover():
@@ -52,7 +52,7 @@ def test_dayline_handles_year_rollover():
         _dayline("2025-12-28"),
         _dayline("2026-01-04"),
     ]
-    assert select_dayline_labels(polys) == ["12/21", None, "01/04"]
+    assert select_dayline_labels(polys) == ["12/21", None, "1/4"]
 
 
 # --- hourline selectors ------------------------------------------------------
@@ -65,7 +65,7 @@ def test_hourline_on_the_hour_only():
         _hourline(9, -20),
         _hourline(10, 0),
     ]
-    assert select_hourline_labels(polys, time_step_minutes=20) == ["09h", None, None, "10h"]
+    assert select_hourline_labels(polys, time_step_minutes=20) == ["9h", None, None, "10h"]
 
 
 def test_hourline_within_half_step_tolerance():
@@ -75,7 +75,7 @@ def test_hourline_within_half_step_tolerance():
         _hourline(9, 11),  # outside → excluded
         _hourline(9, -10),  # boundary other side → included
     ]
-    assert select_hourline_labels(polys, time_step_minutes=20) == ["09h", None, "09h"]
+    assert select_hourline_labels(polys, time_step_minutes=20) == ["9h", None, "9h"]
 
 
 def test_hourline_skips_non_hourline_rows():
@@ -83,4 +83,15 @@ def test_hourline_skips_non_hourline_rows():
         _dayline("2026-01-05"),
         _hourline(6, 0),
     ]
-    assert select_hourline_labels(polys, time_step_minutes=20) == [None, "06h"]
+    assert select_hourline_labels(polys, time_step_minutes=20) == [None, "6h"]
+
+
+# --- no leading zeros (issue #17) --------------------------------------------
+
+
+def test_dayline_label_drops_leading_zero_of_day_only():
+    assert select_dayline_labels([_dayline("2026-10-05")]) == ["10/5"]
+
+
+def test_hourline_two_digit_hour_unchanged():
+    assert select_hourline_labels([_hourline(12, 0)], time_step_minutes=20) == ["12h"]

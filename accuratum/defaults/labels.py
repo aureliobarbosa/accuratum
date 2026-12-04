@@ -7,10 +7,10 @@ pass in :mod:`accuratum.defaults.placement`.
 
 Rules (ported from the ``labels`` branch — see ``docs/LESSONS_LABELS.md``):
 
-- Daylines: one ``MM/DD`` label per local-month transition. The first
+- Daylines: one ``M/D`` label (no leading zeros) per local-month transition. The first
   dayline whose local month differs from the last labeled one gets the
   label; rows in the same month return ``None``.
-- Hourlines: one ``HHh`` label per row whose canonical hour falls within
+- Hourlines: one ``Hh`` label (no leading zero) per row whose canonical hour falls within
   ``time_step/2`` of the actual sampled time.
 
 Both functions are deterministic and free of I/O.
@@ -31,7 +31,7 @@ def select_dayline_labels(polylines: list[Polyline]) -> list[str | None]:
         month = int(date[5:7])
         day = int(date[8:10])
         if month != last_month:
-            labels.append(f"{month:02d}/{day:02d}")
+            labels.append(f"{month}/{day}")
             last_month = month
         else:
             labels.append(None)
@@ -46,7 +46,7 @@ def select_hourline_labels(
 
     A row is labeled iff its ``minute_offset`` lies within ``±time_step/2``
     of the canonical hour; the label is the metadata's ``hour`` value,
-    formatted ``HHh``.
+    formatted ``Hh`` (``7h``, ``12h``).
     """
     tol = time_step_minutes / 2
     labels: list[str | None] = []
@@ -57,7 +57,7 @@ def select_hourline_labels(
         offset = poly.metadata["minute_offset"]
         if abs(offset) <= tol:
             hour = poly.metadata["hour"]
-            labels.append(f"{hour:02d}h")
+            labels.append(f"{hour}h")
         else:
             labels.append(None)
     return labels

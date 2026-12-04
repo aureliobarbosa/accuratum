@@ -72,17 +72,19 @@ def test_plot_produces_some_labels(plot):
     assert "dayline" in kinds or "hourline" in kinds
 
 
-def test_dayline_labels_are_month_day_format(plot):
+def test_dayline_labels_are_month_day_format_without_leading_zeros(plot):
     for lbl in plot.labels:
         if lbl.kind == "dayline":
-            assert len(lbl.text) == 5 and lbl.text[2] == "/"
+            month, day = lbl.text.split("/")
+            assert month == str(int(month)) and day == str(int(day))
 
 
-def test_hourline_labels_are_hh_h_format(plot):
+def test_hourline_labels_are_h_format_without_leading_zero(plot):
     for lbl in plot.labels:
         if lbl.kind == "hourline":
             assert lbl.text.endswith("h")
-            assert len(lbl.text) == 3
+            hour = lbl.text[:-1]
+            assert hour == str(int(hour))
 
 
 def test_labels_carry_metadata_selectors(plot):
