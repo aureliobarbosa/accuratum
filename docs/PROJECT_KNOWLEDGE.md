@@ -1405,6 +1405,15 @@ session for the owner, who approved the plan; all are reversible.
   still a draft), and the hashes cited in this file were updated to the
   rewritten commits; `main` is force-pushed before the tags.
 
+## Website test warnings (2026-12-04)
+
+- **`httpx2` instead of `httpx` for the test client.** Starlette 1.7.0's
+  `TestClient` prefers `httpx2` and raises a `StarletteDeprecationWarning`
+  when it falls back to `httpx`; a later Starlette may drop the fallback.
+  Only the web `dev` group needed it; no code imports it. Locked at
+  2.16.2, the newest release more than two weeks old (2.18.0 was hours
+  old), with the floor at `>=2.16`.
+
 ## Label placement lessons (from the unmerged `labels` branch)
 
 Ported to `defaults/placement.py`. Originally recorded in
