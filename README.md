@@ -43,11 +43,12 @@ needed.
 
 1. **Choose the place.** Search for a city, university or address, or click
    the map.
-2. **Personalize it.** Set the year, the title and subtitle, the line
-   colors, and your own logo if you like.
+2. **Personalize it.** Choose the first half-year (the one in progress,
+   unless you change it), the title and subtitle, the line colors, and
+   your own logo if you like.
 3. **Generate.** It takes up to a minute.
-4. **Download the PDF.** It has both halves of the year (December → June
-   and June → December), ready to print.
+4. **Download the PDF.** It has two half-years in a row, one per page,
+   each from solstice to solstice, ready to print.
 
 The two short bars in the bottom-left corner of each drawing are as long
 as the gnomon is tall. Print the dial at any size you like, then make the

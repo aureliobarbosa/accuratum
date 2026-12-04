@@ -77,8 +77,8 @@
       <form id="details-form">
         <fieldset>
           <legend data-i18n="details.shared"></legend>
-          <label><span data-i18n="details.year"></span>
-            <input name="year" type="number" min="1901" max="2100" required></label>
+          <label><span data-i18n="details.firstHalfYear"></span>
+            <select name="first_half_year" required></select></label>
           <label><span data-i18n="details.daylineColor"></span>
             <input name="dayline_color" type="color" value="#d55e00"></label>
           <label><span data-i18n="details.hourlineColor"></span>
@@ -99,15 +99,15 @@
           </div>
         </fieldset>
         <div class="periods">
-          <fieldset data-period="0">
-            <legend data-i18n="details.period0"></legend>
+          <fieldset data-page="0">
+            <legend id="page-label0"></legend>
             <label><span data-i18n="details.title"></span>
               <input name="title0" maxlength="80"></label>
             <label><span data-i18n="details.subtitle"></span>
               <input name="subtitle0" maxlength="80"></label>
           </fieldset>
-          <fieldset data-period="1">
-            <legend data-i18n="details.period1"></legend>
+          <fieldset data-page="1">
+            <legend id="page-label1"></legend>
             <label><span data-i18n="details.title"></span>
               <input name="title1" maxlength="80"></label>
             <label><span data-i18n="details.subtitle"></span>
@@ -129,8 +129,8 @@
     <section id="view-result" class="view" hidden>
       <h2 data-i18n="result.heading"></h2>
       <div class="previews">
-        <figure><img id="preview0" alt=""><figcaption data-i18n="details.period0"></figcaption></figure>
-        <figure><img id="preview1" alt=""><figcaption data-i18n="details.period1"></figcaption></figure>
+        <figure><img id="preview0" alt=""><figcaption id="preview-label0"></figcaption></figure>
+        <figure><img id="preview1" alt=""><figcaption id="preview-label1"></figcaption></figure>
       </div>
       <div class="actions">
         <a class="button" href="#/details" data-i18n="common.back"></a>

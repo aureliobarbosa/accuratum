@@ -43,7 +43,7 @@ from accuratum.renderers.matplotlib_backend import render
 
 GRID = GridConfig()  # the CLI's defaults: about 10 s per half-year
 PAGES = 2  # the chosen half-year and the next one
-HALF_YEAR_CHOICES = 6  # the half-year in progress and the five after it
+HALF_YEARS_LISTED = 7  # the one in progress and six after it: six choices, each with its next page
 MAX_TEXT_LENGTH = 80
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
 MAX_IMAGE_SIDE = 2000
@@ -154,26 +154,23 @@ def _now(tz: ZoneInfo) -> datetime:
 
 
 def upcoming_half_years(lat: float, lon: float, today: date | None = None) -> list[dict[str, int | str]]:
-    """The half-year in progress at *(lat, lon)* and the ones after it, to choose the first page from.
+    """The half-year in progress at *(lat, lon)* and the ones after it, within the supported years.
 
     Each is ``{"year", "period", "start", "end"}``, with the exact solstices'
-    local dates (ISO), so the page can write its default subtitles. *today*
-    is the place's local date (default: now). A half-year whose next one
-    leaves the supported years isn't offered: the site draws both.
-    Raises ``ValueError`` for a place out of range."""
+    local dates (ISO), so the page can write its default subtitles. The page
+    offers each one that has its successor in the list as the first page,
+    since the second page is that successor. *today* is the place's local
+    date (default: now). Raises ``ValueError`` for a place out of range."""
     location = _location(lat, lon)
     tz = ZoneInfo(location.timezone)
     year, period = half_year_on(today or _now(tz).date(), tz)
-    choices: list[dict[str, int | str]] = []
-    for _ in range(HALF_YEAR_CHOICES):
-        following = next_half_year(year, period)
-        if following[0] > MAX_YEAR:
-            break
+    half_years: list[dict[str, int | str]] = []
+    while len(half_years) < HALF_YEARS_LISTED and year <= MAX_YEAR:
         frame = solstice_timeframe(year, period, tz)
         start, end = frame.start.date().isoformat(), frame.end.date().isoformat()
-        choices.append({"year": year, "period": period, "start": start, "end": end})
-        year, period = following
-    return choices
+        half_years.append({"year": year, "period": period, "start": start, "end": end})
+        year, period = next_half_year(year, period)
+    return half_years
 
 
 def _hints(request: SundialRequest, image_dir: Path | None) -> RenderHints:

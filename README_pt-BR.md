@@ -44,11 +44,12 @@ nada.
 
 1. **Escolha o local.** Procure uma cidade, universidade ou endereço, ou
    clique no mapa.
-2. **Personalize.** Defina o ano, o título e o subtítulo, as cores das
-   linhas e, se quiser, o seu próprio logotipo.
+2. **Personalize.** Escolha o semestre inicial (o que está em curso, se
+   você não mudar), o título e o subtítulo, as cores das linhas e, se
+   quiser, o seu próprio logotipo.
 3. **Gere o relógio.** Leva até um minuto.
-4. **Baixe o PDF.** Ele traz as duas metades do ano (dezembro → junho e
-   junho → dezembro), prontas para imprimir.
+4. **Baixe o PDF.** Ele traz dois semestres seguidos, um por página,
+   cada um de solstício a solstício, prontos para imprimir.
 
 As duas barrinhas no canto inferior esquerdo de cada desenho têm o
 comprimento da altura do gnômon. Imprima o relógio no tamanho que quiser

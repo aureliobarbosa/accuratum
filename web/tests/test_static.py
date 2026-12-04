@@ -197,3 +197,43 @@ def test_the_site_languages_are_the_label_languages():
 def test_the_sundial_request_sends_the_page_language():
     body = re.search(r"async function generate\(.*?\n}", JS, re.S).group(0)
     assert 'data.set("lang", I18N.lang)' in body
+
+
+# --- the first half-year (issue #5) ---------------------------------------------
+
+
+def test_a_first_half_year_dropdown_replaces_the_year_field():
+    details = re.search(r'<section id="view-details".*?</section>', HTML, re.S).group(0)
+    assert re.search(r'<select name="first_half_year"[^>]*\brequired\b', details)
+    assert 'data-i18n="details.firstHalfYear"' in details
+    assert 'name="year"' not in details
+    assert "fetch(`api/half-years?" in JS
+
+
+def test_the_page_headings_follow_the_order_of_the_pages():
+    # The first page may be June → December, so no heading is fixed in the markup.
+    assert "details.period" not in HTML + JS
+    for i in (0, 1):
+        assert f'id="page-label{i}"' in HTML
+        assert f'id="preview-label{i}"' in HTML
+    assert 'I18N.t("details.halfYear0"' in JS and 'I18N.t("details.halfYear1"' in JS
+
+
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_half_year_names_carry_both_years(lang):
+    for key in ("details.halfYear0", "details.halfYear1"):
+        assert set(re.findall(r"\{\w+\}", LOCALES[lang][key])) == {"{from}", "{to}"}, (lang, key)
+        assert " → " in LOCALES[lang][key]
+
+
+def test_the_default_subtitles_use_the_servers_exact_dates():
+    # Issue #21: the solstices' local dates come from api/half-years, not the 21st.
+    body = re.search(r"function subtitleFor\(.*?\n}", JS, re.S).group(0)
+    assert "21" not in body
+    assert ".start" in body and ".end" in body
+
+
+def test_the_request_names_the_first_half_year():
+    generate = re.search(r"async function generate\(.*?\n}", JS, re.S).group(0)
+    assert 'data.set("year"' in generate and 'data.set("period"' in generate
+    assert "f.year" not in JS

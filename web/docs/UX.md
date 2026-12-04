@@ -77,30 +77,39 @@ reasons: Nominatim's usage policy forbids autocomplete, and it allows
 
 ## 3. Details
 
-The user always gets both halves of the year, one page each, in a single
-PDF: period 0 (Dec→Jun) and period 1 (Jun→Dec). There is no period field.
+The user gets two half-years in a row, one page each, in a single PDF: the
+**first half-year** they choose and the one after it (after June → December
+of one year comes December → June of the next). Each runs between the exact
+solstices' local dates. The owner's call (issue #5, 2026-12-04): "show
+possible semesters to print and allow the user to select them". It replaced
+a year field that always gave December → June and June → December of that
+year, so in December the default was a half-year already over.
 
 The page holds the remaining inputs, already filled with every value that
 can be worked out automatically.
 
 **Shared by both pages**, entered once:
 
-- **year**: the current year;
+- **first half-year**: a dropdown of the half-year in progress at the place
+  (the default) and the five after it, named like "June 2026 → December
+  2026". The server lists them (`GET /api/half-years`), with their local
+  start and end dates, because it knows the place's timezone and the
+  solstices;
 - **dayline color** and **hourline color**: two `<input type="color">`
   pickers, set to the library's defaults (`#d55e00`, `#0072b2`, chosen to
   stay distinct for color-blind readers; see PROJECT_KNOWLEDGE.md § Line
   colors);
 - the logo and compass (below).
 
-**One form per period** (Dec→Jun, Jun→Dec), like the CLI's `--title` and
-`--subtitle` on each project:
+**One form per page**, headed with its half-year in the pages' order, like
+the CLI's `--title` and `--subtitle` on each project:
 
 - **title**: the place's name (default: the name, or the coordinates when
   there is none; see `defaults/titles.py`);
-- **subtitle**: that period's date range, written the language's way and
-  joined by an arrow (default: `dd/mm/yyyy → dd/mm/yyyy`; `mm/dd/yyyy` in
-  English). Changing the year or the language updates a subtitle the user
-  hasn't edited.
+- **subtitle**: that half-year's solstice dates, written the language's
+  way and joined by an arrow (default: `dd/mm/yyyy → dd/mm/yyyy`;
+  `mm/dd/yyyy` in English). Changing the first half-year or the language
+  updates a subtitle the user hasn't edited.
 
 The date and hour labels are not editable on the site (see below). The
 date labels are written in the page's language (issue #18): `21/12` in

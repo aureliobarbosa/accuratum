@@ -10,6 +10,8 @@ const NOMINATIM_GAP_MS = 1100; // Nominatim allows 1 request per second
 const state = {
   place: null, // {lat, lon, name}
   result: null, // {pngs: [...], pdf: "..."}
+  resultPages: null, // the two half-years of the result
+  halfYears: null, // [{year, period, start, end}] at the place, from api/half-years
   seconds: null, // how long the last sundial took, request to response
   images: { logo: null, compass: null }, // File, or null for the default
   pdfUrl: null,
@@ -76,7 +78,11 @@ function choosePlace(lat, lon, name) {
   }
   const changed = !state.place || state.place.lat !== lat || state.place.lon !== lon;
   state.place = { lat, lon, name };
-  if (changed) state.result = null;
+  if (changed) {
+    state.result = null;
+    forgetHalfYears();
+    loadHalfYears(); // ready by the time the visitor reaches the details
+  }
   if (marker) marker.setLatLng([lat, lon]);
   else marker = L.marker([lat, lon]).addTo(map);
   $("#place").textContent = I18N.t("location.chosen", { place: placeLabel() });
@@ -151,31 +157,97 @@ async function search(event) {
 const form = () => $("#details-form");
 const edited = new Set(); // title/subtitle fields the visitor has typed in
 
-function formatDate(year, month, day) {
-  // The language's usual numeric date (details.dateFormat, e.g. dd/mm/yyyy).
-  const pad = (n) => String(n).padStart(2, "0");
-  return I18N.t("details.dateFormat").replace("dd", pad(day)).replace("mm", pad(month)).replace("yyyy", year);
+let halfYearsFor = null; // "lat,lon" of the half-years loaded or on their way
+
+function formatDate(iso) {
+  // An ISO date (yyyy-mm-dd) written the language's usual way (details.dateFormat, e.g. dd/mm/yyyy).
+  const [year, month, day] = iso.split("-");
+  return I18N.t("details.dateFormat").replace("dd", day).replace("mm", month).replace("yyyy", year);
 }
 
-function subtitleFor(year, period) {
-  // The solstice-to-solstice dates, written the visitor's way (issue #19).
-  const [start, end] = period === 0 ? [[year - 1, 12, 21], [year, 6, 21]] : [[year, 6, 21], [year, 12, 21]];
-  return `${formatDate(...start)} → ${formatDate(...end)}`;
+function subtitleFor(half) {
+  // The exact solstices' local dates, from the server, written the visitor's way (issue #19).
+  return `${formatDate(half.start)} → ${formatDate(half.end)}`;
+}
+
+function halfYearName(half) {
+  const years = { from: half.start.slice(0, 4), to: half.end.slice(0, 4) };
+  return half.period === 0 ? I18N.t("details.halfYear0", years) : I18N.t("details.halfYear1", years);
+}
+
+function forgetHalfYears() {
+  state.halfYears = null;
+  halfYearsFor = null;
+  form().first_half_year.replaceChildren();
+}
+
+async function loadHalfYears() {
+  // The half-year in progress at the place and the ones after it (issue #5),
+  // with their solstices' local dates. The server knows the place's timezone.
+  const { lat, lon } = state.place;
+  const key = `${lat},${lon}`;
+  if (halfYearsFor === key) return;
+  halfYearsFor = key;
+  const status = $("#details-status");
+  try {
+    const response = await fetch(`api/half-years?${new URLSearchParams({ lat, lon })}`);
+    if (!response.ok) throw new Error(`${response.status}`);
+    const body = await response.json();
+    if (halfYearsFor !== key) return; // another place was chosen meanwhile
+    state.halfYears = body.half_years;
+    if (status.textContent === I18N.t("details.network")) status.textContent = "";
+    fillHalfYears();
+  } catch {
+    if (halfYearsFor !== key) return;
+    halfYearsFor = null; // tried again on the next visit to the details
+    status.textContent = I18N.t("details.network");
+  }
+}
+
+function fillHalfYears() {
+  // Each half-year followed by another in the list can start the two pages.
+  // The first one, the default, is the half-year in progress.
+  const select = form().first_half_year;
+  const choices = state.halfYears.slice(0, -1);
+  select.replaceChildren(...choices.map((half, i) => new Option(halfYearName(half), String(i))));
+  select.value = "0";
+  resetTitles();
+}
+
+function chosenPages() {
+  // The two half-years drawn: the chosen one and the next.
+  const value = form().first_half_year.value;
+  if (!state.halfYears || value === "") return null;
+  return [state.halfYears[Number(value)], state.halfYears[Number(value) + 1]];
+}
+
+function labelPages() {
+  // Names follow the language; the headings follow the pages' order.
+  if (state.halfYears) {
+    for (const option of form().first_half_year.options) {
+      option.textContent = halfYearName(state.halfYears[Number(option.value)]);
+    }
+  }
+  const pages = chosenPages();
+  [0, 1].forEach((i) => ($(`#page-label${i}`).textContent = pages ? halfYearName(pages[i]) : ""));
+  if (state.resultPages) {
+    [0, 1].forEach((i) => ($(`#preview-label${i}`).textContent = halfYearName(state.resultPages[i])));
+  }
 }
 
 function fillDetails() {
-  const f = form();
-  if (!f.year.value) f.year.value = new Date().getFullYear();
+  if (!state.halfYears) loadHalfYears();
   resetTitles();
 }
 
 function resetTitles() {
   const f = form();
-  const year = Number(f.year.value) || new Date().getFullYear();
-  for (const period of [0, 1]) {
-    if (state.place && !edited.has(`title${period}`)) f[`title${period}`].value = placeLabel();
-    if (!edited.has(`subtitle${period}`)) f[`subtitle${period}`].value = subtitleFor(year, period);
+  const pages = chosenPages();
+  for (const i of [0, 1]) {
+    if (state.place && !edited.has(`title${i}`)) f[`title${i}`].value = placeLabel();
+    if (pages && !edited.has(`subtitle${i}`)) f[`subtitle${i}`].value = subtitleFor(pages[i]);
   }
+  labelPages();
 }
 
 function setupImageChoice(box) {
@@ -219,10 +291,17 @@ async function generate(event) {
   const f = form();
   const button = $("#generate");
   const status = $("#details-status");
+  const pages = chosenPages();
+  if (!pages) {
+    status.textContent = I18N.t("details.network"); // the half-years never arrived
+    return;
+  }
   const data = new FormData();
   data.set("lat", state.place.lat);
   data.set("lon", state.place.lon);
-  for (const name of ["year", "dayline_color", "hourline_color", "title0", "subtitle0", "title1", "subtitle1"]) {
+  data.set("year", pages[0].year); // the first page; the server adds the next half-year
+  data.set("period", pages[0].period);
+  for (const name of ["dayline_color", "hourline_color", "title0", "subtitle0", "title1", "subtitle1"]) {
     data.set(name, f[name].value);
   }
   data.set("lang", I18N.lang); // the date labels follow the page's language
@@ -247,7 +326,7 @@ async function generate(event) {
     }
     status.textContent = "";
     state.seconds = (performance.now() - started) / 1000;
-    showResult(body, f.title0.value, f.year.value);
+    showResult(body, f.title0.value, pages);
   } catch {
     status.textContent = I18N.t("details.network");
   } finally {
@@ -264,15 +343,18 @@ function slug(text) {
   return s.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "accuratum";
 }
 
-function showResult(result, title, year) {
+function showResult(result, title, pages) {
   state.result = result;
+  state.resultPages = pages;
   result.pngs.forEach((png, i) => ($(`#preview${i}`).src = `data:image/png;base64,${png}`));
   const bytes = Uint8Array.from(atob(result.pdf), (c) => c.charCodeAt(0));
   if (state.pdfUrl) URL.revokeObjectURL(state.pdfUrl);
   state.pdfUrl = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
   const download = $("#download");
   download.href = state.pdfUrl;
-  download.download = `accuratum-${slug(title)}-${year}.pdf`;
+  // From the first page's start to the second's end, e.g. accuratum-brasilia-2026-06-2027-06.pdf
+  download.download = `accuratum-${slug(title)}-${pages[0].start.slice(0, 7)}-${pages[1].end.slice(0, 7)}.pdf`;
+  labelPages();
   showElapsed();
   location.hash = "#/result";
 }
@@ -352,7 +434,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!$("#view-location").hidden) showMap();
     showElapsed();
     showVersions();
-    resetTitles(); // untouched subtitles follow the language's date format
+    resetTitles(); // untouched subtitles follow the language's date format; half-year names too
   });
 
   $("#search-form").addEventListener("submit", search);
@@ -361,7 +443,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   form().addEventListener("input", (event) => {
     const name = event.target.name || "";
     if (/^(sub)?title[01]$/.test(name)) edited.add(name);
-    if (name === "year") resetTitles();
+    if (name === "first_half_year") resetTitles();
     if (name) state.result = null;
   });
   document.querySelectorAll(".image-choice").forEach(setupImageChoice);

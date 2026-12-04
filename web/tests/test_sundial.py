@@ -180,7 +180,7 @@ def test_the_pages_are_the_chosen_half_year_then_the_next():
 
 def test_upcoming_half_years_start_with_the_one_in_progress():
     choices = upcoming_half_years(-15.78, -47.92, today=date(2026, 12, 4))
-    assert len(choices) == 6
+    assert len(choices) == 7  # six to choose from, each with the next one's dates
     assert choices[:2] == [
         {"year": 2026, "period": 1, "start": "2026-06-21", "end": "2026-12-21"},
         {"year": 2027, "period": 0, "start": "2026-12-21", "end": "2027-06-21"},
@@ -195,9 +195,10 @@ def test_upcoming_half_years_use_the_local_solstice_dates():
     assert choices[0] == {"year": 2026, "period": 1, "start": "2026-06-21", "end": "2026-12-22"}
 
 
-def test_upcoming_half_years_stop_where_the_next_page_would_leave_the_range():
+def test_upcoming_half_years_stop_at_the_end_of_the_supported_years():
+    # The page then offers only Dec 2099 → Jun 2100, the one followed by another.
     choices = upcoming_half_years(-15.78, -47.92, today=date(2099, 12, 25))
-    assert [(c["year"], c["period"]) for c in choices] == [(2100, 0)]
+    assert [(c["year"], c["period"]) for c in choices] == [(2100, 0), (2100, 1)]
 
 
 def test_upcoming_half_years_reject_a_place_out_of_range():
