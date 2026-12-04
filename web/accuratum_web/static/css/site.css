@@ -111,6 +111,18 @@ input[type="color"] {
 }
 .carousel-step:hover { border-color: var(--accent); color: var(--accent); }
 
+/* Gallery page: every sundial, one column on phones, up to three on wide screens. */
+.gallery-grid {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+}
+.gallery-grid a { display: block; border-radius: var(--radius); }
+.gallery-grid img {
+  display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain;
+  background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+}
+.gallery-grid a:hover img { border-color: var(--accent); }
+
 /* --- buttons --- */
 .button {
   display: inline-flex;

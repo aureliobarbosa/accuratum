@@ -237,3 +237,38 @@ def test_the_request_names_the_first_half_year():
     generate = re.search(r"async function generate\(.*?\n}", JS, re.S).group(0)
     assert 'data.set("year"' in generate and 'data.set("period"' in generate
     assert "f.year" not in JS
+
+
+# --- the gallery (issue #22) ------------------------------------------------------
+
+
+def test_the_gallery_sits_between_about_and_contact():
+    nav = re.search(r'<nav class="nav">(.*?)</nav>', HTML, re.S).group(1)
+    assert re.findall(r'href="#/(\w+)"', nav) == ["about", "gallery", "contact"]
+    assert '<a href="#/gallery" data-i18n="nav.gallery"></a>' in nav
+    views = re.search(r"const VIEWS = \[(.*?)\];", JS).group(1)
+    assert '"gallery"' in views
+
+
+@pytest.mark.parametrize(
+    ("lang", "word"), [("pt-BR", "Galeria"), ("en", "Gallery"), ("es", "Galería"), ("fr", "Galerie")]
+)
+def test_the_gallery_link_is_translated(lang, word):
+    keys = list(LOCALES[lang])
+    assert LOCALES[lang]["nav.gallery"] == word
+    assert keys.index("nav.about") < keys.index("nav.gallery") < keys.index("nav.contact")
+
+
+def test_the_gallery_view_lists_every_image_linked_full_size():
+    # All images of gallery/index.json in its order, each a plain link to its own PNG.
+    # No captions for now: they would need translating (owner, issue #22).
+    section = re.search(r'<section id="view-gallery".*?</section>', HTML, re.S).group(0)
+    assert '<h2 data-i18n="nav.gallery"></h2>' in section
+    assert '<ul id="gallery-grid" class="gallery-grid"></ul>' in section
+    body = re.search(r"function fillGalleryPage\(.*?\n}", JS, re.S).group(0)
+    assert "entries.map(" in body  # every entry, in the manifest's order
+    assert "link.href = `gallery/${entry.image}`" in body
+    assert "img.src = `gallery/${entry.image}`" in body
+    assert "img.alt = entry.city" in body
+    assert 'img.loading = "lazy"' in body
+    assert "figcaption" not in body and "subtitle" not in body

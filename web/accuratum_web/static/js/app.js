@@ -1,4 +1,5 @@
-// The four views of web/docs/UX.md: home → location → details → result.
+// The four views of web/docs/UX.md: home → location → details → result,
+// plus the About, Gallery and Contact pages of the top bar.
 // Hash routing keeps the browser's Back button working.
 "use strict";
 
@@ -21,7 +22,7 @@ const $ = (selector) => document.querySelector(selector);
 
 // --- routing -----------------------------------------------------------------
 
-const VIEWS = ["home", "location", "details", "result", "about", "contact"];
+const VIEWS = ["home", "location", "details", "result", "about", "gallery", "contact"];
 
 function route() {
   let view = location.hash.replace(/^#\/?/, "") || "home";
@@ -366,8 +367,8 @@ function showElapsed() {
   $("#elapsed").textContent = I18N.t("result.elapsed", { seconds });
 }
 
-// --- landing carousel --------------------------------------------------------
-// One sundial at a time, generated beforehand (accuratum_web/gallery.py).
+// --- gallery: the Gallery page and the landing carousel ----------------------
+// Sundials generated beforehand (accuratum_web/gallery.py), listed in gallery/index.json.
 
 const CAROUSEL_MS = 6000;
 
@@ -381,13 +382,37 @@ async function setupGallery() {
     return;
   }
   if (!entries.length) return;
+  fillGalleryPage(entries);
+  setupCarousel(entries);
+}
+
+function fillGalleryPage(entries) {
+  // Every image, in the manifest's order, each a link to its own PNG to see it full size.
+  // Lazy: the images load only once the Gallery page is shown.
+  const items = entries.map((entry) => {
+    const img = document.createElement("img");
+    img.src = `gallery/${entry.image}`;
+    img.alt = entry.city;
+    img.loading = "lazy";
+    const link = document.createElement("a");
+    link.href = `gallery/${entry.image}`;
+    link.append(img);
+    const item = document.createElement("li");
+    item.append(link);
+    return item;
+  });
+  $("#gallery-grid").replaceChildren(...items);
+}
+
+function setupCarousel(entries) {
+  // One sundial at a time on the landing page.
   let index = 0;
   let timer = null;
   const show = (i) => {
     index = (i + entries.length) % entries.length;
     const entry = entries[index];
-    $("#gallery-img").src = `gallery/${entry.image}`;
-    $("#gallery-img").alt = entry.city;
+    $("#carousel-img").src = `gallery/${entry.image}`;
+    $("#carousel-img").alt = entry.city;
   };
   document.querySelectorAll(".carousel-step").forEach((button) =>
     button.addEventListener("click", () => {
@@ -396,7 +421,7 @@ async function setupGallery() {
     }),
   );
   show(0);
-  $("#gallery").hidden = false;
+  $("#carousel").hidden = false;
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     timer = setInterval(() => show(index + 1), CAROUSEL_MS);
   }

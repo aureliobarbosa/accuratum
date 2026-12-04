@@ -16,6 +16,7 @@
     <a class="brand" href="#/">Accuratum</a>
     <nav class="nav">
       <a href="#/about" data-i18n="nav.about"></a>
+      <a href="#/gallery" data-i18n="nav.gallery"></a>
       <a href="#/contact" data-i18n="nav.contact"></a>
     </nav>
     <div class="topbar-end">
@@ -40,12 +41,12 @@
         <p class="tagline" data-i18n="home.tagline"></p>
         <a class="button primary" href="#/location" data-i18n="home.generate"></a>
       </div>
-      <div class="carousel" id="gallery" hidden>
+      <div class="carousel" id="carousel" hidden>
         <button type="button" class="carousel-step" data-step="-1">
           <span aria-hidden="true">‹</span><span class="visually-hidden" data-i18n="home.previous"></span>
         </button>
         <figure>
-          <img id="gallery-img" alt="">
+          <img id="carousel-img" alt="">
         </figure>
         <button type="button" class="carousel-step" data-step="1">
           <span aria-hidden="true">›</span><span class="visually-hidden" data-i18n="home.next"></span>
@@ -142,6 +143,11 @@
     <section id="view-about" class="view" hidden>
       <h2 data-i18n="nav.about"></h2>
       <div class="prose" data-i18n-html="about"></div>
+    </section>
+
+    <section id="view-gallery" class="view" hidden>
+      <h2 data-i18n="nav.gallery"></h2>
+      <ul id="gallery-grid" class="gallery-grid"></ul>
     </section>
 
     <section id="view-contact" class="view" hidden>
