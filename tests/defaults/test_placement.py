@@ -149,6 +149,27 @@ def test_plumb_exclusion_drops_hour_labels_near_origin():
     assert "07h" in visible
 
 
+def test_plumb_exclusion_is_half_a_plumb_length_whatever_the_drawing_size():
+    # Brasília's 12h (issue #13): its ends are 0.14 and 0.82 plumb lengths
+    # from the plumb, while the drawing spans 11.34 (2·cot 10°, the horizon
+    # cut). 12 % of that (1.36) hid every label from 10h to 14h in the tropics.
+    polys = [_hourline(12, xs=[0.0, 0.0], ys=[-0.14, 0.82])]
+    labels = place_labels(polys, [None], ["12h"], data_extent=11.34, em=EM)
+    assert [(lbl.va, lbl.hidden) for lbl in labels] == [("top", True), ("bottom", False)]
+    # The disk grows with the plumb: half of 2.0 reaches the upper end too.
+    labels = place_labels(polys, [None], ["12h"], data_extent=11.34, em=EM, plumb_length=2.0)
+    assert all(lbl.hidden for lbl in labels)
+
+
+def test_hour_label_never_covers_the_plumb_mark():
+    # The upper end is outside any exclusion disk, but the label above it
+    # would reach over the plumb mark at the origin.
+    polys = [_hourline(12, xs=[0.0, 0.0], ys=[-3.0, -0.6])]
+    labels = place_labels(polys, [None], ["12h"], data_extent=10.0, em=0.5, plumb_exclusion=0.0)
+    upper = next(lbl for lbl in labels if lbl.va == "bottom")
+    assert upper.hidden
+
+
 # --- suppressed labels are kept, hidden ----------------------------------------
 
 
@@ -262,14 +283,15 @@ def test_hour_label_hides_when_its_text_overlaps_a_day_label():
 def test_label_falls_back_to_where_its_line_would_continue():
     # 06h ends on a steep solstice curve, flanked above and below by the
     # neighbouring hour lines (Reykjavik). Up and down are blocked; past the
-    # end of its own line (to the right, inside the dial) is free.
+    # end of its own line (to the right, inside the dial) is free. The
+    # plumb sits far to the left.
     polys = [
-        _dayline("2026-06-21", xs=[0.0, 0.0], ys=[-1.0, 1.0]),
-        _hourline(5, xs=[-1.0, 0.0], ys=[0.1, 0.1]),
-        _hourline(6, xs=[-1.0, 0.0], ys=[0.0, 0.0]),
-        _hourline(7, xs=[-1.0, 0.0], ys=[-0.1, -0.1]),
+        _dayline("2026-06-21", xs=[3.0, 3.0], ys=[-1.0, 1.0]),
+        _hourline(5, xs=[2.0, 3.0], ys=[0.1, 0.1]),
+        _hourline(6, xs=[2.0, 3.0], ys=[0.0, 0.0]),
+        _hourline(7, xs=[2.0, 3.0], ys=[-0.1, -0.1]),
     ]
-    labels = place_labels(polys, [None] * 4, [None, None, "06h", None], data_extent=10.0, em=EM, plumb_exclusion=0.0)
+    labels = place_labels(polys, [None] * 4, [None, None, "06h", None], data_extent=10.0, em=EM)
     end = next(lbl for lbl in labels if lbl.selector["end"] == "end")
     assert not end.hidden
-    assert end.ha == "left" and end.va == "center" and end.x > 0.0
+    assert end.ha == "left" and end.va == "center" and end.x > 3.0

@@ -264,3 +264,20 @@ def test_hour_lines_and_labels_exist_where_the_local_day_straddles_utc_midnight(
     assert sum(p.kind == "hourline" for p in plot.polylines) > 20
     assert {p.metadata["minute_offset"] for p in plot.polylines if p.kind == "hourline"} == {-20, 0, 20}
     assert any(lab.kind == "hourline" and not lab.hidden for lab in plot.labels)
+
+
+@pytest.mark.parametrize(
+    "lat, lon, tz_name", [(-15.78, -47.92, "America/Sao_Paulo"), (10.49, -66.88, "America/Caracas")]
+)
+@pytest.mark.parametrize("start, end", [((2025, 12, 21), (2026, 6, 21)), ((2026, 6, 21), (2026, 12, 21))])
+def test_tropical_dials_label_an_hour_between_9h_and_15h(lat, lon, tz_name, start, end):
+    """The plumb-exclusion disk (12 % of the drawing) used to cover every
+    mid-day line end in the tropics (issue #13)."""
+    tz = ZoneInfo(tz_name)
+    spec = SundialSpec(
+        location=Location(lat=lat, lon=lon, timezone=tz_name),
+        timeframe=TimeFrame(start=datetime(*start, tzinfo=tz), end=datetime(*end, tzinfo=tz)),
+        grid=HOURLY_GRID,
+    )
+    shown = {lab.selector["hour"] for lab in build_plot(spec).labels if lab.kind == "hourline" and not lab.hidden}
+    assert shown & set(range(10, 15))

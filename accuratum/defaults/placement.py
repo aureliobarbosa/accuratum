@@ -10,6 +10,12 @@ Heuristic ported from the ``labels`` branch (see ``docs/LESSONS_LABELS.md``):
   first sample" put both labels on the drawing there). 1-D collision check
   on ``|Δx|``. Endpoints inside the plumb-exclusion disk
   are dropped (the noon cluster is hopeless).
+- The disk's radius is half a plumb length. The hour lines crowd the plumb
+  on a scale set by the plumb itself (noon shadows end 0.14 and 0.82 plumb
+  lengths from it at Brasília), not by the drawing, whose size comes from
+  the horizon cut (2·cot 10° ≈ 11.3 plumb lengths). A radius of 12 % of the
+  drawing (1.36 plumb lengths) hid every mid-day label in the tropics
+  (issue #13).
 - Labels collide only with labels on the same side (same kind and
   alignment, i.e. left/right or below/above): a
   line's two endpoints nearly share y (daylines) or x (hourlines), so a
@@ -17,7 +23,7 @@ Heuristic ported from the ``labels`` branch (see ``docs/LESSONS_LABELS.md``):
 - Hour labels also yield to every day label on ``|Δx|`` (days are placed
   first), since both converge at the period edges.
 - Tolerance and exclusion default to ``0.04 × data_extent`` and
-  ``0.12 × data_extent`` respectively.
+  ``0.5 × plumb_length`` respectively.
 
 The checks above compare anchor points only. On top of them each label's
 text box is estimated in data units (``em`` is the font size there, see
@@ -34,7 +40,8 @@ text box is estimated in data units (``em`` is the font size there, see
   ends mid-drawing, the sun under the horizon cut) and is hidden.
 - A label whose box overlaps an already placed one is hidden: anchors can
   be far apart while the texts overlap (``12/21`` extends left of its
-  anchor, over an ``11h`` beside it).
+  anchor, over an ``11h`` beside it). So is one whose box would cover the
+  plumb mark at the origin.
 
 Suppressed labels are not dropped: they come back with ``hidden=True`` so a
 human can restore one by editing the project file. Each endpoint label has
@@ -64,6 +71,8 @@ GAP_EM = 0.2  # distance from the endpoint to the label's near edge
 PAD_EM = 0.1  # free space required around a label's box
 PUSH_STEP_EM = 0.1
 MAX_PUSH_EM = 2.0
+PLUMB_MARK_EM = 0.25  # half the plumb mark's width: the renderer's 10 pt² circle beside 7 pt text
+PLUMB_EXCLUSION = 0.5  # radius of the plumb-exclusion disk, in plumb lengths
 
 Box = tuple[float, float, float, float]  # x0, y0, x1, y1
 
@@ -180,6 +189,7 @@ def place_labels(
     tolerance: float | None = None,
     plumb_exclusion: float | None = None,
     em: float | None = None,
+    plumb_length: float = 1.0,
 ) -> list[Label]:
     """Resolve label texts to ``Label`` objects with absolute positions.
 
@@ -190,17 +200,20 @@ def place_labels(
 
     *em* is the label font size in data units; ``None`` estimates it for the
     default render hints, ``0`` turns the text-box checks off.
+    *plumb_length* sets the default *plumb_exclusion* radius.
     """
     if tolerance is None:
         tolerance = 0.04 * data_extent
     if plumb_exclusion is None:
-        plumb_exclusion = 0.12 * data_extent
+        plumb_exclusion = PLUMB_EXCLUSION * plumb_length
     if em is None:
         em = font_size_in_data_units(polylines)
     segs = _segments(polylines)
 
     placed: list[tuple[float, float, str, str]] = []
-    boxes: list[Box] = []
+    # The plumb mark counts as a placed text: a label over it is hidden.
+    mark = PLUMB_MARK_EM * em
+    boxes: list[Box] = [(-mark, -mark, mark, mark)] if em > 0.0 else []
     out: list[Label] = []
 
     def _clear_spot(

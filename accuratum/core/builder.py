@@ -58,6 +58,7 @@ def build_plot(spec: SundialSpec, label_lang: str = DEFAULT_LABEL_LANG) -> Plot:
         dl_labels,
         hl_labels,
         data_extent=extent,
+        plumb_length=spec.plumb_length,
     )
 
     return Plot(
