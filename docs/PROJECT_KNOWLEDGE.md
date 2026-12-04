@@ -1029,7 +1029,8 @@ curve under it is slanted.
 
 - **Hours read `7h`, dates `6/8`** (`f"{hour}h"`, `f"{month}/{day}"` in
   `defaults/labels.py`). The format stays inline, with no helper: a later
-  issue will regionalize the date format and decide its shape then.
+  issue will regionalize the date format and decide its shape then
+  (it did: § Localized date labels, where `6/8` became `8/6` in pt-BR).
 - **Placement isn't affected.** Labels are found by `selector`, never by
   text, and each one is anchored at its line end (hours centred, dates
   right/left aligned). The only effect is the narrower box from
@@ -1091,6 +1092,59 @@ curve under it is slanted.
 - The gallery PNGs still show black labels: not regenerated on purpose
   (see § Dashed daylines).
 - Commit: 4dd9e06.
+
+## Localized date labels (issue #18, 2026-12-04)
+
+- **December 21 reads `21/12` in pt-BR, es and fr, and `Dec 21` in en**
+  (a teacher's feedback in the issue; formats chosen by the owner). Day
+  and month have no leading zeros (`6/8`, `Aug 6`, see § No leading
+  zeros). Hour labels (`7h`) are the same in every language.
+  `date_label(month, day, lang)` in `defaults/labels.py` is the one place
+  the format lives.
+- **English month names are hard-coded** (`ENGLISH_MONTHS`), with no
+  babel, `locale` or gettext: the system locale would make the output
+  depend on the machine, and four languages need one table.
+- **The language is a label-generation parameter, not part of
+  `SundialSpec`:** `build_plot(spec, label_lang="pt-BR")`. It changes the
+  labels only, so it stays out of `spec_hash` and no saved project goes
+  stale. `build_plot` checks it before the slow part
+  (`check_label_lang`), so a bad hand-edited value fails at once.
+- **Saved as `Project.label_lang`**, a top-level `label_lang` key in
+  `project.json` next to `labels`. `--regenerate` reads it, so new labels
+  keep the project's language. A `project.json` saved before this has no
+  key and loads as pt-BR; its saved texts (`12/21`) stay as they are until
+  `--regenerate`, as in § No leading zeros.
+- **CLI: `--label-lang {pt-BR,en,es,fr}`, default pt-BR** (owner's choice),
+  which turns the CLI's default date text from `12/21` into `21/12`.
+  **With `--project` it needs `--regenerate`** (a parser error otherwise).
+  Relabelling a saved project from its selectors was considered and
+  dropped. Swapping the texts in place keeps positions and collision
+  checks made for the other text's width (`Dec 21` is wider than
+  `21/12`). Re-running placement on the saved polylines would drop label
+  edits just as `--regenerate` does, and would save only the ~10 s of
+  geometry.
+- **Text widths:** `CHAR_WIDTH_EM` in `defaults/placement.py` knew only
+  digits, `h` and `/`. It now has DejaVu Sans advances (measured with
+  `FT2Font`, `linearHoriAdvance`) for the space and every letter of the
+  English months that is not ~0.64 em. Unlisted characters stay 0.64. The
+  renderer test checks `text_box` against the drawn text for `Dec 21`,
+  `Jul 4` and `May 30`. With the old table `Dec 21` came out 9 % too wide.
+- **Website:** the page sends `lang` (`I18N.lang`) with the request.
+  `SundialRequest.lang` must be one of `LABEL_LANGUAGES` (a 422
+  otherwise); a request without it, from a page cached before the change,
+  gets pt-BR. `build_pages` passes it through
+  `functools.partial(build_plot, label_lang=...)`, which pickles for the
+  process pool. A test keeps the page's language list equal to the
+  library's. Switching language after generating doesn't redraw the
+  result, the same as the subtitles of § Localized subtitle dates.
+- **Placement checked by rendering** (2026 p0): Brasília and Ferraz in
+  pt-BR show and hide the same labels at the same spots as before
+  (day/month uses the same characters as month/day). New York p1 shows the
+  same 27 labels in en as in pt-BR.
+- `example-projects/` and the gallery PNGs still show `12/21`: not
+  regenerated on purpose (see § Dashed daylines). The library's subtitle
+  (`defaults/titles.py`, ISO dates) was out of scope and is unchanged.
+- Commits: 80a4257 (library and CLI), 61a974e (website).
 
 ## Label placement lessons (from the unmerged `labels` branch)
 

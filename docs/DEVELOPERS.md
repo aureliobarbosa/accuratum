@@ -55,6 +55,10 @@ accuratum --lat-long=0,0 --logo my_logo.png --logo-rect=0.1,0.8,0.15,0.15
 # and the timeframe. '' leaves one out
 accuratum "belem, brazil" --title "Belém do Pará" --subtitle "Praça da República"
 
+# Date labels in English (Dec 21). The default, pt-BR, writes 21/12, as do
+# es and fr; hour labels (7h) are the same in every language
+accuratum --lat-long=40.71,-74.01 --label-lang en
+
 # Date and hour labels take the color of their lines; this draws them black
 accuratum --lat-long=-15.78,-47.92 --no-label-line-color
 
@@ -66,6 +70,9 @@ accuratum --project lat-15.78_lon-47.92_2026_p0 --output clock.svg
 
 # After editing the spec in project.json (e.g. "period"), recompute it
 accuratum --project lat-15.78_lon-47.92_2026_p0 --regenerate
+
+# Rewrite a saved project's labels in another language (label edits are lost)
+accuratum --project lat-15.78_lon-47.92_2026_p0 --regenerate --label-lang en
 ```
 
 ### Project folders
@@ -74,8 +81,9 @@ Each run saves a folder (`--project-dir` sets it; an existing one is only
 overwritten with `--force`):
 
 - `project.json` — short and hand-editable: the `spec` (location, year,
-  period, grid, ...), the `render` settings (font size, logo and compass),
-  the `title` and `subtitle` (`""` leaves one out) and the `labels`, one
+  period, grid, ...), the `render` settings (font size, colors, logo and
+  compass), the `title` and `subtitle` (`""` leaves one out), the
+  `label_lang` the labels were written in, and the `labels`, one
   per line. Move a label by editing `x`/`y`;
   hide or restore one with `hidden` (labels the placement heuristic suppressed
   are kept, hidden); add one by appending `{"text": "...", "x": 0, "y": 3}`.
@@ -125,6 +133,8 @@ spec = SundialSpec(
     timeframe=TimeFrame(start=datetime(2025, 12, 21, tzinfo=tz), end=datetime(2026, 6, 21, tzinfo=tz)),
 )
 plot = build_plot(spec)  # pure data: polylines + labels, no matplotlib
+# build_plot(spec, label_lang="en") writes the dates as "Dec 21"; see
+# accuratum.defaults.labels.LABEL_LANGUAGES
 
 fig, _ = matplotlib_backend.render(plot, RenderHints())
 fig.savefig("clock.png", dpi=200, bbox_inches="tight")
