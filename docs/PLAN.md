@@ -256,9 +256,6 @@ See [PROJECT_KNOWLEDGE.md § Hosting](PROJECT_KNOWLEDGE.md#hosting-step-7).
 - **`notebooks/accuratum.ipynb` still imports the deleted v0.1 modules**
   (`accuratum.astronomy`, `datetime_utils`, `graph`). Port it to
   `build_plot`, or delete it.
-- **Solstices are approximated as the 21st** of June and December
-  (`SOLSTICE_DAY` in `core/spec.py`, the same as v0.1). astropy could compute the
-  exact instant.
 - **Second sundial type**, once a prerequisite for goal 5. Before building
   one, look for open-source packages that draw sundials on the web. The
   user's view (2026-09-29): comparing Accuratum against someone else's

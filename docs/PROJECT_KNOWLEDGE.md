@@ -89,8 +89,9 @@ matplotlib, no I/O and no network inside `core/`.
   ISO datetimes; frozen sub-objects rebuilt on load). JSON rather than
   YAML/TOML because the future web app consumes it natively. Versioning
   moved to the project file (`version: 2`) in Step 1.
-- **The core takes an explicit `TimeFrame(start, end)`.** Solstice resolution
-  and timezone lookup stay in the CLI.
+- **The core takes an explicit `TimeFrame(start, end)`.** Its callers
+  resolve the solstices (`core.spec.solstice_timeframe` since Step 6.1) and
+  look up the timezone.
 - **Overlays live in `RenderHints`, not in the spec.** Since Step 1 the
   project saves them next to the spec, outside `spec_hash`; see
   [Project folders](#project-folders-and-editable-labels).
@@ -108,8 +109,9 @@ matplotlib, no I/O and no network inside `core/`.
 - **Old modules were deleted** after the user approved the visual comparison
   with v0.1 (4d4d48e). The README library example was rewritten for
   `build_plot` after the merge.
-- **Solstices stay approximated as the 21st** of June and December
-  (`SOLSTICE_DAY` in `cli.py`), the same as v0.1's `get_solstices`.
+- **Solstices were approximated as the 21st** of June and December
+  (`SOLSTICE_DAY`, the same as v0.1's `get_solstices`) until issue #21; see
+  [Exact solstices](#exact-solstices-issue-21-2026-12-04).
 
 ### The mid-plan reversal (Step 3)
 
@@ -1209,6 +1211,52 @@ Beijing. The owner suspected DST. It wasn't DST.
     alike. Not changed here.
   - Saved projects, `example-projects/` and the gallery keep their old
     rows until regenerated (the owner regenerates the gallery).
+
+## Exact solstices (issue #21, 2026-12-04)
+
+Commits 7725423 (`solstice_instant`), 2684be6 (frames on the solstices'
+local dates), 85034b1 (last dayline on the frame end).
+
+- **No library finds the solstices.** astropy 7.2, astroplan 0.10 and ERFA
+  have no seasons function. `core/astronomy.py` `solstice_instant(year,
+  month)` root-finds the sun's apparent geocentric ecliptic longitude
+  (`get_sun(t).transform_to(GeocentricTrueEcliptic(equinox=t))`) at 90° or
+  270°, the almanac definition. Newton's method from the 21st with the
+  sun's mean motion as the slope: about 5 `get_sun` calls of ~10 ms each
+  reach 0.1 s, and `lru_cache` makes repeats free (the website asks on every
+  request). It lives in `astronomy.py` so it runs under the bundled-IERS
+  config (no downloads; the no-network test calls it). `core/spec.py`
+  imports it; a spec still holds no astropy object.
+- **Checked against USNO** (`aa.usno.navy.mil/api/seasons`, UT rounded to
+  the minute; `tests/core/test_astronomy.py`): 1901, 2000, 2026, 2027 and
+  2100 agree within 46 s, except 2100 at about 1 min, where UT depends on a
+  predicted ΔT (astropy keeps today's leap seconds). Before 1960 and past
+  the leap-second table ERFA warns "dubious year", as the rest of the
+  pipeline already did for those years.
+- **Each frame end is the solstice's local date** in the location's zone,
+  at local midnight (`solstice_date`; the grids use only the dates).
+  **Trap: one UTC instant falls on two dates.** 21 Dec 2026 20:50 UTC is
+  the 22nd in Tokyo; 22 Dec 2027 02:42 UTC is still the 21st in Brasília.
+  So one `(year, period)` has different frames in different zones.
+- **A solstice's own date starts the new half-year** (`half_year_on(day,
+  tz)`), as the gallery already did: on that day the dial to print is the
+  one that begins. `next_half_year` gives the one after. The gallery's
+  `half_year(today)` uses the solstices' UTC dates, one frame for every
+  city (the cities' dates differ by a day at most, only on a solstice).
+- **Trap: the last dayline missed the frame end.** `np.arange(first,
+  last + 1, 7)` reaches the end only for whole weeks; 21 Jun → 21 Dec 2026
+  is 183 days and its last line was 20 Dec. The end is a solstice, whose
+  curve bounds the dial. `_dayline_days` (`core/timegrid.py`) always ends
+  on it: a leftover under half a step moves the line before it there
+  instead of adding one, because lines a day apart overlap near a solstice
+  (two dashed curves out of phase). Gaps stay within ½–1½ steps (6–9 days).
+  Brasília 2026 p1 keeps 27 daylines, the last now on 21 Dec; the drawing
+  looks the same, since the declination barely moves in a day there.
+- **Saved projects keep their frames.** `load_project` hashes the stored
+  timeframe and never recomputes it (test in `tests/core/test_project.py`);
+  `--regenerate` recomputes it from `year`/`period`, now on the exact dates.
+- `example-projects/` and the gallery PNGs were not regenerated; the owner
+  does it once after the open gallery issues (see § Dashed daylines).
 
 ## Label placement lessons (from the unmerged `labels` branch)
 
