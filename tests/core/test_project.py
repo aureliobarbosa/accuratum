@@ -197,6 +197,26 @@ def test_dayline_style_round_trips_through_project_json():
     assert hints_from_dict(asdict(RenderHints(dayline_style="dotted"))).dayline_style == "dotted"
 
 
+def test_labels_take_their_line_color_by_default():
+    """Issue #20: date and hour labels are told apart by color, like their lines."""
+    assert RenderHints().label_color_from_line is True
+
+
+def test_old_project_without_the_label_color_flag_takes_the_default():
+    """Like the dashed daylines: a project.json saved before the flag renders the new way."""
+    from accuratum.core.project import hints_from_dict
+
+    assert hints_from_dict({"label_color": "black"}).label_color_from_line is True
+
+
+def test_label_color_flag_round_trips_through_project_json():
+    from dataclasses import asdict
+
+    from accuratum.core.project import hints_from_dict
+
+    assert hints_from_dict(asdict(RenderHints(label_color_from_line=False))).label_color_from_line is False
+
+
 def test_project_json_shows_the_texts_drawn(tmp_path):
     save_project(_project(), tmp_path)
     data = json.loads((tmp_path / PROJECT_FILE).read_text())

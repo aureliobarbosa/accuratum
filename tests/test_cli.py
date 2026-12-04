@@ -437,6 +437,36 @@ def test_saved_dayline_style_is_kept_without_the_flag(tmp_path):
     assert save.call_args.args[1].dayline_style == "solid"
 
 
+def test_labels_take_the_line_color_by_default_in_new_projects(tmp_path):
+    _generate()
+    render = json.loads((tmp_path / AUTO_DIR / PROJECT_FILE).read_text())["render"]
+    assert render["label_color_from_line"] is True
+
+
+def test_no_label_line_color_is_saved(tmp_path):
+    _generate("--no-label-line-color")
+    render = json.loads((tmp_path / AUTO_DIR / PROJECT_FILE).read_text())["render"]
+    assert render["label_color_from_line"] is False
+
+
+def test_label_line_color_flag_overrides_a_saved_project(tmp_path):
+    from accuratum.cli import main
+
+    _generate("--no-label-line-color")
+    with patch("accuratum.cli._save") as save:
+        main(["--project", AUTO_DIR, "--label-line-color"])
+    assert save.call_args.args[1].label_color_from_line is True
+
+
+def test_saved_label_line_color_is_kept_without_the_flag(tmp_path):
+    from accuratum.cli import main
+
+    _generate("--no-label-line-color")
+    with patch("accuratum.cli._save") as save:
+        main(["--project", AUTO_DIR])
+    assert save.call_args.args[1].label_color_from_line is False
+
+
 def test_unknown_dayline_style_is_rejected_by_the_cli():
     with pytest.raises(SystemExit):
         build_parser().parse_args(["--dayline-style", "wavy"])

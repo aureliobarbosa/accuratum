@@ -92,6 +92,13 @@ def test_default_overlays_unless_an_image_is_given(tmp_path):
     assert logo.image_path.startswith(str(tmp_path))
 
 
+def test_labels_take_the_color_of_their_lines():
+    """Issue #20: the site takes the library default; there is no form field for it."""
+    from accuratum_web.sundial import _hints
+
+    assert _hints(_request(), None).label_color_from_line is True
+
+
 # --- the files ---------------------------------------------------------------
 
 

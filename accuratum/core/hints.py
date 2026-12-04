@@ -41,7 +41,13 @@ class RenderHints:
 
     Daylines are dashed by default (issue #14): the solid grid of two line
     families read as noise. ``dayline_style`` is one of :data:`LINE_STYLES`;
-    hourlines stay solid, since they are the lines a reader follows."""
+    hourlines stay solid, since they are the lines a reader follows.
+
+    Date and hour labels take the color of their lines when
+    ``label_color_from_line`` is on (issue #20): far from the equator the
+    two families run close together, and color tells which label belongs
+    to which. Other labels (hand-added ones), the title, the subtitle and
+    the scale bars use ``label_color``."""
 
     overlays: list[Overlay] = field(default_factory=list)
     figsize: tuple[float, float] = (8.0, 6.0)
@@ -51,6 +57,7 @@ class RenderHints:
     dayline_style: str = "dashed"
     line_width: float = 0.5
     label_color: str = "black"
+    label_color_from_line: bool = True
     label_fontsize: float = 7.0
     title_xy: tuple[float, float] = (0.51, 0.9)
     subtitle_xy: tuple[float, float] = (0.51, 0.85)

@@ -146,6 +146,12 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"Default {RenderHints.dayline_style}. Hourlines are always solid.",
     )
     parser.add_argument(
+        "--label-line-color",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Date and hour labels in the color of their lines (default); --no-label-line-color draws them black.",
+    )
+    parser.add_argument(
         "--title",
         default=None,
         help="Defaults to the location name, or its coordinates. '' for none. With --project: this run only.",
@@ -281,6 +287,9 @@ def _render_hints(args: argparse.Namespace, saved: RenderHints | None) -> Render
         dayline_color=args.dayline_color or base.dayline_color,
         hourline_color=args.hourline_color or base.hourline_color,
         dayline_style=args.dayline_style or base.dayline_style,
+        label_color_from_line=(
+            args.label_line_color if args.label_line_color is not None else base.label_color_from_line
+        ),
     )
 
 

@@ -113,6 +113,46 @@ def test_dayline_style_is_a_render_hint(style, drawn):
     assert [line.get_linestyle() for line in polylines] == [drawn, "-"]
 
 
+# --- label colors (issue #20) ---------------------------------------------------
+
+
+def _labelled() -> Plot:
+    """One label of each kind: a date, an hour and a hand-added one."""
+    return Plot(
+        polylines=_one_of_each().polylines,
+        labels=[
+            Label("6/8", 0.0, 0.0, "right", "center", "dayline"),
+            Label("7h", 0.0, 1.0, "center", "bottom", "hourline"),
+            Label("note", 0.5, 0.5, "center", "center", "custom"),
+        ],
+        data_extent=1.0,
+        title="T",
+        subtitle="S",
+    )
+
+
+def _label_colors(ax) -> dict[str, str]:
+    return {t.get_text(): t.get_color() for t in ax.texts}
+
+
+def test_labels_take_the_color_of_their_line_by_default():
+    """Far from the equator the two families crowd together; color tells their labels apart."""
+    hints = RenderHints(dayline_color="#d55e00", hourline_color="#0072b2", label_color="black")
+    fig, ax = render(_labelled(), hints)
+    assert _label_colors(ax) == {"6/8": "#d55e00", "7h": "#0072b2", "note": "black"}
+
+
+def test_labels_stay_in_label_color_when_the_flag_is_off():
+    hints = RenderHints(dayline_color="#d55e00", hourline_color="#0072b2", label_color_from_line=False)
+    fig, ax = render(_labelled(), hints)
+    assert set(_label_colors(ax).values()) == {"black"}
+
+
+def test_title_and_subtitle_keep_the_label_color():
+    fig, ax = render(_labelled(), RenderHints(label_color="#333333"))
+    assert [t.get_color() for t in fig.texts] == ["#333333", "#333333"]
+
+
 # --- scale bars instead of ticks ----------------------------------------------
 
 SCALE_BARS = ("scale-bar-x", "scale-bar-y")

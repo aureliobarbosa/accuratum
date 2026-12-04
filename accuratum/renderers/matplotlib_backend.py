@@ -41,7 +41,7 @@ def render(plot: Plot, hints: RenderHints | None = None) -> tuple[Figure, Axes]:
             label.x,
             label.y,
             label.text,
-            color=hints.label_color,
+            color=colors.get(label.kind, hints.label_color) if hints.label_color_from_line else hints.label_color,
             fontsize=hints.label_fontsize,
             ha=label.ha,
             va=label.va,
