@@ -39,6 +39,7 @@ from accuratum.core.spec import (
     GridConfig,
     Location,
     SundialSpec,
+    half_year_on,
     solstice_timeframe,
     spec_from_dict,
 )
@@ -108,13 +109,19 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"Image to write (.png, .pdf, .svg). Defaults to {DEFAULT_OUTPUT_NAME} in the project folder.",
     )
     parser.add_argument("--plumb-length", type=float, default=1.0)
-    parser.add_argument("--year", type=int, default=None, help="Defaults to the current year.")
+    parser.add_argument(
+        "--year",
+        type=int,
+        default=None,
+        help="Alone, it gives --period 0. Without --year and --period: the half-year in progress at the location.",
+    )
     parser.add_argument(
         "--period",
         type=int,
         choices=(0, 1),
-        default=0,
-        help="0 = Dec(year-1) -> Jun(year), 1 = Jun(year) -> Dec(year).",
+        default=None,
+        help="0 = Dec(year-1) -> Jun(year), 1 = Jun(year) -> Dec(year), between the exact solstices. "
+        "Alone, it takes the current year.",
     )
     parser.add_argument("--timezone", default=None)
     parser.add_argument("--line-points", type=int, default=DEFAULT_LINE_POINTS)
@@ -228,11 +235,11 @@ def _spec_from_args(args: argparse.Namespace) -> SundialSpec:
         raise SystemExit(f"error: latitude {lat:g}° is outside the supported range ±{MAX_LATITUDE:g}°.")
     tz_str = args.timezone or timezone_at(lat=lat, lng=lon) or "UTC"
     tz = ZoneInfo(tz_str)
-    year = args.year if args.year is not None else datetime.now(tz=tz).year
+    year, period = _half_year(args, tz)
     try:
         return SundialSpec(
             location=Location(lat=lat, lon=lon, timezone=tz_str, name=args.location),
-            timeframe=solstice_timeframe(year, args.period, tz),
+            timeframe=solstice_timeframe(year, period, tz),
             plumb_length=args.plumb_length,
             grid=GridConfig(
                 dayline_day_step_days=args.dayline_day_step,
@@ -241,10 +248,24 @@ def _spec_from_args(args: argparse.Namespace) -> SundialSpec:
                 time_step_minutes=args.time_step,
             ),
             year=year,
-            period=args.period,
+            period=period,
         )
     except ValueError as exc:
         raise SystemExit(f"error: {exc}")
+
+
+def _now(tz: ZoneInfo) -> datetime:
+    return datetime.now(tz=tz)
+
+
+def _half_year(args: argparse.Namespace, tz: ZoneInfo) -> tuple[int, int]:
+    """``(year, period)`` from the flags. Neither given: the half-year in
+    progress at the location (issue #5). ``--year`` alone keeps period 0,
+    as before; ``--period`` alone takes the current year."""
+    if args.year is None and args.period is None:
+        return half_year_on(_now(tz).date(), tz)
+    year = args.year if args.year is not None else _now(tz).year
+    return year, args.period if args.period is not None else 0
 
 
 def _default_project_dir(spec: SundialSpec) -> Path:

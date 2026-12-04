@@ -1,5 +1,7 @@
 import json
+from datetime import datetime
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -18,6 +20,9 @@ FAST_GRID_ARGS = [
     "--hourline-day-step",
     "30",
 ]
+
+
+TZ_SP = ZoneInfo("America/Sao_Paulo")
 
 
 @pytest.fixture(autouse=True)
@@ -98,7 +103,53 @@ def test_parser_plumb_length_and_period_defaults():
     parser = build_parser()
     args = parser.parse_args(["--lat-long=0,0"])
     assert args.plumb_length == 1.0
-    assert args.period == 0
+    assert (args.year, args.period) == (None, None)  # the half-year in progress
+
+
+# --- which half-year (issue #5) -------------------------------------------------
+
+
+def _half_year(now: datetime, *flags: str) -> tuple[int, int, str]:
+    """(year, period, default folder) for a run at *now* in Brasília."""
+    from accuratum.cli import _default_project_dir, _parse_args, _spec_from_args
+
+    with (
+        patch("accuratum.cli.timezone_at", return_value="America/Sao_Paulo"),
+        patch("accuratum.cli._now", return_value=now) as clock,
+    ):
+        spec = _spec_from_args(_parse_args(["--lat-long=-15.6,-47.65", *flags]))
+    if "--year" in flags:
+        clock.assert_not_called()
+    else:
+        assert clock.call_args.args == (TZ_SP,)  # the location's clock
+    return spec.year, spec.period, str(_default_project_dir(spec))
+
+
+@pytest.mark.parametrize(
+    "now, expected",
+    [
+        (datetime(2026, 12, 4, 9, tzinfo=TZ_SP), (2026, 1)),  # Jun 2026 → Dec 2026
+        (datetime(2026, 12, 21, 1, tzinfo=TZ_SP), (2027, 0)),  # the solstice's date starts the next one
+        (datetime(2027, 3, 1, tzinfo=TZ_SP), (2027, 0)),
+        (datetime(2027, 6, 21, tzinfo=TZ_SP), (2027, 1)),
+    ],
+)
+def test_without_year_or_period_the_half_year_in_progress(now, expected):
+    year, period, folder = _half_year(now)
+    assert (year, period) == expected
+    assert folder == f"lat-15.60_lon-47.65_{year}_p{period}"
+
+
+def test_year_alone_keeps_the_december_to_june_half():
+    assert _half_year(datetime(2026, 12, 4, tzinfo=TZ_SP), "--year", "2030")[:2] == (2030, 0)
+
+
+def test_period_alone_is_this_years():
+    assert _half_year(datetime(2026, 12, 4, tzinfo=TZ_SP), "--period", "0")[:2] == (2026, 0)
+
+
+def test_year_and_period_together():
+    assert _half_year(datetime(2026, 12, 4, tzinfo=TZ_SP), "--year", "2030", "--period", "1")[:2] == (2030, 1)
 
 
 def test_parser_grid_resolution_defaults_and_overrides():

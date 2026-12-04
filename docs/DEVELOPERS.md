@@ -37,15 +37,17 @@ geopy, numpy, timezonefinder) are installed automatically.
 After installation the `accuratum` command is available:
 
 ```bash
-# By location string (resolved via Nominatim/OpenStreetMap). Creates the
-# project folder belem-brazil_<year>_p0/ with project.json, polylines.npz and
+# By location string (resolved via Nominatim/OpenStreetMap), for the
+# half-year in progress there. Creates the project folder
+# belem-brazil_<year>_p<period>/ with project.json, polylines.npz and
 # accuratum.png
 accuratum "belem, brazil"
 
 # By explicit latitude/longitude (use '=' for negative values)
 accuratum --lat-long=-15.78,-47.92 --output brasilia.png
 
-# The other half-year frame (June → December) of a given year
+# A given half-year, from solstice to solstice: --period 0 is December → June,
+# 1 is June → December (--year alone gives 0, --period alone this year's)
 accuratum --lat-long=-15.78,-47.92 --year 2026 --period 1
 
 # Override the overlay logo and its position/size (figure coords, 0-1)
