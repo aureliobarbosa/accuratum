@@ -162,3 +162,25 @@ def test_the_about_view_loads_its_long_text():
     assert 'data-i18n-html="about"' in about
     assert "common.wip" not in about
     assert "locales/${name}/${lang}.html" in JS
+
+
+@pytest.mark.parametrize(
+    ("lang", "pattern"),
+    [("pt-BR", "dd/mm/yyyy"), ("en", "mm/dd/yyyy"), ("es", "dd/mm/yyyy"), ("fr", "dd/mm/yyyy")],
+)
+def test_the_default_subtitle_writes_dates_the_local_way(lang, pattern):
+    # Issue #19: each language's usual numeric date (fr and es put the day first, like pt-BR).
+    assert LOCALES[lang]["details.dateFormat"] == pattern
+    assert 'I18N.t("details.dateFormat")' in JS
+
+
+def test_the_default_subtitle_joins_its_dates_with_an_arrow():
+    # Issue #19: "21/06/2026 → 21/12/2026", not "2026-06-21 / 2026-12-21".
+    body = re.search(r"function subtitleFor\(.*?\n}", JS, re.S).group(0)
+    assert " → " in body
+    assert " / " not in body
+
+
+def test_a_language_change_rewrites_the_untouched_subtitles():
+    handler = re.search(r'addEventListener\("languagechange", \(\) => \{.*?\}\);', JS, re.S).group(0)
+    assert "resetTitles()" in handler

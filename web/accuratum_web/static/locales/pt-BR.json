@@ -34,6 +34,7 @@
   "details.period1": "Junho → Dezembro",
   "details.title": "Título",
   "details.subtitle": "Subtítulo",
+  "details.dateFormat": "dd/mm/yyyy",
   "details.generate": "Gerar",
   "details.imageTooBig": "A imagem é maior que 2 MB.",
   "details.imageType": "Use uma imagem PNG ou JPEG.",

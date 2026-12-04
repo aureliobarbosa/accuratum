@@ -97,9 +97,10 @@ can be worked out automatically.
 
 - **title**: the place's name (default: the name, or the coordinates when
   there is none; see `defaults/titles.py`);
-- **subtitle**: that period's date range (default:
-  `yyyy-mm-dd / yyyy-mm-dd`). Changing the year updates a subtitle the
-  user hasn't edited.
+- **subtitle**: that period's date range, written the language's way and
+  joined by an arrow (default: `dd/mm/yyyy → dd/mm/yyyy`; `mm/dd/yyyy` in
+  English). Changing the year or the language updates a subtitle the user
+  hasn't edited.
 
 The date and hour labels are not editable on the site (see below).
 
