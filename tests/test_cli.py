@@ -467,6 +467,58 @@ def test_saved_label_line_color_is_kept_without_the_flag(tmp_path):
     assert save.call_args.args[1].label_color_from_line is False
 
 
+def _labels(tmp_path):
+    return json.loads((tmp_path / AUTO_DIR / PROJECT_FILE).read_text())["labels"]
+
+
+def _label_lang(tmp_path):
+    return json.loads((tmp_path / AUTO_DIR / PROJECT_FILE).read_text())["label_lang"]
+
+
+def test_date_labels_are_portuguese_by_default(tmp_path):
+    """Issue #18: the CLI writes December 21 as 21/12 unless told otherwise."""
+    _generate()
+    assert _label_lang(tmp_path) == "pt-BR"
+    assert "21/12" in {lbl["text"] for lbl in _labels(tmp_path)}
+
+
+def test_label_lang_flag_sets_the_date_labels_and_is_saved(tmp_path):
+    _generate("--label-lang", "en")
+    assert _label_lang(tmp_path) == "en"
+    assert "Dec 21" in {lbl["text"] for lbl in _labels(tmp_path)}
+
+
+def test_unknown_label_lang_is_rejected_by_the_cli():
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["--label-lang", "de"])
+
+
+def test_label_lang_with_project_needs_regenerate(tmp_path):
+    from accuratum.cli import main
+
+    _generate()
+    with pytest.raises(SystemExit):
+        main(["--project", AUTO_DIR, "--label-lang", "en"])
+
+
+def test_regenerate_with_label_lang_relabels_and_saves_it(tmp_path):
+    from accuratum.cli import main
+
+    _generate()
+    main(["--project", AUTO_DIR, "--regenerate", "--label-lang", "en"])
+    assert _label_lang(tmp_path) == "en"
+    assert "Dec 21" in {lbl["text"] for lbl in _labels(tmp_path)}
+
+
+def test_regenerate_keeps_the_saved_label_lang(tmp_path):
+    from accuratum.cli import main
+
+    _generate("--label-lang", "en")
+    main(["--project", AUTO_DIR, "--regenerate"])
+    assert _label_lang(tmp_path) == "en"
+    assert "Dec 21" in {lbl["text"] for lbl in _labels(tmp_path)}
+
+
 def test_unknown_dayline_style_is_rejected_by_the_cli():
     with pytest.raises(SystemExit):
         build_parser().parse_args(["--dayline-style", "wavy"])

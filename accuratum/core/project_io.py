@@ -10,7 +10,9 @@ On load:
   Labels are kept, since the geometry is identical;
 - an ``npz`` computed from a different spec is rejected;
 - a ``project.json`` without ``title``/``subtitle`` (saved before they
-  existed) gets the default texts.
+  existed) gets the default texts;
+- one without ``label_lang`` (saved before issue #18) gets the default
+  language. Its saved label texts are kept as they are.
 """
 
 import json
@@ -31,6 +33,7 @@ from accuratum.core.project import (
     project_to_dict,
 )
 from accuratum.core.spec import spec_from_dict, spec_hash
+from accuratum.defaults.labels import DEFAULT_LABEL_LANG
 from accuratum.defaults.titles import default_subtitle, default_title
 
 PROJECT_FILE = "project.json"
@@ -85,6 +88,7 @@ def load_project(directory: str | Path) -> Project:
         plot=plot_from_parts(polylines, labels, title, subtitle, spec.plumb_length),
         render=hints_from_dict(data.get("render", {})),
         provenance=data.get("provenance", {}),
+        label_lang=data.get("label_lang", DEFAULT_LABEL_LANG),
     )
     if not dataset.is_file():
         _save_dataset(project, directory)

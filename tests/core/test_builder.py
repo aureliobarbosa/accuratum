@@ -1,4 +1,5 @@
 from datetime import datetime
+from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -72,11 +73,29 @@ def test_plot_produces_some_labels(plot):
     assert "dayline" in kinds or "hourline" in kinds
 
 
-def test_dayline_labels_are_month_day_format_without_leading_zeros(plot):
-    for lbl in plot.labels:
-        if lbl.kind == "dayline":
-            month, day = lbl.text.split("/")
-            assert month == str(int(month)) and day == str(int(day))
+def test_dayline_labels_are_day_month_format_without_leading_zeros_by_default(plot):
+    # Issue #18: Portuguese is the default label language.
+    dates = [lbl.text for lbl in plot.labels if lbl.kind == "dayline"]
+    assert "21/12" in dates
+    for text in dates:
+        day, month = text.split("/")
+        assert month == str(int(month)) and day == str(int(day))
+
+
+def test_dayline_labels_follow_the_label_language():
+    spec = SundialSpec(location=PLANALTINA, timeframe=FAST_FRAME, plumb_length=1.0, grid=FAST_GRID)
+    plot = build_plot(spec, label_lang="en")
+    dates = [lbl.text for lbl in plot.labels if lbl.kind == "dayline"]
+    assert "Dec 21" in dates
+    hours = [lbl.text for lbl in plot.labels if lbl.kind == "hourline"]
+    assert hours and all(text.endswith("h") for text in hours)
+
+
+def test_unknown_label_language_fails_before_computing():
+    spec = SundialSpec(location=PLANALTINA, timeframe=FAST_FRAME, plumb_length=1.0, grid=FAST_GRID)
+    with patch("accuratum.core.builder.dayline_grid", side_effect=AssertionError("computed")):
+        with pytest.raises(ValueError, match="label_lang"):
+            build_plot(spec, label_lang="de")
 
 
 def test_hourline_labels_are_h_format_without_leading_zero(plot):

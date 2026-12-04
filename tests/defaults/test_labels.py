@@ -1,7 +1,14 @@
 import numpy as np
+import pytest
 
 from accuratum.core.plot import Polyline
-from accuratum.defaults.labels import select_dayline_labels, select_hourline_labels
+from accuratum.defaults.labels import (
+    DEFAULT_LABEL_LANG,
+    LABEL_LANGUAGES,
+    date_label,
+    select_dayline_labels,
+    select_hourline_labels,
+)
 
 
 def _dayline(date: str) -> Polyline:
@@ -32,7 +39,7 @@ def test_dayline_one_label_per_month_transition():
         _dayline("2026-02-03"),
         _dayline("2026-03-01"),
     ]
-    assert select_dayline_labels(polys) == ["1/5", None, "2/3", "3/1"]
+    assert select_dayline_labels(polys) == ["5/1", None, "3/2", "1/3"]
 
 
 def test_dayline_skips_non_dayline_rows():
@@ -41,7 +48,7 @@ def test_dayline_skips_non_dayline_rows():
         _hourline(6, 0),
         _dayline("2026-02-03"),
     ]
-    assert select_dayline_labels(polys) == ["1/5", None, "2/3"]
+    assert select_dayline_labels(polys) == ["5/1", None, "3/2"]
 
 
 def test_dayline_handles_year_rollover():
@@ -52,7 +59,7 @@ def test_dayline_handles_year_rollover():
         _dayline("2025-12-28"),
         _dayline("2026-01-04"),
     ]
-    assert select_dayline_labels(polys) == ["12/21", None, "1/4"]
+    assert select_dayline_labels(polys) == ["21/12", None, "4/1"]
 
 
 # --- hourline selectors ------------------------------------------------------
@@ -90,8 +97,43 @@ def test_hourline_skips_non_hourline_rows():
 
 
 def test_dayline_label_drops_leading_zero_of_day_only():
-    assert select_dayline_labels([_dayline("2026-10-05")]) == ["10/5"]
+    assert select_dayline_labels([_dayline("2026-10-05")]) == ["5/10"]
 
 
 def test_hourline_two_digit_hour_unchanged():
     assert select_hourline_labels([_hourline(12, 0)], time_step_minutes=20) == ["12h"]
+
+
+# --- localized date labels (issue #18) ---------------------------------------
+
+
+def test_label_languages_are_the_websites_and_portuguese_is_the_default():
+    assert LABEL_LANGUAGES == ("pt-BR", "en", "es", "fr")
+    assert DEFAULT_LABEL_LANG == "pt-BR"
+
+
+def test_the_teachers_example_december_21():
+    assert date_label(12, 21, "pt-BR") == "21/12"
+    assert date_label(12, 21, "en") == "Dec 21"
+
+
+@pytest.mark.parametrize("lang", ["pt-BR", "es", "fr"])
+def test_portuguese_spanish_and_french_put_the_day_first_without_leading_zeros(lang):
+    assert date_label(8, 6, lang) == "6/8"
+
+
+def test_english_writes_the_abbreviated_month_then_the_day():
+    months = [date_label(m, 1, "en").split()[0] for m in range(1, 13)]
+    assert months == ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    assert date_label(8, 6, "en") == "Aug 6"
+
+
+def test_unknown_label_language_is_rejected():
+    with pytest.raises(ValueError, match="label_lang"):
+        date_label(12, 21, "de")
+
+
+def test_dayline_labels_follow_the_language():
+    polys = [_dayline("2025-12-21"), _dayline("2025-12-28"), _dayline("2026-01-04")]
+    assert select_dayline_labels(polys, "en") == ["Dec 21", None, "Jan 4"]
+    assert select_dayline_labels(polys, "fr") == ["21/12", None, "4/1"]

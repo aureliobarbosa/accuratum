@@ -42,6 +42,7 @@ from accuratum.core.spec import (
     solstice_timeframe,
     spec_from_dict,
 )
+from accuratum.defaults.labels import DEFAULT_LABEL_LANG, LABEL_LANGUAGES
 from accuratum.defaults.overlays import DEFAULT_OVERLAYS, default_render_hints, resolve_image_path
 from accuratum.defaults.titles import default_subtitle, default_title
 from accuratum.location import location_to_latitude_longitude
@@ -152,6 +153,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Date and hour labels in the color of their lines (default); --no-label-line-color draws them black.",
     )
     parser.add_argument(
+        "--label-lang",
+        choices=LABEL_LANGUAGES,
+        default=None,
+        help=(
+            f"Language of the date labels: 21/12 (pt-BR, es, fr) or Dec 21 (en). Default {DEFAULT_LABEL_LANG}. "
+            "Saved in the project; with --project it needs --regenerate."
+        ),
+    )
+    parser.add_argument(
         "--title",
         default=None,
         help="Defaults to the location name, or its coordinates. '' for none. With --project: this run only.",
@@ -195,6 +205,8 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         parser.error("--project renders a saved project; don't give a location with it.")
     if args.regenerate and args.project is None:
         parser.error("--regenerate needs --project.")
+    if args.label_lang is not None and args.project is not None and not args.regenerate:
+        parser.error("--label-lang rewrites the labels; with --project it needs --regenerate.")
     return args
 
 
@@ -338,28 +350,32 @@ def _generate(args: argparse.Namespace) -> tuple[Project, Path]:
         )
     render = _render_hints(args, None)
     _resolved(render)  # fail on a missing image before the slow computation
-    project = Project(spec=spec, plot=_titled(build_plot(spec), args), render=render, provenance=_provenance())
+    lang = args.label_lang or DEFAULT_LABEL_LANG
+    plot = _titled(build_plot(spec, lang), args)
+    project = Project(spec=spec, plot=plot, render=render, provenance=_provenance(), label_lang=lang)
     save_project(project, folder)
     print(f"Saved project to {folder}/")
     return project, folder
 
 
-def _regenerate(folder: Path) -> Project:
-    """Recompute *folder*'s project from its spec; the timeframe follows year/period."""
+def _regenerate(folder: Path, label_lang: str | None = None) -> Project:
+    """Recompute *folder*'s project from its spec; the timeframe follows year/period.
+    The labels keep the saved language unless *label_lang* is given."""
     data = json.loads((folder / PROJECT_FILE).read_text(encoding="utf-8"))
+    label_lang = label_lang or data.get("label_lang", DEFAULT_LABEL_LANG)
     spec = spec_from_dict(data["spec"])
     old_title, old_subtitle = default_title(spec), default_subtitle(spec)
     if spec.year is not None and spec.period is not None:
         spec.timeframe = solstice_timeframe(spec.year, spec.period, ZoneInfo(spec.location.timezone))
     render = hints_from_dict(data.get("render", {}))
     shutil.copyfile(folder / PROJECT_FILE, folder / (PROJECT_FILE + ".bak"))
-    plot = build_plot(spec)
+    plot = build_plot(spec, label_lang)
     plot = replace(
         plot,
         title=_kept(data.get("title"), old_title, plot.title),
         subtitle=_kept(data.get("subtitle"), old_subtitle, plot.subtitle),
     )
-    project = Project(spec=spec, plot=plot, render=render, provenance=_provenance())
+    project = Project(spec=spec, plot=plot, render=render, provenance=_provenance(), label_lang=label_lang)
     save_project(project, folder)
     print(f"Regenerated {folder}/ (previous file kept as {PROJECT_FILE}.bak)")
     return project
@@ -371,7 +387,7 @@ def _open(args: argparse.Namespace) -> tuple[Project, Path]:
         raise SystemExit(f"error: no {PROJECT_FILE} in {folder}")
     try:
         if args.regenerate:
-            return _regenerate(folder), folder
+            return _regenerate(folder, args.label_lang), folder
         return load_project(folder), folder
     except StaleProjectError as exc:
         raise SystemExit(f"error: {exc} Run with --project {folder} --regenerate.")

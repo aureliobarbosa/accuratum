@@ -88,7 +88,7 @@ def test_plumb_length_comes_from_the_spec_on_load(tmp_path):
 def test_project_json_is_short_with_one_label_per_line(tmp_path):
     save_project(_project(), tmp_path)
     text = (tmp_path / PROJECT_FILE).read_text()
-    assert len(text.splitlines()) < 60
+    assert len(text.splitlines()) < 65
     label_lines = [line for line in text.splitlines() if '"text":' in line]
     assert len(label_lines) == 2
     json.loads(text)  # still valid JSON
@@ -215,6 +215,35 @@ def test_label_color_flag_round_trips_through_project_json():
     from accuratum.core.project import hints_from_dict
 
     assert hints_from_dict(asdict(RenderHints(label_color_from_line=False))).label_color_from_line is False
+
+
+def test_label_language_round_trips_through_project_json(tmp_path):
+    """Issue #18: the language is a label-generation setting, saved next to the labels."""
+    from dataclasses import replace
+
+    save_project(replace(_project(), label_lang="en"), tmp_path)
+    assert json.loads((tmp_path / PROJECT_FILE).read_text())["label_lang"] == "en"
+    assert load_project(tmp_path).label_lang == "en"
+
+
+def test_label_language_is_not_part_of_the_spec_hash(tmp_path):
+    from dataclasses import replace
+
+    from accuratum.core.spec import spec_hash
+
+    save_project(replace(_project(), label_lang="fr"), tmp_path)
+    assert json.loads((tmp_path / PROJECT_FILE).read_text())["spec_hash"] == spec_hash(_project().spec)
+
+
+def test_old_project_without_a_label_language_takes_the_default(tmp_path):
+    from accuratum.defaults.labels import DEFAULT_LABEL_LANG
+
+    save_project(_project(), tmp_path)
+    path = tmp_path / PROJECT_FILE
+    data = json.loads(path.read_text())
+    del data["label_lang"]
+    path.write_text(json.dumps(data))
+    assert load_project(tmp_path).label_lang == DEFAULT_LABEL_LANG
 
 
 def test_project_json_shows_the_texts_drawn(tmp_path):

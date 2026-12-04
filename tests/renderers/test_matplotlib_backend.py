@@ -295,18 +295,20 @@ def test_a_short_title_keeps_its_size():
 
 
 @pytest.mark.parametrize("width, height", [(12.0, 6.0), (6.0, 12.0)])
-def test_label_text_size_estimate_matches_the_drawn_text(width, height):
+@pytest.mark.parametrize("text", ["12/21", "7h", "Dec 21", "Jul 4", "May 30"])
+def test_label_text_size_estimate_matches_the_drawn_text(width, height, text):
     # Placement keeps labels off the lines with text boxes estimated in data
-    # units; they must match what matplotlib draws for wide and tall dials.
+    # units; they must match what matplotlib draws for wide and tall dials,
+    # for numeric dates, hours and English month names (issue #18).
     from matplotlib.backends.backend_agg import FigureCanvasAgg
 
     from accuratum.defaults.placement import font_size_in_data_units, text_box
 
     plot = _outline(width, height)
-    plot.labels.append(Label(text="12/21", x=0.0, y=0.0, ha="left", va="top", kind="dayline"))
+    plot.labels.append(Label(text=text, x=0.0, y=0.0, ha="left", va="top", kind="dayline"))
     fig, ax = render(plot)
     canvas = FigureCanvasAgg(fig)
     canvas.draw()
     drawn = ax.texts[0].get_window_extent(canvas.get_renderer()).transformed(ax.transData.inverted())
-    x0, y0, x1, y1 = text_box(0.0, 0.0, "12/21", "left", "top", font_size_in_data_units(plot.polylines))
+    x0, y0, x1, y1 = text_box(0.0, 0.0, text, "left", "top", font_size_in_data_units(plot.polylines))
     assert (x0, y0, x1, y1) == pytest.approx((drawn.x0, drawn.y0, drawn.x1, drawn.y1), abs=0.02 * (x1 - x0))

@@ -20,6 +20,7 @@ import numpy as np
 from accuratum.core.hints import Overlay, RenderHints
 from accuratum.core.plot import Label, Plot, Polyline, data_extent
 from accuratum.core.spec import SundialSpec, spec_hash, spec_to_dict
+from accuratum.defaults.labels import DEFAULT_LABEL_LANG
 
 PROJECT_FORMAT = "accuratum-project"
 PROJECT_VERSION = 2
@@ -28,10 +29,15 @@ LABEL_DECIMALS = 4
 
 @dataclass
 class Project:
+    """``label_lang`` is the language the default labels were written in
+    (issue #18). It is saved next to the labels, outside the spec and its
+    hash, so ``--regenerate`` writes the new labels in the same language."""
+
     spec: SundialSpec
     plot: Plot
     render: RenderHints = field(default_factory=RenderHints)
     provenance: dict[str, str] = field(default_factory=dict)
+    label_lang: str = DEFAULT_LABEL_LANG
 
 
 def project_to_dict(project: Project) -> dict[str, Any]:
@@ -45,6 +51,7 @@ def project_to_dict(project: Project) -> dict[str, Any]:
         "render": asdict(project.render),
         "title": project.plot.title,
         "subtitle": project.plot.subtitle,
+        "label_lang": project.label_lang,
         "labels": [label_to_dict(lbl) for lbl in project.plot.labels],
     }
 

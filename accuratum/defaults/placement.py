@@ -48,9 +48,15 @@ import numpy as np
 from accuratum.core.hints import RenderHints
 from accuratum.core.plot import Label, Polyline
 
-# Text metrics of matplotlib's default font (DejaVu Sans), in em.
-CHAR_WIDTH_EM = {"/": 0.34}
-DEFAULT_CHAR_WIDTH_EM = 0.64  # digits and "h"
+# Text metrics of matplotlib's default font (DejaVu Sans), in em: the
+# characters of the generated labels whose advance isn't ~0.64 (``7h``,
+# ``21/12``, and the English months of issue #18, ``Dec 21``).
+CHAR_WIDTH_EM = {
+    "/": 0.34, " ": 0.32,
+    "A": 0.68, "D": 0.77, "F": 0.58, "J": 0.30, "M": 0.86, "N": 0.75, "O": 0.79,
+    "a": 0.61, "c": 0.55, "e": 0.62, "l": 0.28, "o": 0.61, "r": 0.41, "t": 0.39, "v": 0.59, "y": 0.59,
+}  # fmt: skip
+DEFAULT_CHAR_WIDTH_EM = 0.64  # digits, "h", and "S", "b", "g", "n", "p", "u"
 TEXT_HEIGHT_EM = 1.03  # the tallest across dpi: small text is hinted to whole pixels (0.86 at 72 dpi)
 AXES_MARGIN = 0.05  # matplotlib's default autoscale margin on each side
 

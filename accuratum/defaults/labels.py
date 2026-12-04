@@ -7,9 +7,12 @@ pass in :mod:`accuratum.defaults.placement`.
 
 Rules (ported from the ``labels`` branch — see ``docs/LESSONS_LABELS.md``):
 
-- Daylines: one ``M/D`` label (no leading zeros) per local-month transition. The first
+- Daylines: one date label per local-month transition. The first
   dayline whose local month differs from the last labeled one gets the
-  label; rows in the same month return ``None``.
+  label; rows in the same month return ``None``. The text follows the
+  label language (issue #18, :func:`date_label`): ``21/12`` (day/month,
+  no leading zeros) in Portuguese, Spanish and French, ``Dec 21`` in
+  English.
 - Hourlines: one ``Hh`` label (no leading zero) per row whose canonical hour falls within
   ``time_step/2`` of the actual sampled time.
 
@@ -18,9 +21,30 @@ Both functions are deterministic and free of I/O.
 
 from accuratum.core.plot import Polyline
 
+LABEL_LANGUAGES = ("pt-BR", "en", "es", "fr")
+"""The languages date labels can be written in: the website's languages."""
+DEFAULT_LABEL_LANG = "pt-BR"
+# Hard-coded rather than taken from the system locale, so a dial reads the
+# same on every machine.
+ENGLISH_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
-def select_dayline_labels(polylines: list[Polyline]) -> list[str | None]:
-    """Return labels parallel to *polylines*. Non-dayline rows yield ``None``."""
+
+def check_label_lang(lang: str) -> None:
+    """Raise ``ValueError`` unless *lang* is one of :data:`LABEL_LANGUAGES`."""
+    if lang not in LABEL_LANGUAGES:
+        raise ValueError(f"label_lang must be one of {LABEL_LANGUAGES}, got {lang!r}.")
+
+
+def date_label(month: int, day: int, lang: str = DEFAULT_LABEL_LANG) -> str:
+    """A dayline's text in *lang*: ``Dec 21`` in English, ``21/12`` otherwise."""
+    check_label_lang(lang)
+    if lang == "en":
+        return f"{ENGLISH_MONTHS[month - 1]} {day}"
+    return f"{day}/{month}"
+
+
+def select_dayline_labels(polylines: list[Polyline], lang: str = DEFAULT_LABEL_LANG) -> list[str | None]:
+    """Return labels parallel to *polylines*, written in *lang*. Non-dayline rows yield ``None``."""
     labels: list[str | None] = []
     last_month: int | None = None
     for poly in polylines:
@@ -31,7 +55,7 @@ def select_dayline_labels(polylines: list[Polyline]) -> list[str | None]:
         month = int(date[5:7])
         day = int(date[8:10])
         if month != last_month:
-            labels.append(f"{month}/{day}")
+            labels.append(date_label(month, day, lang))
             last_month = month
         else:
             labels.append(None)

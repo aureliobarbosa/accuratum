@@ -17,16 +17,25 @@ from accuratum.core.astronomy import build_altaz_frame, get_sun_altaz
 from accuratum.core.plot import Plot, Polyline, data_extent
 from accuratum.core.spec import SundialSpec
 from accuratum.core.timegrid import dayline_grid, hourline_grid
-from accuratum.defaults.labels import select_dayline_labels, select_hourline_labels
+from accuratum.defaults.labels import (
+    DEFAULT_LABEL_LANG,
+    check_label_lang,
+    select_dayline_labels,
+    select_hourline_labels,
+)
 from accuratum.defaults.placement import place_labels
 from accuratum.defaults.titles import default_subtitle, default_title
 from accuratum.projections.accuratum import project as project_accuratum
 
 
-def build_plot(spec: SundialSpec) -> Plot:
-    """Return a :class:`Plot` for *spec*. Pure function (no I/O)."""
+def build_plot(spec: SundialSpec, label_lang: str = DEFAULT_LABEL_LANG) -> Plot:
+    """Return a :class:`Plot` for *spec*, its date labels written in
+    *label_lang* (one of :data:`~accuratum.defaults.labels.LABEL_LANGUAGES`).
+    The language shapes the labels only, so it is not part of the spec.
+    Pure function (no I/O)."""
     if spec.sundial_type != "accuratum":
         raise ValueError(f"unsupported sundial_type: {spec.sundial_type!r}")
+    check_label_lang(label_lang)  # before the slow part
 
     tz = ZoneInfo(spec.location.timezone)
     frame = build_altaz_frame(spec.location.lat, spec.location.lon)
@@ -41,7 +50,7 @@ def build_plot(spec: SundialSpec) -> Plot:
 
     extent = data_extent(polylines)
 
-    dl_labels = select_dayline_labels(polylines)
+    dl_labels = select_dayline_labels(polylines, label_lang)
     hl_labels = select_hourline_labels(polylines, spec.grid.time_step_minutes)
 
     labels = place_labels(
