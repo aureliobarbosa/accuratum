@@ -13,8 +13,11 @@ Rules (ported from the ``labels`` branch — see ``docs/LESSONS_LABELS.md``):
   label language (issue #18, :func:`date_label`): ``21/12`` (day/month,
   no leading zeros) in Portuguese, Spanish and French, ``Dec 21`` in
   English.
-- Hourlines: one ``Hh`` label (no leading zero) per row whose canonical hour falls within
-  ``time_step/2`` of the actual sampled time.
+- Hourlines: one ``Hh`` label (no leading zero) per row whose offset from its
+  canonical hour lies in ``[-time_step/2, time_step/2)``. Rows sit on whole
+  standard-time hours (see :func:`~accuratum.core.timegrid.hourline_grid`),
+  so with a step that divides 60 the labelled row is exactly on the hour;
+  the half-open window keeps one row per hour for any step.
 
 Both functions are deterministic and free of I/O.
 """
@@ -68,9 +71,11 @@ def select_hourline_labels(
 ) -> list[str | None]:
     """Return labels parallel to *polylines*. Non-hourline rows yield ``None``.
 
-    A row is labeled iff its ``minute_offset`` lies within ``±time_step/2``
-    of the canonical hour; the label is the metadata's ``hour`` value,
-    formatted ``Hh`` (``7h``, ``12h``).
+    A row is labeled iff its ``minute_offset`` lies in ``[-time_step/2,
+    time_step/2)``: rows ``time_step`` apart put exactly one row in that
+    window, where a closed one labelled both 8:50 and 9:10 ``9h`` (issue
+    #13). The label is the metadata's ``hour`` value, formatted ``Hh``
+    (``7h``, ``12h``).
     """
     tol = time_step_minutes / 2
     labels: list[str | None] = []
@@ -79,7 +84,7 @@ def select_hourline_labels(
             labels.append(None)
             continue
         offset = poly.metadata["minute_offset"]
-        if abs(offset) <= tol:
+        if -tol <= offset < tol:
             hour = poly.metadata["hour"]
             labels.append(f"{hour}h")
         else:

@@ -75,14 +75,22 @@ def test_hourline_on_the_hour_only():
     assert select_hourline_labels(polys, time_step_minutes=20) == ["9h", None, None, "10h"]
 
 
-def test_hourline_within_half_step_tolerance():
-    # tolerance = 10 minutes for time_step=20
+def test_hourline_window_is_half_open_so_each_hour_is_labelled_once():
+    """Rows ``time_step`` apart: exactly one falls in ``[-step/2, step/2)``.
+    The closed window labelled both 8:50 and 9:10 as ``9h`` (issue #13)."""
     polys = [
-        _hourline(9, 10),  # exactly at boundary → included
-        _hourline(9, 11),  # outside → excluded
-        _hourline(9, -10),  # boundary other side → included
+        _hourline(9, -10),  # lower boundary → included
+        _hourline(9, 10),  # upper boundary → excluded
+        _hourline(9, 9),
+        _hourline(9, -11),
     ]
-    assert select_hourline_labels(polys, time_step_minutes=20) == ["9h", None, "9h"]
+    assert select_hourline_labels(polys, time_step_minutes=20) == ["9h", None, "9h", None]
+
+
+def test_hourline_one_label_per_hour_when_the_step_does_not_divide_an_hour():
+    # 40-min rows from midnight: 0:40 (1h −20), 1:20 (1h +20), 2:00, 2:40 (3h −20), ...
+    polys = [_hourline(1, -20), _hourline(1, 20), _hourline(2, 0), _hourline(3, -20)]
+    assert select_hourline_labels(polys, time_step_minutes=40) == ["1h", None, "2h", "3h"]
 
 
 def test_hourline_skips_non_hourline_rows():
