@@ -1,52 +1,97 @@
 [
   {
-    "city": "Brasília",
+    "name": "Brasília",
     "image": "brasilia.png",
-    "subtitle": "2026-06-21 / 2026-12-21"
+    "subtitle": "21/06/2026 → 21/12/2026"
   },
   {
-    "city": "Santiago",
-    "image": "santiago.png",
-    "subtitle": "2026-06-21 / 2026-12-21"
-  },
-  {
-    "city": "Caracas",
-    "image": "caracas.png",
-    "subtitle": "2026-06-21 / 2026-12-21"
-  },
-  {
-    "city": "Ciudad de México",
-    "image": "ciudad-de-mexico.png",
-    "subtitle": "2026-06-21 / 2026-12-21"
-  },
-  {
-    "city": "New York",
-    "image": "new-york.png",
-    "subtitle": "2026-06-21 / 2026-12-21"
-  },
-  {
-    "city": "Toronto",
+    "name": "Toronto",
     "image": "toronto.png",
-    "subtitle": "2026-06-21 / 2026-12-21"
+    "subtitle": "21/06/2026 → 21/12/2026"
   },
   {
-    "city": "Lisboa",
-    "image": "lisboa.png",
-    "subtitle": "2026-06-21 / 2026-12-21"
+    "name": "Juneau",
+    "image": "juneau.png",
+    "subtitle": "21/06/2026 → 21/12/2026"
   },
   {
-    "city": "Paris",
+    "name": "New York",
+    "image": "new-york.png",
+    "subtitle": "21/06/2026 → 21/12/2026"
+  },
+  {
+    "name": "Santiago",
+    "image": "santiago.png",
+    "subtitle": "21/06/2026 → 21/12/2026"
+  },
+  {
+    "name": "Caracas",
+    "image": "caracas.png",
+    "subtitle": "21/06/2026 → 21/12/2026"
+  },
+  {
+    "name": "Buenos Aires",
+    "image": "buenos-aires.png",
+    "subtitle": "21/06/2026 → 21/12/2026"
+  },
+  {
+    "name": "Lisbon",
+    "image": "lisbon.png",
+    "subtitle": "21/06/2026 → 21/12/2026"
+  },
+  {
+    "name": "Paris",
     "image": "paris.png",
-    "subtitle": "2026-06-21 / 2026-12-21"
+    "subtitle": "21/06/2026 → 21/12/2026"
   },
   {
-    "city": "Tokyo",
+    "name": "Moscow",
+    "image": "moscow.png",
+    "subtitle": "21/06/2026 → 21/12/2026"
+  },
+  {
+    "name": "Stockholm",
+    "image": "stockholm.png",
+    "subtitle": "21/06/2026 → 21/12/2026"
+  },
+  {
+    "name": "Cairo",
+    "image": "cairo.png",
+    "subtitle": "21/06/2026 → 21/12/2026"
+  },
+  {
+    "name": "Luanda",
+    "image": "luanda.png",
+    "subtitle": "21/06/2026 → 21/12/2026"
+  },
+  {
+    "name": "Johannesburg",
+    "image": "johannesburg.png",
+    "subtitle": "21/06/2026 → 21/12/2026"
+  },
+  {
+    "name": "New Delhi",
+    "image": "new-delhi.png",
+    "subtitle": "21/06/2026 → 22/12/2026"
+  },
+  {
+    "name": "Tokyo",
     "image": "tokyo.png",
-    "subtitle": "2026-06-21 / 2026-12-21"
+    "subtitle": "21/06/2026 → 22/12/2026"
   },
   {
-    "city": "Beijing",
+    "name": "Beijing",
     "image": "beijing.png",
-    "subtitle": "2026-06-21 / 2026-12-21"
+    "subtitle": "21/06/2026 → 22/12/2026"
+  },
+  {
+    "name": "Sydney",
+    "image": "sydney.png",
+    "subtitle": "21/06/2026 → 22/12/2026"
+  },
+  {
+    "name": "Estação Antártica Comandante Ferraz",
+    "image": "estacao-antartica-comandante-ferraz.png",
+    "subtitle": "21/06/2026 → 21/12/2026"
   }
 ]
