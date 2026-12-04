@@ -55,6 +55,9 @@ accuratum --lat-long=0,0 --logo my_logo.png --logo-rect=0.1,0.8,0.15,0.15
 # and the timeframe. '' leaves one out
 accuratum "belem, brazil" --title "Belém do Pará" --subtitle "Praça da República"
 
+# Date and hour labels take the color of their lines; this draws them black
+accuratum --lat-long=-15.78,-47.92 --no-label-line-color
+
 # Vector output (.svg or .pdf) that a print shop can scale to any panel size
 accuratum --lat-long=-15.78,-47.92 --output panel.svg
 

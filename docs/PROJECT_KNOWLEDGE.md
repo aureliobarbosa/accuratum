@@ -420,8 +420,9 @@ PLAN Step 5.4, 2026-09-30.
 - **Which is which.** Hourlines are blue and daylines vermillion. There is
   no strong reason for this choice; swap them by flag if the collaborators
   prefer.
-- **Labels stay black.** Colored labels were not asked for, and thin
-  colored text is harder to read than thin colored lines.
+- **Labels stayed black** until issue #20, when the owner asked for them in
+  their line's color. Superseded by
+  [§ Label colors follow the lines](#label-colors-follow-the-lines-issue-20-2026-12-04).
 - **Storage.** `RenderHints.dayline_color` and `hourline_color` replace
   `line_color`. They are render hints, so changing them never invalidates
   the geometry. The renderer picks the color by `Polyline.kind`. An old
@@ -1059,6 +1060,37 @@ curve under it is slanted.
   projects and the gallery keep the ISO form. The gallery PNGs show the ISO
   form until the gallery is regenerated with website-style subtitles, if the
   owner wants that.
+
+## Label colors follow the lines (issue #20, 2026-12-04)
+
+- **Date labels take the dayline color, hour labels the hourline color.**
+  Far from the equator the two families run close together and black
+  labels don't say which family they belong to (Estação Antártica
+  Comandante Ferraz, −62.08, −58.39, is the extreme case the owner gave).
+  This supersedes "Labels stay black" of § Line colors. The worry there,
+  thin colored text being hard to read, didn't hold up on Ferraz and
+  Brasília at the default 7 pt: vermillion (L\* 54) and blue (L\* 46) are
+  dark enough on white.
+- **`RenderHints.label_color_from_line: bool = True`.** The renderer picks
+  a label's color by `label.kind` from the same `colors` dict as the lines.
+  Kinds outside it fall back to `label_color`: a hand-added label is
+  `"custom"` (`label_from_dict`'s default), so it stays black. The title,
+  the subtitle and the scale bars always use `label_color`.
+- **CLI:** `--label-line-color` / `--no-label-line-color`
+  (`argparse.BooleanOptionalAction`, `default=None` so "not given" keeps the
+  saved value). Saved in `project.json` and overridable with `--project`,
+  like `--dayline-style`.
+- **Old projects take the new default:** a `project.json` saved before this
+  has no `label_color_from_line` key, and `hints_from_dict` fills it from
+  the dataclass, same as the dashed daylines (§ Dashed daylines). Pass
+  `--no-label-line-color` for the old look.
+- **The website** takes the default through `default_render_hints()`, with
+  no form field (`web/tests/test_sundial.py` pins it).
+- **Placement isn't affected:** color is a render hint and never moves a
+  label. Ferraz 2026 p0 shows and hides the same labels as before.
+- The gallery PNGs still show black labels: not regenerated on purpose
+  (see § Dashed daylines).
+- Commit: 4dd9e06.
 
 ## Label placement lessons (from the unmerged `labels` branch)
 
