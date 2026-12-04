@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -133,3 +133,23 @@ def test_hourline_rows_sit_on_whole_standard_time_hours(lat, lon, tz_name, start
         lit = row[~np.isnat(row)]
         if lit.size:
             assert np.unique(_standard_minutes_of_day(lit, tz_name, frame.start)).size == 1
+
+
+def _local_days(grid: np.ndarray) -> np.ndarray:
+    """Each dayline's local date in Planaltina (UTC-3): that of its sunrise."""
+    return (grid[:, 0] - np.timedelta64(3, "h")).astype("datetime64[D]")
+
+
+@pytest.mark.parametrize("days", [181, 182, 183, 184, 186])
+def test_the_daylines_run_from_the_frame_start_to_its_end(days):
+    """The solstice curves bound the dial, so the last one is drawn even when
+    the frame isn't a whole number of weeks (21 Jun → 21 Dec 2026 is 183 days)."""
+    start = datetime(2026, 6, 21, tzinfo=TZ_SP)
+    frame = TimeFrame(start=start, end=start + timedelta(days=days))
+    lines = _local_days(dayline_grid(frame, PLANALTINA, WEEKLY_GRID))
+    assert lines[0] == np.datetime64("2026-06-21")
+    assert lines[-1] == np.datetime64((start + timedelta(days=days)).date())
+    # No line crowds the next: lines a day apart would overlap near a solstice.
+    gaps = np.diff(lines).astype(int)
+    assert gaps.min() * 2 >= WEEKLY_GRID.dayline_day_step_days
+    assert gaps.max() * 2 <= 3 * WEEKLY_GRID.dayline_day_step_days

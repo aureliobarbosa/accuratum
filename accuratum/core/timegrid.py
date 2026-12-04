@@ -28,6 +28,23 @@ def _frame_days(timeframe: TimeFrame) -> tuple[np.datetime64, np.datetime64]:
     return np.datetime64(timeframe.start.date(), "D"), np.datetime64(timeframe.end.date(), "D")
 
 
+def _dayline_days(first: np.datetime64, last: np.datetime64, step: np.timedelta64) -> np.ndarray:
+    """One dayline every *step* days from *first*, and always one on *last*.
+
+    The frame's ends are solstices, whose curves bound the dial, but a
+    half-year is rarely a whole number of steps (21 Jun → 21 Dec 2026 is
+    183 days). A last gap under half a step moves the line before it to
+    *last* instead of adding one: near a solstice, lines a day apart overlap.
+    """
+    days = np.arange(first, last + np.timedelta64(1, "D"), step)
+    if days[-1] == last:
+        return days
+    if len(days) > 1 and 2 * (last - days[-1]) < step:
+        days[-1] = last
+        return days
+    return np.append(days, last)
+
+
 def dayline_grid(timeframe: TimeFrame, location: Location, grid: GridConfig) -> np.ndarray:
     """2-D ``datetime64[s]`` grid (rows = days, cols = within-day samples).
 
@@ -35,9 +52,7 @@ def dayline_grid(timeframe: TimeFrame, location: Location, grid: GridConfig) -> 
     ``grid.horizon_degrees``, sampled at ``grid.line_points`` evenly-spaced
     instants.
     """
-    first, last = _frame_days(timeframe)
-    step = np.timedelta64(grid.dayline_day_step_days, "D")
-    days = np.arange(first, last + np.timedelta64(1, "D"), step)
+    days = _dayline_days(*_frame_days(timeframe), np.timedelta64(grid.dayline_day_step_days, "D"))
 
     rises, sets = get_sunrises_and_sunsets(days, location.lat, location.lon, horizon_deg=grid.horizon_degrees)
     alphas = np.linspace(0, 1, grid.line_points)
