@@ -57,7 +57,14 @@ def test_sundial_returns_two_pngs_and_a_pdf(client):
 
 @pytest.mark.parametrize(
     "field, value",
-    [("dayline_color", "red"), ("lat", "80"), ("lat", "nan"), ("year", "3000"), ("title0", "x" * 81)],
+    [
+        ("dayline_color", "red"),
+        ("lat", "80"),
+        ("lat", "nan"),
+        ("year", "3000"),
+        ("title0", "x" * 81),
+        ("lang", "de"),
+    ],
 )
 def test_invalid_input_is_a_422_with_a_message(client, field, value):
     response = client.post("/api/sundial", data={**FORM, field: value})
@@ -68,6 +75,14 @@ def test_invalid_input_is_a_422_with_a_message(client, field, value):
 def test_missing_field_is_a_422(client):
     form = {k: v for k, v in FORM.items() if k != "lat"}
     assert client.post("/api/sundial", data=form).status_code == 422
+
+
+def test_the_form_carries_the_label_language():
+    from accuratum_web.app import _request_from_form
+
+    no_uploads = {"logo": None, "compass": None}
+    assert _request_from_form({**FORM, "lang": "en"}, no_uploads).lang == "en"
+    assert _request_from_form(FORM, no_uploads).lang == "pt-BR"  # an older page sends none
 
 
 def test_bad_upload_is_a_422(client):

@@ -225,6 +225,7 @@ async function generate(event) {
   for (const name of ["year", "dayline_color", "hourline_color", "title0", "subtitle0", "title1", "subtitle1"]) {
     data.set(name, f[name].value);
   }
+  data.set("lang", I18N.lang); // the date labels follow the page's language
   for (const [name, file] of Object.entries(state.images)) if (file) data.set(name, file);
 
   button.disabled = true;

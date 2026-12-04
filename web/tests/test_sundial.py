@@ -60,6 +60,16 @@ def test_exactly_two_pages():
         _request(pages=(PageTexts("a", "b"),))
 
 
+def test_date_labels_are_portuguese_unless_a_language_is_given():
+    assert _request().lang == "pt-BR"
+
+
+@pytest.mark.parametrize("lang", ["de", "", "EN", "pt-br", "en "])
+def test_language_must_be_one_of_the_sites(lang):
+    with pytest.raises(ValueError, match="lang"):
+        _request(lang=lang)
+
+
 # --- the pages ---------------------------------------------------------------
 
 
@@ -97,6 +107,13 @@ def test_labels_take_the_color_of_their_lines():
     from accuratum_web.sundial import _hints
 
     assert _hints(_request(), None).label_color_from_line is True
+
+
+def test_date_labels_are_written_in_the_requested_language():
+    """Issue #18: the visitor's language, e.g. December 21 as "Dec 21" in English."""
+    (plot0, _), (plot1, _) = build_pages(_request(lang="en"), grid=FAST_GRID)
+    assert "Dec 21" in {lbl.text for lbl in plot0.labels if lbl.kind == "dayline"}
+    assert "Jun 21" in {lbl.text for lbl in plot1.labels if lbl.kind == "dayline"}
 
 
 # --- the files ---------------------------------------------------------------

@@ -2,8 +2,9 @@
 
 This is the trust boundary: everything here comes from a visitor. The grid
 is fixed (the spec bounds stop absurd values, not slow ones), colors are
-``#rrggbb`` only, texts are capped and can't trigger matplotlib's mathtext,
-and uploaded images are decoded and re-encoded before matplotlib reads them.
+``#rrggbb`` only, the label language is one of the library's, texts are
+capped and can't trigger matplotlib's mathtext, and uploaded images are
+decoded and re-encoded before matplotlib reads them.
 """
 
 import io
@@ -11,6 +12,7 @@ import re
 import tempfile
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
+from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -22,6 +24,7 @@ from accuratum.core.builder import build_plot
 from accuratum.core.hints import RenderHints
 from accuratum.core.plot import Plot
 from accuratum.core.spec import GridConfig, Location, SundialSpec, solstice_timeframe
+from accuratum.defaults.labels import DEFAULT_LABEL_LANG, LABEL_LANGUAGES
 from accuratum.defaults.overlays import default_render_hints, resolve_image_path
 from accuratum.renderers.matplotlib_backend import render
 
@@ -42,7 +45,8 @@ class PageTexts:
 
 @dataclass(frozen=True)
 class SundialRequest:
-    """What the visitor sends. ``logo``/``compass`` are raw uploads; ``None`` keeps the default."""
+    """What the visitor sends. ``logo``/``compass`` are raw uploads; ``None`` keeps the default.
+    ``lang`` is the page's language, in which the date labels are written."""
 
     lat: float
     lon: float
@@ -52,8 +56,11 @@ class SundialRequest:
     pages: tuple[PageTexts, ...]
     logo: bytes | None = None
     compass: bytes | None = None
+    lang: str = DEFAULT_LABEL_LANG
 
     def __post_init__(self) -> None:
+        if self.lang not in LABEL_LANGUAGES:
+            raise ValueError(f"lang must be one of {', '.join(LABEL_LANGUAGES)}, got {self.lang!r}.")
         for name in ("dayline_color", "hourline_color"):
             value = getattr(self, name)
             if not isinstance(value, str) or not COLOR.fullmatch(value):
@@ -137,7 +144,7 @@ def build_pages(
 ) -> list[tuple[Plot, RenderHints]]:
     """Compute both half-years; each plot carries its page's texts."""
     hints = _hints(request, image_dir)  # rejects a bad upload before the slow part
-    plots = list(map_fn(build_plot, _specs(request, grid)))
+    plots = list(map_fn(partial(build_plot, label_lang=request.lang), _specs(request, grid)))
     return [
         (replace(plot, title=_no_math(texts.title), subtitle=_no_math(texts.subtitle)), hints)
         for plot, texts in zip(plots, request.pages)

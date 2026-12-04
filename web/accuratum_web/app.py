@@ -22,6 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.datastructures import UploadFile
 
 from accuratum.core.spec import GridConfig
+from accuratum.defaults.labels import DEFAULT_LABEL_LANG
 from accuratum.defaults.overlays import ACCURATUM_LOGO, DEFAULT_OVERLAYS, resolve_image_path
 from accuratum_web.sundial import GRID, MAX_IMAGE_BYTES, PageTexts, SundialRequest, make_sundial
 
@@ -104,6 +105,7 @@ def _request_from_form(form, uploads: dict[str, bytes | None]) -> SundialRequest
             dayline_color=form["dayline_color"],
             hourline_color=form["hourline_color"],
             pages=tuple(PageTexts(form.get(f"title{i}", ""), form.get(f"subtitle{i}", "")) for i in (0, 1)),
+            lang=form.get("lang", DEFAULT_LABEL_LANG),
             **uploads,
         )
     except KeyError as exc:

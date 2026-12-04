@@ -184,3 +184,16 @@ def test_the_default_subtitle_joins_its_dates_with_an_arrow():
 def test_a_language_change_rewrites_the_untouched_subtitles():
     handler = re.search(r'addEventListener\("languagechange", \(\) => \{.*?\}\);', JS, re.S).group(0)
     assert "resetTitles()" in handler
+
+
+def test_the_site_languages_are_the_label_languages():
+    # Issue #18: the page sends its language and the library must know it.
+    from accuratum.defaults.labels import LABEL_LANGUAGES
+
+    in_js = re.search(r"const LANGUAGES = \[(.*?)\];", JS).group(1)
+    assert list(LABEL_LANGUAGES) == LANGUAGES == re.findall(r'"([^"]+)"', in_js)
+
+
+def test_the_sundial_request_sends_the_page_language():
+    body = re.search(r"async function generate\(.*?\n}", JS, re.S).group(0)
+    assert 'data.set("lang", I18N.lang)' in body

@@ -102,7 +102,10 @@ can be worked out automatically.
   English). Changing the year or the language updates a subtitle the user
   hasn't edited.
 
-The date and hour labels are not editable on the site (see below).
+The date and hour labels are not editable on the site (see below). The
+date labels are written in the page's language (issue #18): `21/12` in
+Portuguese, Spanish and French, `Dec 21` in English. The page sends its
+language with the request; there is no form field for it.
 
 Two buttons change the images:
 
