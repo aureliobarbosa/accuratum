@@ -991,8 +991,10 @@ curve under it is slanted.
 - **Daylines are dashed by default; hourlines stay solid.** Two solid
   families crossing in the narrow middle of the dial read as noise. The
   hourlines are the ones a reader follows to tell the time, so they keep
-  the solid stroke and the daylines step back. Compared on Brasília and
-  Tokyo (2026, period 0) before the owner's visual approval.
+  the solid stroke and the daylines step back. Compared on Brasília,
+  Tokyo and Estação Comandante Ferraz (2026, period 0) and approved by the
+  owner. The comparison images lived only on review branches; the owner
+  asked that no image enter the PR.
 - **`RenderHints.dayline_style`**, one of `LINE_STYLES` (matplotlib's
   named styles `solid`, `dashed`, `dotted`, `dashdot`), checked in
   `__post_init__`. It is a render hint, outside `spec_hash`, so changing it
@@ -1005,7 +1007,9 @@ curve under it is slanted.
   needed.
 - The website takes the default through `default_render_hints()`, with no
   form field. The gallery PNGs are committed output (the #9 trap) and still
-  show solid daylines until regenerated.
+  show solid daylines. **Not regenerated on purpose:** several open issues
+  touch the gallery, and the owner will regenerate it once after all of
+  them (`cd web && uv run python -m accuratum_web.gallery`).
 
 ## Label placement lessons (from the unmerged `labels` branch)
 
