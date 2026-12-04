@@ -1,4 +1,7 @@
-"""One website request → both half-year sundials as two PNGs and a two-page PDF.
+"""One website request → two half-year sundials as two PNGs and a two-page PDF.
+
+The visitor picks the first half-year (by default the one in progress, from
+:func:`upcoming_half_years`); the second page is the half-year after it.
 
 This is the trust boundary: everything here comes from a visitor. The grid
 is fixed (the spec bounds stop absurd values, not slow ones), colors are
@@ -12,6 +15,7 @@ import re
 import tempfile
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
+from datetime import date, datetime
 from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -23,13 +27,23 @@ from timezonefinder import timezone_at
 from accuratum.core.builder import build_plot
 from accuratum.core.hints import RenderHints
 from accuratum.core.plot import Plot
-from accuratum.core.spec import GridConfig, Location, SundialSpec, solstice_timeframe
+from accuratum.core.spec import (
+    MAX_YEAR,
+    MIN_YEAR,
+    GridConfig,
+    Location,
+    SundialSpec,
+    half_year_on,
+    next_half_year,
+    solstice_timeframe,
+)
 from accuratum.defaults.labels import DEFAULT_LABEL_LANG, LABEL_LANGUAGES
 from accuratum.defaults.overlays import default_render_hints, resolve_image_path
 from accuratum.renderers.matplotlib_backend import render
 
 GRID = GridConfig()  # the CLI's defaults: about 10 s per half-year
-PERIODS = (0, 1)  # Dec→Jun, Jun→Dec
+PAGES = 2  # the chosen half-year and the next one
+HALF_YEAR_CHOICES = 6  # the half-year in progress and the five after it
 MAX_TEXT_LENGTH = 80
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
 MAX_IMAGE_SIDE = 2000
@@ -50,7 +64,8 @@ class SundialRequest:
 
     lat: float
     lon: float
-    year: int
+    year: int  # the first page's half-year: period 0 is Dec(year-1)→Jun(year), 1 is Jun→Dec(year)
+    period: int
     dayline_color: str
     hourline_color: str
     pages: tuple[PageTexts, ...]
@@ -65,12 +80,22 @@ class SundialRequest:
             value = getattr(self, name)
             if not isinstance(value, str) or not COLOR.fullmatch(value):
                 raise ValueError(f"{name} must be #rrggbb, got {value!r}.")
-        if len(self.pages) != len(PERIODS):
-            raise ValueError("a request needs exactly two pages of texts, Dec→Jun and Jun→Dec.")
+        if self.period not in (0, 1) or isinstance(self.period, bool):
+            raise ValueError(f"period must be 0 or 1, got {self.period!r}.")
+        year_ok = isinstance(self.year, int) and not isinstance(self.year, bool)
+        if not year_ok or not all(MIN_YEAR <= y <= MAX_YEAR for y, _ in self.half_years):
+            raise ValueError(f"both half-years must be within the years {MIN_YEAR} to {MAX_YEAR}.")
+        if len(self.pages) != PAGES:
+            raise ValueError("a request needs exactly two pages of texts, one per half-year.")
         for page in self.pages:
             for name in ("title", "subtitle"):
                 if len(getattr(page, name)) > MAX_TEXT_LENGTH:
                     raise ValueError(f"{name} is longer than {MAX_TEXT_LENGTH} characters.")
+
+    @property
+    def half_years(self) -> tuple[tuple[int, int], tuple[int, int]]:
+        """``(year, period)`` of each page: the chosen half-year, then the next."""
+        return (self.year, self.period), next_half_year(self.year, self.period)
 
 
 @dataclass
@@ -104,20 +129,51 @@ def _no_math(text: str) -> str:
     return text.replace("$", r"\$")
 
 
+def _location(lat: float, lon: float) -> Location:
+    """The place, with the timezone its dates are written in. Raises ``ValueError`` out of range."""
+    return Location(lat=lat, lon=lon, timezone=timezone_at(lat=lat, lng=lon) or "UTC")
+
+
 def _specs(request: SundialRequest, grid: GridConfig) -> list[SundialSpec]:
-    tz_name = timezone_at(lat=request.lat, lng=request.lon) or "UTC"
-    tz = ZoneInfo(tz_name)
-    location = Location(lat=request.lat, lon=request.lon, timezone=tz_name)
+    location = _location(request.lat, request.lon)
+    tz = ZoneInfo(location.timezone)
     return [
         SundialSpec(
             location=location,
-            timeframe=solstice_timeframe(request.year, period, tz),
+            timeframe=solstice_timeframe(year, period, tz),
             grid=grid,
-            year=request.year,
+            year=year,
             period=period,
         )
-        for period in PERIODS
+        for year, period in request.half_years
     ]
+
+
+def _now(tz: ZoneInfo) -> datetime:
+    return datetime.now(tz=tz)
+
+
+def upcoming_half_years(lat: float, lon: float, today: date | None = None) -> list[dict[str, int | str]]:
+    """The half-year in progress at *(lat, lon)* and the ones after it, to choose the first page from.
+
+    Each is ``{"year", "period", "start", "end"}``, with the exact solstices'
+    local dates (ISO), so the page can write its default subtitles. *today*
+    is the place's local date (default: now). A half-year whose next one
+    leaves the supported years isn't offered: the site draws both.
+    Raises ``ValueError`` for a place out of range."""
+    location = _location(lat, lon)
+    tz = ZoneInfo(location.timezone)
+    year, period = half_year_on(today or _now(tz).date(), tz)
+    choices: list[dict[str, int | str]] = []
+    for _ in range(HALF_YEAR_CHOICES):
+        following = next_half_year(year, period)
+        if following[0] > MAX_YEAR:
+            break
+        frame = solstice_timeframe(year, period, tz)
+        start, end = frame.start.date().isoformat(), frame.end.date().isoformat()
+        choices.append({"year": year, "period": period, "start": start, "end": end})
+        year, period = following
+    return choices
 
 
 def _hints(request: SundialRequest, image_dir: Path | None) -> RenderHints:
@@ -142,7 +198,7 @@ MapFn = Callable[[Callable[[SundialSpec], Plot], Iterable[SundialSpec]], Iterabl
 def build_pages(
     request: SundialRequest, grid: GridConfig = GRID, image_dir: Path | None = None, map_fn: MapFn = map
 ) -> list[tuple[Plot, RenderHints]]:
-    """Compute both half-years; each plot carries its page's texts."""
+    """Compute the two half-years; each plot carries its page's texts."""
     hints = _hints(request, image_dir)  # rejects a bad upload before the slow part
     plots = list(map_fn(partial(build_plot, label_lang=request.lang), _specs(request, grid)))
     return [
@@ -152,7 +208,7 @@ def build_pages(
 
 
 def make_sundial(request: SundialRequest, grid: GridConfig = GRID, map_fn: MapFn = map) -> SundialResult:
-    """Both half-years as two PNG previews and one two-page PDF."""
+    """The two half-years as two PNG previews and one two-page PDF."""
     result = SundialResult()
     with tempfile.TemporaryDirectory(prefix="accuratum-") as tmp:
         pages = build_pages(request, grid=grid, image_dir=Path(tmp), map_fn=map_fn)

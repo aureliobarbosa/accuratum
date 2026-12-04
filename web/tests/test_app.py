@@ -1,6 +1,9 @@
 import base64
 import io
+from datetime import datetime
 from importlib.metadata import version
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,6 +18,7 @@ FORM = {
     "lat": "-15.78",
     "lon": "-47.92",
     "year": "2026",
+    "period": "0",
     "dayline_color": "#d55e00",
     "hourline_color": "#0072b2",
     "title0": "UnB",
@@ -56,18 +60,55 @@ def test_sundial_returns_two_pngs_and_a_pdf(client):
 
 
 @pytest.mark.parametrize(
-    "field, value",
+    "changes",
     [
-        ("dayline_color", "red"),
-        ("lat", "80"),
-        ("lat", "nan"),
-        ("year", "3000"),
-        ("title0", "x" * 81),
-        ("lang", "de"),
+        {"dayline_color": "red"},
+        {"lat": "80"},
+        {"lat": "nan"},
+        {"year": "3000"},
+        {"period": "2"},
+        {"year": "2100", "period": "1"},  # the second page would be Dec 2100 → Jun 2101
+        {"title0": "x" * 81},
+        {"lang": "de"},
     ],
 )
-def test_invalid_input_is_a_422_with_a_message(client, field, value):
-    response = client.post("/api/sundial", data={**FORM, field: value})
+def test_invalid_input_is_a_422_with_a_message(client, changes):
+    response = client.post("/api/sundial", data={**FORM, **changes})
+    assert response.status_code == 422
+    assert response.json()["detail"]
+
+
+def test_the_form_names_the_first_half_year():
+    from accuratum_web.app import _request_from_form
+
+    request = _request_from_form({**FORM, "year": "2026", "period": "1"}, {"logo": None, "compass": None})
+    assert request.half_years == ((2026, 1), (2027, 0))
+
+
+def test_a_page_cached_from_before_the_period_field_gets_its_years_two_halves():
+    # Older pages sent only the year and got Dec→Jun and Jun→Dec of it.
+    from accuratum_web.app import _request_from_form
+
+    form = {k: v for k, v in FORM.items() if k != "period"}
+    assert _request_from_form(form, {"logo": None, "compass": None}).half_years == ((2026, 0), (2026, 1))
+
+
+# --- the half-years to choose from ----------------------------------------------
+
+
+def test_half_years_lists_the_one_in_progress_first(client):
+    now = datetime(2026, 12, 4, 10, tzinfo=ZoneInfo("America/Sao_Paulo"))
+    with patch("accuratum_web.sundial._now", return_value=now):
+        response = client.get("/api/half-years", params={"lat": "-15.78", "lon": "-47.92"})
+    assert response.status_code == 200, response.text
+    choices = response.json()["half_years"]
+    assert choices[0] == {"year": 2026, "period": 1, "start": "2026-06-21", "end": "2026-12-21"}
+    assert [(c["year"], c["period"]) for c in choices[1:3]] == [(2027, 0), (2027, 1)]
+
+
+@pytest.mark.parametrize("params", [{"lat": "80", "lon": "0"}, {"lat": "nan", "lon": "0"}, {"lat": "-15.78"}])
+def test_half_years_for_a_bad_place_is_a_422(client, params):
+    response = client.get("/api/half-years", params=params)
     assert response.status_code == 422
     assert response.json()["detail"]
 

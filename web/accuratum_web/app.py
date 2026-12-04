@@ -1,7 +1,8 @@
 """The FastAPI app: the sundial API and the static page.
 
 One route does the work: ``POST /api/sundial`` takes the form of
-web/docs/UX.md and returns both half-years as base64 PNGs and a PDF.
+web/docs/UX.md and returns its two half-years as base64 PNGs and a PDF.
+``GET /api/half-years`` lists the half-years the form can start from.
 """
 
 import asyncio
@@ -24,7 +25,14 @@ from starlette.datastructures import UploadFile
 from accuratum.core.spec import GridConfig
 from accuratum.defaults.labels import DEFAULT_LABEL_LANG
 from accuratum.defaults.overlays import ACCURATUM_LOGO, DEFAULT_OVERLAYS, resolve_image_path
-from accuratum_web.sundial import GRID, MAX_IMAGE_BYTES, PageTexts, SundialRequest, make_sundial
+from accuratum_web.sundial import (
+    GRID,
+    MAX_IMAGE_BYTES,
+    PageTexts,
+    SundialRequest,
+    make_sundial,
+    upcoming_half_years,
+)
 
 MAX_REQUEST_BYTES = 2 * MAX_IMAGE_BYTES + 64 * 1024  # two uploads plus the text fields
 TIMEOUT_SECONDS = 50.0  # under the 60 s of Cloud Run and Firebase Hosting
@@ -102,6 +110,9 @@ def _request_from_form(form, uploads: dict[str, bytes | None]) -> SundialRequest
             lat=float(form["lat"]),
             lon=float(form["lon"]),
             year=int(form["year"]),
+            # A page cached from before the half-year choice sends no period;
+            # 0 gives it the Dec→Jun and Jun→Dec of its year, as it showed.
+            period=int(form.get("period", 0)),
             dayline_color=form["dayline_color"],
             hourline_color=form["hourline_color"],
             pages=tuple(PageTexts(form.get(f"title{i}", ""), form.get(f"subtitle{i}", "")) for i in (0, 1)),
@@ -182,6 +193,15 @@ def create_app(
         if name not in PACKAGE_IMAGES:
             return JSONResponse({"detail": "not found."}, status_code=404)
         return FileResponse(resolve_image_path(PACKAGE_IMAGES[name]))
+
+    @app.get("/api/half-years")
+    def half_years(lat: float, lon: float):
+        # The form's first-half-year choices, with their local solstice dates.
+        # Cheap (cached solstices and a timezone lookup), so not rate-limited.
+        try:
+            return {"half_years": upcoming_half_years(lat, lon)}
+        except ValueError as exc:
+            return JSONResponse({"detail": str(exc)}, status_code=422)
 
     @app.post("/api/sundial")
     async def sundial(request: Request):
