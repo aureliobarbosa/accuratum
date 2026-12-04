@@ -1011,6 +1011,19 @@ curve under it is slanted.
   touch the gallery, and the owner will regenerate it once after all of
   them (`cd web && uv run python -m accuratum_web.gallery`).
 
+## No caption under the carousel (issue #16, 2026-12-04)
+
+- **The landing carousel shows the image only.** Its `<figcaption>` repeated
+  the city name that is already in each PNG's title, so the element, the
+  line in `app.js` that filled it and its CSS rule were removed.
+- **No optional `caption` field in `gallery/index.json`:** the owner chose to
+  remove the caption now and design it later, when photos of real Accuratum
+  sundials join the gallery and each needs its own caption.
+- **`alt` keeps the city name.** Screen readers can't read the title inside
+  the PNG, so it is the only way they learn which place is shown.
+- No gallery PNG changed, so this doesn't run into the "regenerate the
+  gallery once at the end" note of § Dashed daylines.
+
 ## Label placement lessons (from the unmerged `labels` branch)
 
 Ported to `defaults/placement.py`. Originally recorded in

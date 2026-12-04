@@ -54,7 +54,10 @@ From top to bottom:
 
    All are within ±75° of latitude. The images are generated once, by a
    script with the CLI, and served as static files. They are never
-   computed per visit.
+   computed per visit. The carousel has no caption for now, since each
+   image's title already names its city (issue #16); the city stays in
+   the image's `alt`. Captions come back when photos of real sundials
+   join the gallery.
 
 The button leads to step 2. The top bar stays.
 
