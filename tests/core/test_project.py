@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -260,3 +261,15 @@ def test_project_without_texts_gets_the_defaults(tmp_path):
     path.write_text(json.dumps(data))
     plot = load_project(tmp_path).plot
     assert (plot.title, plot.subtitle) == ("Planaltina", "2025-12-21 / 2026-06-21")
+
+
+def test_a_frame_saved_before_the_exact_solstices_still_loads(tmp_path):
+    # Issue #21: loading trusts the saved timeframe (it is in the spec hash);
+    # only --regenerate recomputes it from year and period.
+    tz = ZoneInfo("Asia/Tokyo")
+    old = TimeFrame(start=datetime(2026, 6, 21, tzinfo=tz), end=datetime(2026, 12, 21, tzinfo=tz))  # exact: 22 Dec
+    tokyo = Location(lat=35.71, lon=139.76, timezone="Asia/Tokyo")
+    project = _project()
+    project = replace(project, spec=replace(project.spec, location=tokyo, timeframe=old, period=1))
+    save_project(project, tmp_path)
+    assert load_project(tmp_path).spec.timeframe == old

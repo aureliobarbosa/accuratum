@@ -1,5 +1,5 @@
 import json
-from datetime import datetime
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -100,17 +100,67 @@ def test_location_rejects_latitudes_out_of_range(lat):
 # --- solstice timeframe ------------------------------------------------------
 
 
+TZ_TOKYO = ZoneInfo("Asia/Tokyo")
+TZ_LISBON = ZoneInfo("Europe/Lisbon")
+
+
+def _frame(tz, start, end):
+    return TimeFrame(start=datetime(*start, tzinfo=tz), end=datetime(*end, tzinfo=tz))
+
+
 @pytest.mark.parametrize(
-    "period, start, end",
+    "year, period, tz, frame",
     [
-        (0, datetime(2025, 12, 21, tzinfo=TZ_SP), datetime(2026, 6, 21, tzinfo=TZ_SP)),
-        (1, datetime(2026, 6, 21, tzinfo=TZ_SP), datetime(2026, 12, 21, tzinfo=TZ_SP)),
+        # The 2025 December solstice is 21 Dec 15:03 UTC, the 2026 June one
+        # 21 Jun 08:24 UTC and the December one 21 Dec 20:50 UTC.
+        (2026, 0, TZ_SP, ((2025, 12, 21), (2026, 6, 21))),
+        (2026, 1, TZ_SP, ((2026, 6, 21), (2026, 12, 21))),
+        # In Tokyo (UTC+9) both December solstices fall on the 22nd.
+        (2026, 0, TZ_TOKYO, ((2025, 12, 22), (2026, 6, 21))),
+        (2026, 1, TZ_TOKYO, ((2026, 6, 21), (2026, 12, 22))),
+        # 22 Dec 2027 02:42 UTC is still the 21st in Brasília, the 22nd in Lisbon.
+        (2027, 1, TZ_SP, ((2027, 6, 21), (2027, 12, 21))),
+        (2027, 1, TZ_LISBON, ((2027, 6, 21), (2027, 12, 22))),
     ],
 )
-def test_solstice_timeframe_spans_half_a_year(period, start, end):
+def test_solstice_timeframe_runs_between_the_local_dates_of_the_exact_solstices(year, period, tz, frame):
     from accuratum.core.spec import solstice_timeframe
 
-    assert solstice_timeframe(2026, period, TZ_SP) == TimeFrame(start=start, end=end)
+    assert solstice_timeframe(year, period, tz) == _frame(tz, *frame)
+
+
+def test_solstice_timeframe_starts_and_ends_at_local_midnight():
+    from accuratum.core.spec import solstice_timeframe
+
+    frame = solstice_timeframe(2026, 1, TZ_TOKYO)
+    for end in (frame.start, frame.end):
+        assert end.tzinfo is TZ_TOKYO
+        assert (end.hour, end.minute, end.second) == (0, 0, 0)
+
+
+@pytest.mark.parametrize(
+    "day, tz, expected",
+    [
+        (date(2026, 1, 5), TZ_SP, (2026, 0)),
+        (date(2026, 6, 20), TZ_SP, (2026, 0)),
+        (date(2026, 6, 21), TZ_SP, (2026, 1)),  # a solstice's date starts the new half-year
+        (date(2026, 12, 20), TZ_SP, (2026, 1)),
+        (date(2026, 12, 21), TZ_SP, (2027, 0)),
+        (date(2026, 12, 21), TZ_TOKYO, (2026, 1)),  # Tokyo's solstice is on the 22nd
+        (date(2026, 12, 22), TZ_TOKYO, (2027, 0)),
+    ],
+)
+def test_half_year_on_a_local_date(day, tz, expected):
+    from accuratum.core.spec import half_year_on
+
+    assert half_year_on(day, tz) == expected
+
+
+@pytest.mark.parametrize("current, following", [((2026, 0), (2026, 1)), ((2026, 1), (2027, 0))])
+def test_next_half_year(current, following):
+    from accuratum.core.spec import next_half_year
+
+    assert next_half_year(*current) == following
 
 
 def test_solstice_timeframe_rejects_an_unknown_period():

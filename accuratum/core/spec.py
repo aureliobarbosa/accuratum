@@ -1,7 +1,8 @@
 """Sundial specification — the JSON-roundtrippable input to ``build_plot``.
 
 A ``SundialSpec`` is pure data: location, timeframe and knobs. It
-contains no astropy or matplotlib objects.
+contains no astropy or matplotlib objects. Only :func:`solstice_timeframe`
+and the half-year helpers ask astropy, for the solstice instants.
 
 JSON-roundtrip is provided by :func:`spec_to_dict` and :func:`spec_from_dict`.
 ``json.dumps`` silently converts tuples to lists, so those helpers also
@@ -17,17 +18,16 @@ import hashlib
 import json
 import math
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, tzinfo
+from datetime import date, datetime, time, tzinfo
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from accuratum.core.astronomy import solstice_instant
 
 # Past ~75.5° the summer sun stays above the 10° horizon cut nearly all day,
 # and the hour lines of one clock hour start to repeat. Up to here the dial
 # is only shortened: the winter weeks with the sun below the cut drop out.
 MAX_LATITUDE = 75.0
-
-# The solstices are approximated as the 21st of June and December.
-SOLSTICE_DAY = 21
 
 # Input bounds. Specs come from project files and web requests, so each
 # value is checked: one spec must not be able to exhaust a server.
@@ -125,16 +125,45 @@ class SundialSpec:
             raise ValueError(f"period must be 0 or 1, got {self.period!r}.")
 
 
+def solstice_date(year: int, month: int, tz: tzinfo) -> date:
+    """The local date, in *tz*, of the June (*month* 6) or December (12) solstice of *year*.
+
+    One solstice instant can fall on two dates: 22 Dec 2027 02:42 UTC is
+    still the 21st in Brasília."""
+    return solstice_instant(year, month).astimezone(tz).date()
+
+
 def solstice_timeframe(year: int, period: int, tz: tzinfo) -> TimeFrame:
-    """The solstice-to-solstice frame: period 0 is Dec(year-1)→Jun(year), 1 is Jun→Dec(year)."""
-    dec_prev = datetime(year - 1, 12, SOLSTICE_DAY, tzinfo=tz)
-    jun_curr = datetime(year, 6, SOLSTICE_DAY, tzinfo=tz)
-    dec_curr = datetime(year, 12, SOLSTICE_DAY, tzinfo=tz)
+    """The solstice-to-solstice frame: period 0 is Dec(year-1)→Jun(year), 1 is Jun→Dec(year).
+
+    Each end is local midnight of the solstice's local date in *tz* (the
+    grids use only the dates), so both frames of a year share their June day."""
+    if period not in (0, 1):
+        raise ValueError(f"period must be 0 or 1, got {period!r}.")
+
+    def midnight(y: int, month: int) -> datetime:
+        return datetime.combine(solstice_date(y, month, tz), time(), tzinfo=tz)
+
     if period == 0:
-        return TimeFrame(start=dec_prev, end=jun_curr)
-    if period == 1:
-        return TimeFrame(start=jun_curr, end=dec_curr)
-    raise ValueError(f"period must be 0 or 1, got {period!r}.")
+        return TimeFrame(start=midnight(year - 1, 12), end=midnight(year, 6))
+    return TimeFrame(start=midnight(year, 6), end=midnight(year, 12))
+
+
+def half_year_on(day: date, tz: tzinfo) -> tuple[int, int]:
+    """The ``(year, period)`` in progress on the local date *day* in *tz*.
+
+    A solstice's own date starts the new half-year: on it, the dial to print
+    is the one that begins there."""
+    if day < solstice_date(day.year, 6, tz):
+        return day.year, 0
+    if day < solstice_date(day.year, 12, tz):
+        return day.year, 1
+    return day.year + 1, 0
+
+
+def next_half_year(year: int, period: int) -> tuple[int, int]:
+    """The half-year after ``(year, period)``: Jun→Dec follows Dec→Jun, then next year's Dec→Jun."""
+    return (year, 1) if period == 0 else (year + 1, 0)
 
 
 # --- JSON-roundtrip helpers --------------------------------------------------

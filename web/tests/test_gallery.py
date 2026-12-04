@@ -19,6 +19,9 @@ FAST_GRID = GridConfig(dayline_day_step_days=30, line_points=20, hourline_day_st
         (date(2026, 9, 30), (2026, 1)),
         (date(2026, 12, 20), (2026, 1)),
         (date(2026, 12, 21), (2027, 0)),
+        # The exact solstices (UTC dates): December 2027's is on the 22nd.
+        (date(2027, 12, 21), (2027, 1)),
+        (date(2027, 12, 22), (2028, 0)),
     ],
 )
 def test_half_year_in_progress(today, expected):

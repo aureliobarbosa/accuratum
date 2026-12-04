@@ -14,14 +14,14 @@ import re
 import sys
 import unicodedata
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from timezonefinder import timezone_at
 
 from accuratum.core.builder import build_plot
-from accuratum.core.spec import SOLSTICE_DAY, GridConfig, Location, SundialSpec, solstice_timeframe
+from accuratum.core.spec import GridConfig, Location, SundialSpec, half_year_on, solstice_timeframe
 from accuratum.defaults.overlays import ACCURATUM_LOGO, DEFAULT_OVERLAYS, default_render_hints, resolve_image_path
 from accuratum.renderers.matplotlib_backend import render
 
@@ -53,14 +53,11 @@ UNIVERSITIES = (
 
 
 def half_year(today: date) -> tuple[int, int]:
-    """The ``(year, period)`` whose solstice-to-solstice frame contains *today*."""
-    june = date(today.year, 6, SOLSTICE_DAY)
-    december = date(today.year, 12, SOLSTICE_DAY)
-    if today < june:
-        return today.year, 0
-    if today < december:
-        return today.year, 1
-    return today.year + 1, 0
+    """The ``(year, period)`` in progress on *today*, one for every city.
+
+    The solstices' UTC dates decide it: the cities' own dates differ by a
+    day at most, and only on a solstice."""
+    return half_year_on(today, timezone.utc)
 
 
 def title_for(uni: University) -> str:
