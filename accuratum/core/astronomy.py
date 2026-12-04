@@ -1,16 +1,18 @@
-"""Solar geometry — Sun position and sunrise/sunset queries.
+"""Solar geometry — Sun position, sunrise/sunset and solstice queries.
 
 This is the bottom of the core stack. It knows about astropy and astroplan,
 but nothing about sundial types, grids, or rendering.
 """
 
 import warnings
+from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 
 import numpy as np
 from astroplan import Observer, TargetNeverUpWarning
-from astropy.coordinates import AltAz, EarthLocation, get_sun
+from astropy.coordinates import AltAz, EarthLocation, GeocentricTrueEcliptic, get_sun
 from astropy.time import Time
-from astropy.units import deg
+from astropy.units import day, deg
 from astropy.utils import iers
 
 # Use the IERS and leap-second tables bundled with astropy (astropy-iers-data,
@@ -19,6 +21,10 @@ from astropy.utils import iers
 # cost is up to ~0.9 s of UT1-UTC error, invisible on a sundial.
 iers.conf.auto_download = False
 iers.conf.auto_max_age = None
+
+# The sun's apparent ecliptic longitude at each solstice, and its mean motion.
+SOLSTICE_LONGITUDES = {6: 90.0, 12: 270.0}
+MEAN_SUN_DEG_PER_DAY = 360 / 365.2422
 
 
 def build_altaz_frame(lat: float, lon: float) -> AltAz:
@@ -74,3 +80,28 @@ def get_sunrises_and_sunsets(
         np.where(never_up, nat, sunrises.datetime64.astype("datetime64[s]")),  # type: ignore[attr-defined]
         np.where(never_up, nat, sunsets.unmasked.datetime64.astype("datetime64[s]")),  # type: ignore[attr-defined]
     )
+
+
+@lru_cache(maxsize=None)
+def solstice_instant(year: int, month: int) -> datetime:
+    """The June (*month* 6) or December (12) solstice of *year*, as an aware UTC datetime.
+
+    That is the instant the sun's apparent geocentric ecliptic longitude
+    reaches 90° or 270°, as the almanacs (USNO) define it. Neither astropy
+    nor astroplan has a function for it, so Newton's method finds it from
+    the 21st, with the sun's mean motion as the slope. The true motion is
+    within 3 % of it, so each step cuts the error about 30-fold: five steps
+    (about 10 ms each) reach 0.1 s. Cached: the website asks on every request.
+    """
+    if month not in SOLSTICE_LONGITUDES:
+        raise ValueError(f"a solstice month is 6 or 12, got {month!r}.")
+    target = SOLSTICE_LONGITUDES[month]
+    t = Time(datetime(year, month, 21, 12), scale="tt")
+    for _ in range(20):
+        longitude = get_sun(t).transform_to(GeocentricTrueEcliptic(equinox=t)).lon.deg
+        step_days = ((longitude - target + 180) % 360 - 180) / MEAN_SUN_DEG_PER_DAY
+        t = t - step_days * day
+        if abs(step_days) * 86400 < 0.1:
+            break
+    instant = t.utc.to_datetime(timezone=timezone.utc)
+    return (instant + timedelta(microseconds=500_000)).replace(microsecond=0)

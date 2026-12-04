@@ -1,8 +1,10 @@
+from datetime import datetime, timezone
+
 import numpy as np
 import pytest
 from astropy.coordinates import AltAz
 
-from accuratum.core.astronomy import build_altaz_frame, get_sun_altaz, get_sunrises_and_sunsets
+from accuratum.core.astronomy import build_altaz_frame, get_sun_altaz, get_sunrises_and_sunsets, solstice_instant
 
 LAT = -15.6006489  # FUP Planaltina
 LON = -47.6580608
@@ -73,6 +75,34 @@ def test_rise_and_set_fall_on_the_local_day(lon):
     assert 11 < (sets - rises).astype("timedelta64[m]").astype(int)[0] / 60 < 13
 
 
+# USNO's solstices (aa.usno.navy.mil/api/seasons, UT rounded to the minute),
+# fetched 2026-12-04. In 2100, UT depends on a predicted ΔT (TT - UT): astropy
+# keeps today's leap seconds, USNO assumes the Earth slows more, so allow 90 s.
+USNO_SOLSTICES = [
+    ((1901, 6), datetime(1901, 6, 22, 3, 28), 60),
+    ((1901, 12), datetime(1901, 12, 22, 12, 36), 60),
+    ((2000, 6), datetime(2000, 6, 21, 1, 48), 60),
+    ((2000, 12), datetime(2000, 12, 21, 13, 37), 60),
+    ((2026, 6), datetime(2026, 6, 21, 8, 24), 60),
+    ((2026, 12), datetime(2026, 12, 21, 20, 50), 60),
+    ((2027, 12), datetime(2027, 12, 22, 2, 42), 60),
+    ((2100, 6), datetime(2100, 6, 21, 5, 33), 90),
+    ((2100, 12), datetime(2100, 12, 21, 19, 52), 90),
+]
+
+
+@pytest.mark.parametrize("year_month, usno, tolerance_s", USNO_SOLSTICES)
+def test_solstice_instants_match_usno(year_month, usno, tolerance_s):
+    instant = solstice_instant(*year_month)
+    assert instant.tzinfo is not None
+    assert abs((instant - usno.replace(tzinfo=timezone.utc)).total_seconds()) <= tolerance_s
+
+
+def test_solstice_instant_rejects_other_months():
+    with pytest.raises(ValueError, match="month"):
+        solstice_instant(2026, 3)
+
+
 def test_sun_positions_need_no_download(tmp_path):
     # A new server instance has an empty cache and must not fetch IERS or
     # leap-second tables at run time: it uses the ones bundled with astropy.
@@ -91,11 +121,12 @@ socket.create_connection = offline
 warnings.simplefilter("error")  # a failed download only warns
 
 import numpy as np
-from accuratum.core.astronomy import build_altaz_frame, get_sun_altaz, get_sunrises_and_sunsets
+from accuratum.core.astronomy import build_altaz_frame, get_sun_altaz, get_sunrises_and_sunsets, solstice_instant
 
 times = np.array(["2026-03-21T15:00:00"], dtype="datetime64[s]")
 get_sun_altaz(times, build_altaz_frame(-15.6, -47.66))
 get_sunrises_and_sunsets(np.array(["2026-03-21"], dtype="datetime64[D]"), -15.6, -47.66)
+solstice_instant(2026, 12)
 """
     env = {k: v for k, v in os.environ.items() if not k.startswith("XDG_")}
     env["HOME"] = str(tmp_path)  # astropy's cache lives in ~/.astropy
