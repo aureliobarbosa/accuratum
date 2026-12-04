@@ -1063,6 +1063,9 @@ curve under it is slanted.
   projects and the gallery keep the ISO form. The gallery PNGs show the ISO
   form until the gallery is regenerated with website-style subtitles, if the
   owner wants that.
+- Since issues #21 and #5 the dates are the exact solstices' local dates,
+  sent by `GET /api/half-years`, not the 21st (see § Half-year in progress
+  by default).
 
 ## Label colors follow the lines (issue #20, 2026-12-04)
 
@@ -1214,8 +1217,8 @@ Beijing. The owner suspected DST. It wasn't DST.
 
 ## Exact solstices (issue #21, 2026-12-04)
 
-Commits 7725423 (`solstice_instant`), 2684be6 (frames on the solstices'
-local dates), 85034b1 (last dayline on the frame end).
+Commits 366e162 (`solstice_instant`), b06ac4e (frames on the solstices'
+local dates), dbe889e (last dayline on the frame end).
 
 - **No library finds the solstices.** astropy 7.2, astroplan 0.10 and ERFA
   have no seasons function. `core/astronomy.py` `solstice_instant(year,
@@ -1257,6 +1260,49 @@ local dates), 85034b1 (last dayline on the frame end).
   `--regenerate` recomputes it from `year`/`period`, now on the exact dates.
 - `example-projects/` and the gallery PNGs were not regenerated; the owner
   does it once after the open gallery issues (see § Dashed daylines).
+
+## Half-year in progress by default (issue #5, 2026-12-04)
+
+Commits c5e9738 (CLI), d4c2a04 (request and `GET /api/half-years`),
+9b404af (the page's dropdown). Built on § Exact solstices.
+
+- **Why.** The website's year field always gave December → June and June →
+  December of that year, and the CLI defaulted to period 0: in December
+  both started with a half-year already over. The owner's call: "show
+  possible semesters to print and allow the user to select them".
+- **CLI.** With neither `--year` nor `--period`, the half-year in progress
+  today at the location (`half_year_on(_now(tz).date(), tz)`, in its
+  timezone). `--year` alone keeps period 0, so old scripts draw the same
+  frame; `--period` alone takes the current year. The default folder name
+  follows. Tests patch `accuratum.cli._now`, never the real clock.
+- **Website request.** The form sends the first page's `year` and
+  `period`; `SundialRequest.half_years` is that one and `next_half_year`
+  of it (after Jun → Dec of Y comes Dec → Jun of Y+1). Both must be within
+  1901–2100, so `(2100, 1)` is a 422. **A form without `period`** (a page
+  cached from before) gets 0: the two halves of its year, as it showed.
+- **`GET /api/half-years?lat=&lon=`** returns `{"half_years": [{year,
+  period, start, end}, ...]}`: the half-year in progress at the place and
+  the six after it, with ISO local dates (`upcoming_half_years` in
+  `sundial.py`). Seven, not six: the page offers each one that has its
+  successor in the list, because the second page's subtitle needs the
+  successor's dates; this also keeps Jun → Dec 2100 out without a special
+  case. The server answers because it has the timezone lookup and the
+  solstices; the browser has neither. Not rate-limited: cached solstices
+  and one `timezone_at` call. A bad place is a 422 (FastAPI's own 422 for
+  a missing or non-numeric parameter).
+- **The page** fetches it as soon as a place is chosen (again on reaching
+  the details if that failed). The dropdown (`first_half_year`) defaults to
+  the half-year in progress. The fieldset legends and the result captions
+  name each page's half-year ("June 2026 → December 2026",
+  `details.halfYear0/1` with `{from}`/`{to}` years) in the pages' order;
+  `details.year` and `details.period0/1` were replaced in place in all four
+  tables. Default subtitles come from the server's dates; changing the
+  first half-year rewrites the ones not edited, like the year field did.
+  The PDF is named from the first page's start to the second's end
+  (`accuratum-brasilia-2026-06-2027-06.pdf`).
+- **Not checked in a browser.** The dev container has no JS engine; the
+  endpoint and a POST starting with Jun → Dec 2026 were checked with curl
+  against a local server, and the JS structure by `web/tests/test_static.py`.
 
 ## Label placement lessons (from the unmerged `labels` branch)
 
