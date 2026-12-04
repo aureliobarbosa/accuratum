@@ -1146,6 +1146,70 @@ curve under it is slanted.
   (`defaults/titles.py`, ISO dates) was out of scope and is unchanged.
 - Commits: 80a4257 (library and CLI), 61a974e (website).
 
+## Hour lines on exact hours (issue #13, 2026-12-04)
+
+Commits ed8d1f0, d9feb4b, 26c1f30. The report: no hour label between 9h
+and 15h at Brasília and Caracas; 9h and 15h drawn twice at New York and
+Beijing. The owner suspected DST. It wasn't DST.
+
+- **Twins: rows weren't on the hours.** `hourline_grid` put rows at local
+  mean midnight + the frame's earliest sunrise + 1 min + k·step, so each
+  labelled line sat up to ±10 min off its hour (New York Dec→Jun +9 min,
+  Brasília +7/−1, Caracas −8/−4). Where rows fell at hh:50 and hh:10 (New
+  York and Beijing Jun→Dec), both passed the closed
+  `|minute_offset| <= step/2` test and took the same text and selector.
+  Most twins lost the collision check; 9h and 15h survived where the lines
+  fan out. `test_hourline_within_half_step_tolerance` pinned the bug.
+- **Fix (ed8d1f0).** Rows sit at whole multiples of the step after
+  *standard-time* midnight (`utcoffset − dst` at mid-frame,
+  `_standard_utc_offset` in `core/timegrid.py`, the clock the labels
+  already read). The sun-up window is still measured from local mean
+  midnight, so lon ±170 keeps its hour lines (tested with Pacific/Auckland
+  and Pacific/Pago_Pago). Labelled lines are exactly on the hour
+  (`minute_offset` 0), half-hour zones included (Kolkata tested).
+- **Half-open selection (d9feb4b).** `[-step/2, step/2)` holds exactly one
+  row of an evenly spaced grid, so a step that doesn't divide 60 can't twin
+  either (40 min: 0:40 and 1:20 both read 1h).
+- **"Selectors carry `hour` but not `minute_offset`" left the backlog.**
+  Rows a step apart inside a sun-up window shorter than 24 h have distinct
+  standard times of day, so `hour` alone is unique. It could repeat only
+  if the window passed 24 h, which needs |lat| > 75°, already rejected.
+- **Missing mid-day labels: the plumb exclusion (26c1f30).** Its radius
+  was 12 % of the data extent, which the 10° cut fixes at 2·cot 10° ≈
+  11.34 plumb lengths on every dial: 1.36 plumb lengths everywhere.
+  Tropical noon shadows end much closer (Brasília 12h: 0.14 and 0.82;
+  Caracas: 0.26 and 0.69), so every end from 10h to 14h was dropped. The
+  radius is now `0.5 × plumb_length` (`PLUMB_EXCLUSION`): the hour lines
+  crowd the plumb on the plumb's scale, not the drawing's.
+- **Tried.** 0.06 × extent gives the same labels as 0.5 plumb lengths at
+  the default cut (they differ only with another `horizon_degrees`). 0.25
+  plumb lengths or no disk add 11h/13h or a 12h huddled against the plumb
+  mark (New York p1 top, Brasília bottom). Exempting only the far 12h end
+  would give one label where 0.5 gives 10h, 12h and 14h.
+- **The plumb mark counts as a placed text box** (`PLUMB_MARK_EM = 0.25`,
+  the renderer's 10 pt² circle beside 7 pt text), so a label over it is
+  hidden. The smaller disk alone doesn't guarantee that: a label can face
+  the plumb (New York's June curve) or be pushed out.
+- **Renders (2026, both periods, six places).** Brasília and Caracas show
+  10h, 12h and 14h. New York and Beijing have one 9h and one 15h line.
+  Edinburgh and Ferraz gain mid-day labels (Edinburgh p1: 4 hours to 8).
+  Lines moving up to 10 min change a few collisions: Edinburgh p0 and New
+  York p1 lose `6h`, Caracas loses `18h`. All three are short lines ending
+  beside a date label or mid-drawing (the known limits, § Hour labels on
+  the drawing).
+- **Traps.**
+  - The longitude-wrap test compared lit samples with Greenwich within
+    5 %. Snapping shifts each dial's rows against the sun, so it now
+    allows one sample per day.
+  - The standard offset is read once, at mid-frame. A zone that changed
+    its *standard* offset mid-frame would leave half its lines off the
+    hour, and unlabelled.
+  - `zoneinfo` gives Europe/Dublin a negative winter DST, so its
+    "standard" time is IST (UTC+1) all year, for the grid and the labels
+    alike. Not changed here.
+  - Saved projects, `example-projects/` and the gallery keep their old
+    rows until regenerated (the owner regenerates the gallery).
+
 ## Label placement lessons (from the unmerged `labels` branch)
 
 Ported to `defaults/placement.py`. Originally recorded in
@@ -1156,13 +1220,15 @@ Ported to `defaults/placement.py`. Originally recorded in
   endpoint and above their upper one (issue #4; see § Hour labels on the
   drawing).
 - **One day-line label per local month transition.** One hour-line label per
-  row whose *middle* sample falls within `time_step/2` of an exact hour. The
-  middle sample avoids DST bias at the ends.
+  row whose *middle* sample lies in `[-time_step/2, time_step/2)` of an
+  exact hour; rows now sit on whole standard-time hours (§ Hour lines on
+  exact hours). The middle sample avoids DST bias at the ends.
 - **Day and hour passes share one set of placed labels**, with days first. At
   the period edges their endpoints converge, and hour labels must yield to day
   labels.
-- **Plumb exclusion radius, hour labels only** (~12% of the data extent). It
-  kills the noon cluster at the plumb base.
+- **Plumb exclusion radius, hour labels only** (half a plumb length; it
+  was ~12% of the data extent until issue #13). It kills the noon cluster
+  at the plumb base.
 - **Collisions are checked per axis:** day lines compare `|Δy|`, hour lines
   compare `|Δx|`. A 2-D box check let near-axis stacks slip through. Only
   labels on the same side are compared (Step 3).

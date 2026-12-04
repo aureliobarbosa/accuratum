@@ -73,7 +73,8 @@ See [PROJECT_KNOWLEDGE.md § SVG backend dropped](PROJECT_KNOWLEDGE.md#svg-backe
   twin. Labels now collide only with labels on the same side.
 - No "choose the side by latitude" rule: dates show on both sides at every
   latitude checked (0° to ±56°).
-- Missing 09h–14h at Planaltina is the plumb exclusion, as expected.
+- Missing 09h–14h at Planaltina was the plumb exclusion (resized in
+  issue #13).
 
 See [PROJECT_KNOWLEDGE.md § Label sides](PROJECT_KNOWLEDGE.md#label-sides-step-3).
 
@@ -263,8 +264,6 @@ See [PROJECT_KNOWLEDGE.md § Hosting](PROJECT_KNOWLEDGE.md#hosting-step-7).
   user's view (2026-09-29): comparing Accuratum against someone else's
   software may be enough for the paper, and such a package could even serve
   as a backend later. Delivering the website and the paper fast comes first.
-- **Hour-line selectors carry `hour` but not `minute_offset`**, so two
-  lines rounding to the same hour collide. Only happens past 75.5° today.
 - **Keep label edits across `--regenerate`**, by matching labels by
   `selector`. Today a regenerate resets the labels.
 - **Custom overlay images are stored as absolute paths**, so a project folder
