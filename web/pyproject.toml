@@ -31,3 +31,15 @@ module-root = ""
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--tb=short"
+# The site offers future half-years, so these astronomy warnings are expected
+# (docs/PROJECT_KNOWLEDGE.md § IERS and § Spec validation). The solstice cache
+# moves each one to whichever test first computes that solstice, so the
+# filters cover the whole suite instead of marking tests.
+filterwarnings = [
+    # Past the end of ERFA's leap-second table.
+    'ignore:ERFA function "\w+" yielded .* of "dubious year:erfa.ErfaWarning',
+    # 2100, the last year the spec allows, is past epv00's range (J2000 ± 100 years).
+    'ignore:ERFA function "epv00" yielded .* of "warning. date outside:erfa.ErfaWarning',
+    # Past the bundled IERS tables (about April 2027): at most 0.06 mm with a 1 m plumb.
+    'ignore:Tried to get polar motions for times after IERS data is valid:astropy.utils.exceptions.AstropyWarning',
+]

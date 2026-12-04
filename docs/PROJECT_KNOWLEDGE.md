@@ -1413,6 +1413,14 @@ session for the owner, who approved the plan; all are reversible.
   Only the web `dev` group needed it; no code imports it. Locked at
   2.16.2, the newest release more than two weeks old (2.18.0 was hours
   old), with the floor at `>=2.16`.
+- **Expected astronomy warnings are filtered for the whole web suite**
+  (`filterwarnings` in `web/pyproject.toml`): ERFA "dubious year" past the
+  leap-second table, `epv00` for 2100 (past J2000 ± 100 years), and
+  astropy's mean polar motion past the bundled IERS tables. **Trap:**
+  `solstice_instant` is `lru_cache`d, so each warning appears in
+  whichever test first computes that solstice; per-test marks would
+  depend on test order. The library suite still shows the same warnings
+  (14, from the USNO checks in `test_astronomy.py` and two CLI tests).
 
 ## Label placement lessons (from the unmerged `labels` branch)
 
