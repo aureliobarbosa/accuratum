@@ -1012,7 +1012,8 @@ curve under it is slanted.
   form field. The gallery PNGs are committed output (the #9 trap) and still
   show solid daylines. **Not regenerated on purpose:** several open issues
   touch the gallery, and the owner will regenerate it once after all of
-  them (`cd web && uv run python -m accuratum_web.gallery`).
+  them (`cd web && uv run python -m accuratum_web.gallery`). Done with
+  issue #22 (00c9cea, § Gallery page).
 
 ## No caption under the carousel (issue #16, 2026-12-04)
 
@@ -1303,6 +1304,83 @@ Commits c5e9738 (CLI), d4c2a04 (request and `GET /api/half-years`),
 - **Not checked in a browser.** The dev container has no JS engine; the
   endpoint and a POST starting with Jun → Dec 2026 were checked with curl
   against a local server, and the JS structure by `web/tests/test_static.py`.
+
+## Gallery page (issue #22, 2026-12-04)
+
+Commits 122f454 (page), 96f80d6 (random carousel), e649858 (19 places),
+00c9cea (regenerated images). The open choices were made by the lead
+session for the owner, who approved the plan; all are reversible.
+
+- **A Gallery page between About and Contact** (`#/gallery`,
+  `nav.gallery`: Galeria, Gallery, Galería, Galerie, right after
+  `nav.about` in all four tables). It lists every image of
+  `gallery/index.json` in the manifest's order, in a grid
+  (`repeat(auto-fill, minmax(min(100%, 280px), 1fr))`: one column at
+  400 px, two around 720 px, three in the 1000 px view). Each image is a
+  plain same-origin link to its PNG, to open it full size, with
+  `loading="lazy"`: the section is `hidden` until visited, so the landing
+  page doesn't download 19 images. One fetch of the manifest fills both the
+  page and the carousel.
+- **No captions or descriptions** (owner: they would need translating).
+  The `alt` is the place's name, the only way screen readers learn it.
+- **No invitation text or LinkedIn link yet.** The "send a photo of your
+  sundial to the developer via LinkedIn" line waits for the owner to review
+  a Portuguese draft. **Trap:** `test_no_scripts_or_styles_from_other_sites`
+  allows only `https://github.com/` links in `index.html`, so a LinkedIn
+  link there must widen that test (a link in a locale HTML fragment, like
+  About's, already passes its own checks).
+- **The carousel shows six images picked at random on each page load**
+  (`CAROUSEL_SIZE = 6`; `pickRandom` is a Fisher–Yates shuffle of a copy,
+  stopped after six swaps: no repeats, and the page keeps the manifest's
+  order). Autoplay, arrows and reduced motion are unchanged and cycle
+  through the six only. Its element ids became `carousel`/`carousel-img`,
+  so "gallery" names only the page. No JS engine here: the test pins the
+  constant and the shuffle as text.
+- **19 places replace the 10 university campuses**, in the issue's order
+  (`Place`/`PLACES` in `gallery.py`). Brasília, Toronto, New York,
+  Santiago, Caracas, Lisbon, Paris, Tokyo and Beijing keep their old campus
+  coordinates (Brasília is UnB's); the others are city centres to about
+  0.01°. Ciudad de México left; "Lisboa" is now "Lisbon" (`lisbon.png`).
+  `test_each_place_lies_in_its_own_time_zone` checks every place's
+  `timezone_at` zone, to catch a flipped sign. The Ferraz station
+  (−62.08, −58.39) gets `America/Argentina/Ushuaia`, since King George
+  Island has no zone of its own; the website would pick the same.
+- **What each image shows:** the half-year in progress (the solstices' UTC
+  dates), titled with the place's name, with date labels in pt-BR
+  (`LABEL_LANG`) and the subtitle the website writes for a pt-BR visitor,
+  `21/06/2026 → 21/12/2026` (issue #19's form, `subtitle_for(frame)`), on
+  each place's own solstice dates: New Delhi, Tokyo, Beijing and Sydney end
+  on 22/12/2026. Done in `gallery.py`, not the library, whose
+  `default_subtitle` stays ISO for the CLI. To go back to ISO, drop the
+  `replace(..., subtitle=...)` in `generate`.
+- **Logo:** Accuratum's everywhere except Brasília, which keeps UnB's
+  (the package default); `logo_for` now keys on the place's name.
+- **The manifest's `city` key is now `name`** (`{name, image, subtitle}`):
+  the Antarctic station isn't a city. `app.js` reads `entry.name`.
+- **`brasilia.png` keeps its name:** both READMEs link it by absolute URL
+  (the slug test says why).
+- **Regenerated once, after the code** (00c9cea): June → December 2026
+  with every drawing change on `main` until then, namely dashed daylines
+  (#14), no leading zeros (#17), hour lines on exact hours (#13), localized
+  date labels (#18), labels in their lines' colours (#20) and the exact
+  solstices (#21). 19 PNGs at 120 dpi, 4.1 MB (was 2.1 MB for 10); 3.5 min
+  on the dev container. `test_the_published_gallery_is_complete` now also
+  fails if a PNG of a place that left the list is still in the folder.
+  The images reach the site with the next `site-v*` release (the #9 trap).
+- **Looked at:** Brasília, Juneau, Stockholm, Sydney, Luanda and Ferraz.
+  The long Ferraz title fits between the logo and the compass. Juneau
+  (58.3° N) and Stockholm (59.3° N) end before the December solstice and
+  Ferraz (62.1° S) starts after the June one: the 10° horizon cut (§
+  Latitude range).
+- **Seen on Luanda, library-side, not fixed here:** in Jun → Dec 2026 the
+  unlabelled hour line nearest sunset (hour-line row 32) has 58 samples
+  below the horizon cut *inside* its run. `_row_to_hourline` drops NaT
+  samples and joins the rest, so a straight segment runs down the right
+  edge between 6/9 and 1/11. Brasília's rows have no such gap. Worth its
+  own issue.
+- Not checked in a browser (no JS engine or Chromium here): the
+  structural tests, plus a TestClient check that `/`, the manifest and a
+  PNG are served under the CSP and that `lisboa.png` is gone.
 
 ## Label placement lessons (from the unmerged `labels` branch)
 

@@ -194,6 +194,10 @@ start of the step. It accepts latitudes within ±`MAX_LATITUDE` (75°).
   - Contact page (owner, work in progress). About is done (2026-11-27):
     one HTML fragment per language, see
     [PROJECT_KNOWLEDGE.md § About page](PROJECT_KNOWLEDGE.md#about-page-2026-11-27).
+  - the Gallery's line inviting visitors to send photos of their sundials
+    through LinkedIn (owner reviews a Portuguese draft), then the photos.
+    The page itself is done (issue #22), see
+    [PROJECT_KNOWLEDGE.md § Gallery page](PROJECT_KNOWLEDGE.md#gallery-page-issue-22-2026-12-04).
 - **Security requirements for `web/`** (the trust boundary):
   - no file paths from users: logo and compass uploads with size and type
     limits, re-encoded server-side; never load a user's project folder
