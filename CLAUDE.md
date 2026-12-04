@@ -89,6 +89,11 @@ own `claude/*` branch is the one exception):
   and uploads the wheel to PyPI through CI (a PyPI version can't be reused);
 - deleting remote branches.
 
+**Version numbers:** the site carries the library's version (`v0.3.0` and
+`site-v0.3.0`). A release that changes only the site adds a letter
+(`site-v0.3.0a`, then `b`…), written `0.3.0+a` in `web/pyproject.toml`
+(PEP 440). See PROJECT_KNOWLEDGE.md § Release 0.3.0.
+
 ## Unattended agents (GitHub Action)
 
 When you run in `.github/workflows/claude.yml` (no human at the terminal),

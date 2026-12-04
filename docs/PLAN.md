@@ -1,11 +1,10 @@
 # Accuratum — what's left to do
 
-> **Status (2026-11-27):** Steps 0–5.5 and 7 are closed: the site runs at
-> accuratum.web.app (`site-v0.1.5`, issue #4 label fixes), and 0.2.4 is on PyPI. Agents on
-> issues work (PRs #7 and #8 merged).
-> Next: the rest of Step 6 (layout decided: monorepo, with `web/` as its own
-> uv workspace project). Steps 4–7 are the fast track to a hosted website,
-> so the collaborators can meet and start the paper.
+> **Status (2026-12-04):** Steps 0–5.5 and 7 are closed. Library and site
+> are both at 0.3.0 (`v0.3.0`, `site-v0.3.0`): issues #5, #13, #18, #20,
+> #21 and the gallery page of #22. From now on new bugs and features go
+> through GitHub issues (#29 moves this file's backlog there).
+> Next: the rest of Step 6, then the collaborators' meeting and the paper.
 
 This file holds only what is **still to do**. When a step closes, it shrinks
 here to one line per decision plus a pointer. The detail (findings, traps,

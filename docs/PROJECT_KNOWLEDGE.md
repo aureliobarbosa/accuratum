@@ -1382,6 +1382,29 @@ session for the owner, who approved the plan; all are reversible.
   structural tests, plus a TestClient check that `/`, the manifest and a
   PNG are served under the CSP and that `lisboa.png` is gone.
 
+## Release 0.3.0: one version number for library and site (2026-12-04)
+
+- **The site carries the library's version.** Released together as
+  `v0.3.0` (wheel to PyPI) and `site-v0.3.0` (deploy); the site jumped from
+  0.1.6 to match. Owner's decision: one number tells which library a site
+  runs.
+- **A release that changes only the site adds a letter:** `site-v0.3.0a`,
+  then `b`, `c`… while the library stays at 0.3.0. The next library release
+  drops the letter again.
+- **Trap (PEP 440):** in `web/pyproject.toml` write the letter as a local
+  version, `0.3.0+a`. A bare `0.3.0a` is read as the alpha pre-release
+  `0.3.0a0`, which sorts *before* 0.3.0, and `/api/health` would report
+  it that way. `deploy.yml` doesn't compare the tag with the version; only
+  `ci.yml` checks `v*` tags against `pyproject.toml`.
+- **Why 0.3.0 and not 0.2.5:** new features (label colors, label
+  languages, exact solstices, the half-year endpoint) and changed defaults
+  (the CLI draws the half-year in progress and writes dates as `21/12`).
+- **History rewritten before the release:** the 22 commits since 822d723
+  were already on GitHub without issue references. Each message got a
+  `Fixes #n` line (`Refs #22` for the gallery: its LinkedIn invitation is
+  still a draft), and the hashes cited in this file were updated to the
+  rewritten commits; `main` is force-pushed before the tags.
+
 ## Label placement lessons (from the unmerged `labels` branch)
 
 Ported to `defaults/placement.py`. Originally recorded in
