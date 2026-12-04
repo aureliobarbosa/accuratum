@@ -82,6 +82,54 @@ def test_hourline_grid_where_the_local_day_straddles_utc_midnight(lon):
     greenwich = hourline_grid(TIMEFRAME, Location(lat=0.0, lon=0.0, timezone="UTC"), WEEKLY_GRID)
     grid = hourline_grid(TIMEFRAME, Location(lat=0.0, lon=lon, timezone="UTC"), WEEKLY_GRID)
     lit = (~np.isnat(grid)).sum()
-    assert abs(lit - (~np.isnat(greenwich)).sum()) <= 0.05 * lit
+    # Rows snap to whole hours, so their phase against the sun differs from
+    # Greenwich's: each day may gain or lose one sample, no more.
+    assert abs(lit - (~np.isnat(greenwich)).sum()) <= grid.shape[1]
     # No row repeats another's time of day, i.e. the window spans under a day.
     assert grid.shape[0] * WEEKLY_GRID.time_step_minutes < 24 * 60
+
+
+# Hour-line rows sit on whole standard-time hours (issue #13). Anchoring them
+# at the earliest sunrise left every labelled line up to ±10 min off its hour,
+# and twin rows (hh:50 and hh:10) both took the label in some frames.
+SNAP_GRID = GridConfig(
+    dayline_day_step_days=30,
+    line_points=20,
+    hourline_day_step_days=30,
+    time_step_minutes=20,
+    horizon_degrees=10.0,
+)
+
+
+def _standard_minutes_of_day(grid: np.ndarray, tz_name: str, when: datetime) -> np.ndarray:
+    """Minutes after standard-time midnight of every lit sample in *grid*."""
+    local = when.astimezone(ZoneInfo(tz_name))
+    std_offset = local.utcoffset() - local.dst()
+    lit = grid[~np.isnat(grid)]
+    std = lit + np.timedelta64(int(std_offset.total_seconds()), "s")
+    return ((std - std.astype("datetime64[D]")).astype("timedelta64[s]").astype(int)) / 60
+
+
+@pytest.mark.parametrize(
+    "lat, lon, tz_name",
+    [
+        (-15.78, -47.92, "America/Sao_Paulo"),  # Brasília: no DST
+        (40.71, -74.01, "America/New_York"),  # DST in the northern summer
+        (28.61, 77.21, "Asia/Kolkata"),  # half-hour standard offset
+        (-43.53, 170.0, "Pacific/Auckland"),  # local day straddles 00 UTC, DST in the southern summer
+        (-14.28, -170.0, "Pacific/Pago_Pago"),
+    ],
+)
+@pytest.mark.parametrize("start, end", [((2025, 12, 21), (2026, 6, 21)), ((2026, 6, 21), (2026, 12, 21))])
+def test_hourline_rows_sit_on_whole_standard_time_hours(lat, lon, tz_name, start, end):
+    tz = ZoneInfo(tz_name)
+    frame = TimeFrame(start=datetime(*start, tzinfo=tz), end=datetime(*end, tzinfo=tz))
+    grid = hourline_grid(frame, Location(lat=lat, lon=lon, timezone=tz_name), SNAP_GRID)
+    minutes = _standard_minutes_of_day(grid, tz_name, frame.start)
+    assert minutes.size
+    assert np.all(minutes % SNAP_GRID.time_step_minutes == 0)
+    # Each row keeps one standard time of day across the whole frame.
+    for row in grid:
+        lit = row[~np.isnat(row)]
+        if lit.size:
+            assert np.unique(_standard_minutes_of_day(lit, tz_name, frame.start)).size == 1

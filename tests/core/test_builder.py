@@ -223,3 +223,44 @@ def test_frame_days_are_local_dates_east_of_greenwich():
     )
     dates = [p.metadata["date"] for p in build_plot(spec).polylines if p.kind == "dayline"]
     assert dates[0] == "2026-06-21"
+
+
+# --- hour lines on exact hours (issue #13) -------------------------------------
+
+HOURLY_GRID = GridConfig(
+    dayline_day_step_days=30, line_points=20, hourline_day_step_days=14, time_step_minutes=20, horizon_degrees=10.0
+)
+
+
+def test_new_york_jun_dec_has_one_line_and_one_label_pair_per_hour():
+    """Rows anchored at the earliest sunrise sat at hh:50 and hh:10 in this
+    frame, and both took the same ``Hh`` label and selector."""
+    tz = ZoneInfo("America/New_York")
+    spec = SundialSpec(
+        location=Location(lat=40.71, lon=-74.01, timezone="America/New_York"),
+        timeframe=TimeFrame(start=datetime(2026, 6, 21, tzinfo=tz), end=datetime(2026, 12, 21, tzinfo=tz)),
+        grid=HOURLY_GRID,
+    )
+    plot = build_plot(spec)
+    hourlines = [p for p in plot.polylines if p.kind == "hourline"]
+    assert {p.metadata["minute_offset"] for p in hourlines} == {-20, 0, 20}
+    hours = [lab.selector["hour"] for lab in plot.labels if lab.kind == "hourline"]
+    assert sorted(hours) == sorted(2 * list(set(hours)))
+    selectors = [str(lab.selector) for lab in plot.labels]
+    assert len(selectors) == len(set(selectors))
+
+
+@pytest.mark.parametrize(
+    "lat, lon, tz_name", [(-43.53, 170.0, "Pacific/Auckland"), (-14.28, -170.0, "Pacific/Pago_Pago")]
+)
+def test_hour_lines_and_labels_exist_where_the_local_day_straddles_utc_midnight(lat, lon, tz_name):
+    tz = ZoneInfo(tz_name)
+    spec = SundialSpec(
+        location=Location(lat=lat, lon=lon, timezone=tz_name),
+        timeframe=TimeFrame(start=datetime(2025, 12, 21, tzinfo=tz), end=datetime(2026, 6, 21, tzinfo=tz)),
+        grid=HOURLY_GRID,
+    )
+    plot = build_plot(spec)
+    assert sum(p.kind == "hourline" for p in plot.polylines) > 20
+    assert {p.metadata["minute_offset"] for p in plot.polylines if p.kind == "hourline"} == {-20, 0, 20}
+    assert any(lab.kind == "hourline" and not lab.hidden for lab in plot.labels)
