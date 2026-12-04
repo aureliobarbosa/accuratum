@@ -1024,6 +1024,26 @@ curve under it is slanted.
 - No gallery PNG changed, so this doesn't run into the "regenerate the
   gallery once at the end" note of § Dashed daylines.
 
+## Localized subtitle dates (issue #19, 2026-12-04)
+
+- **The website's default subtitle is `21/06/2026 → 21/12/2026`,** written
+  the visitor's way. Each locale table has a `details.dateFormat` pattern
+  (`dd`, `mm`, `yyyy`) that `formatDate` in `app.js` fills in: pt-BR, es and
+  fr `dd/mm/yyyy` (the usual numeric date in Brazil, Spain/Latin America
+  and France), en `mm/dd/yyyy` (the owner asked for the US order).
+- **A pattern in the locale table, not `Intl.DateTimeFormat`:** the output
+  then doesn't depend on the browser's locale data ("en" vs "en-GB"), and a
+  test can pin it (`web/tests/test_static.py`).
+- **The connector is ` → ` (U+2192).** The DejaVu Sans font that matplotlib
+  uses has the glyph, so it shows in the PNG and PDF. Checked by rendering.
+- **Switching language rewrites the subtitles the visitor hasn't edited**
+  (`resetTitles()` on `languagechange`). Edited ones stay as typed.
+- **Only the website changed.** The library's `default_subtitle`
+  (`yyyy-mm-dd / yyyy-mm-dd`) has no language, so the CLI, the example
+  projects and the gallery keep the ISO form. The gallery PNGs show the ISO
+  form until the gallery is regenerated with website-style subtitles, if the
+  owner wants that.
+
 ## Label placement lessons (from the unmerged `labels` branch)
 
 Ported to `defaults/placement.py`. Originally recorded in

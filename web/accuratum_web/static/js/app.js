@@ -151,9 +151,16 @@ async function search(event) {
 const form = () => $("#details-form");
 const edited = new Set(); // title/subtitle fields the visitor has typed in
 
+function formatDate(year, month, day) {
+  // The language's usual numeric date (details.dateFormat, e.g. dd/mm/yyyy).
+  const pad = (n) => String(n).padStart(2, "0");
+  return I18N.t("details.dateFormat").replace("dd", pad(day)).replace("mm", pad(month)).replace("yyyy", year);
+}
+
 function subtitleFor(year, period) {
-  // The library's default subtitle: the solstice-to-solstice dates.
-  return period === 0 ? `${year - 1}-12-21 / ${year}-06-21` : `${year}-06-21 / ${year}-12-21`;
+  // The solstice-to-solstice dates, written the visitor's way (issue #19).
+  const [start, end] = period === 0 ? [[year - 1, 12, 21], [year, 6, 21]] : [[year, 6, 21], [year, 12, 21]];
+  return `${formatDate(...start)} → ${formatDate(...end)}`;
 }
 
 function fillDetails() {
@@ -344,6 +351,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!$("#view-location").hidden) showMap();
     showElapsed();
     showVersions();
+    resetTitles(); // untouched subtitles follow the language's date format
   });
 
   $("#search-form").addEventListener("submit", search);
