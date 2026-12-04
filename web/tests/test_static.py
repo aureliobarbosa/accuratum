@@ -269,7 +269,7 @@ def test_the_gallery_view_lists_every_image_linked_full_size():
     assert "entries.map(" in body  # every entry, in the manifest's order
     assert "link.href = `gallery/${entry.image}`" in body
     assert "img.src = `gallery/${entry.image}`" in body
-    assert "img.alt = entry.city" in body
+    assert "img.alt = entry.name" in body
     assert 'img.loading = "lazy"' in body
     assert "figcaption" not in body and "subtitle" not in body
 
@@ -284,3 +284,9 @@ def test_the_carousel_shows_six_gallery_images_picked_at_random():
     setup = re.search(r"async function setupGallery\(.*?\n}", JS, re.S).group(0)
     assert "fillGalleryPage(entries)" in setup
     assert "setupCarousel(pickRandom(entries, CAROUSEL_SIZE))" in setup
+
+
+def test_gallery_images_are_named_by_their_place():
+    # The manifest's "name" (gallery.py): screen readers can't read the title inside the PNG.
+    assert "entry.city" not in JS
+    assert '$("#carousel-img").alt = entry.name' in JS

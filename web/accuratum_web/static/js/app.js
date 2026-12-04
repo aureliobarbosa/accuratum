@@ -404,7 +404,7 @@ function fillGalleryPage(entries) {
   const items = entries.map((entry) => {
     const img = document.createElement("img");
     img.src = `gallery/${entry.image}`;
-    img.alt = entry.city;
+    img.alt = entry.name;
     img.loading = "lazy";
     const link = document.createElement("a");
     link.href = `gallery/${entry.image}`;
@@ -424,7 +424,7 @@ function setupCarousel(entries) {
     index = (i + entries.length) % entries.length;
     const entry = entries[index];
     $("#carousel-img").src = `gallery/${entry.image}`;
-    $("#carousel-img").alt = entry.city;
+    $("#carousel-img").alt = entry.name;
   };
   document.querySelectorAll(".carousel-step").forEach((button) =>
     button.addEventListener("click", () => {
