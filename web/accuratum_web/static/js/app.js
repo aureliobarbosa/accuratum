@@ -371,6 +371,18 @@ function showElapsed() {
 // Sundials generated beforehand (accuratum_web/gallery.py), listed in gallery/index.json.
 
 const CAROUSEL_MS = 6000;
+const CAROUSEL_SIZE = 6; // gallery images the landing carousel picks at random on each page load
+
+function pickRandom(items, count) {
+  // A Fisher–Yates shuffle of a copy, stopped after `count` swaps: each item at most once.
+  const pool = items.slice();
+  const n = Math.min(count, pool.length);
+  for (let i = 0; i < n; i++) {
+    const j = i + Math.floor(Math.random() * (pool.length - i));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, n);
+}
 
 async function setupGallery() {
   let entries;
@@ -383,7 +395,7 @@ async function setupGallery() {
   }
   if (!entries.length) return;
   fillGalleryPage(entries);
-  setupCarousel(entries);
+  setupCarousel(pickRandom(entries, CAROUSEL_SIZE));
 }
 
 function fillGalleryPage(entries) {
@@ -405,7 +417,7 @@ function fillGalleryPage(entries) {
 }
 
 function setupCarousel(entries) {
-  // One sundial at a time on the landing page.
+  // One sundial at a time on the landing page, cycling through the picked ones only.
   let index = 0;
   let timer = null;
   const show = (i) => {

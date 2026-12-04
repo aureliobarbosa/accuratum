@@ -272,3 +272,15 @@ def test_the_gallery_view_lists_every_image_linked_full_size():
     assert "img.alt = entry.city" in body
     assert 'img.loading = "lazy"' in body
     assert "figcaption" not in body and "subtitle" not in body
+
+
+def test_the_carousel_shows_six_gallery_images_picked_at_random():
+    # Issue #22: on each page load, six different images of the gallery, chosen at random.
+    assert re.search(r"^const CAROUSEL_SIZE = 6;", JS, re.M)
+    pick = re.search(r"function pickRandom\(.*?\n}", JS, re.S).group(0)
+    assert "Math.random()" in pick
+    assert "items.slice()" in pick  # shuffles a copy: the Gallery page keeps the manifest's order
+    assert "[pool[i], pool[j]] = [pool[j], pool[i]]" in pick  # Fisher–Yates swaps: no image twice
+    setup = re.search(r"async function setupGallery\(.*?\n}", JS, re.S).group(0)
+    assert "fillGalleryPage(entries)" in setup
+    assert "setupCarousel(pickRandom(entries, CAROUSEL_SIZE))" in setup
