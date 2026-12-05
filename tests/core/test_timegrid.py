@@ -153,3 +153,12 @@ def test_the_daylines_run_from_the_frame_start_to_its_end(days):
     gaps = np.diff(lines).astype(int)
     assert gaps.min() * 2 >= WEEKLY_GRID.dayline_day_step_days
     assert gaps.max() * 2 <= 3 * WEEKLY_GRID.dayline_day_step_days
+
+
+def test_hourline_grid_raises_no_numpy_deprecation_warning():
+    # numpy 2.5 deprecates the generic-unit NaT; it will become an error.
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        hourline_grid(TIMEFRAME, PLANALTINA, FAST_GRID)

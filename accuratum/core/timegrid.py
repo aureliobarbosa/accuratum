@@ -102,7 +102,7 @@ def hourline_grid(timeframe: TimeFrame, location: Location, grid: GridConfig) ->
     raw = grid_days + grid_times
 
     mask = (rises <= raw) & (raw <= sets)
-    return np.where(mask, raw, np.datetime64("NaT")).astype("datetime64[s]")
+    return np.where(mask, raw, np.datetime64("NaT", "s")).astype("datetime64[s]")
 
 
 def _standard_utc_offset(timeframe: TimeFrame, timezone: str) -> np.timedelta64:
