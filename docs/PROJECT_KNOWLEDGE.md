@@ -1135,6 +1135,11 @@ curve under it is slanted.
   English months that is not ~0.64 em. Unlisted characters stay 0.64. The
   renderer test checks `text_box` against the drawn text for `Dec 21`,
   `Jul 4` and `May 30`. With the old table `Dec 21` came out 9 % too wide.
+  The widths were measured on matplotlib 3.10. matplotlib 3.11 (locked
+  since Python 3.15 support, af07d06) draws digits and `/` ~4 % narrower
+  (`12/21` 4.24 %), so the test tolerance went from 2 % to 4.5 % (cd63535).
+  A too-wide estimate only makes placement more cautious. Re-measure the
+  table if the error ever grows.
 - **Website:** the page sends `lang` (`I18N.lang`) with the request.
   `SundialRequest.lang` must be one of `LABEL_LANGUAGES` (a 422
   otherwise); a request without it, from a page cached before the change,
