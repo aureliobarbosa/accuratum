@@ -38,7 +38,7 @@ keywords = [
 ]
 dependencies = [
     "astropy>=7.2.0",
-    "geopy>=2.4.1",
+    "geopy>=2.5",
     "numpy>=2.5.2",
     "matplotlib>=3.11.2",
     "timezonefinder>=9.1.0",
