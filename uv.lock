@@ -33,16 +33,16 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "astroplan", specifier = ">=0.10.1" },
-    { name = "astropy", specifier = ">=7.2.0" },
+    { name = "astropy", specifier = ">=8.0" },
     { name = "geopy", specifier = ">=2.5" },
-    { name = "ipykernel", marker = "extra == 'dev'", specifier = ">=6.29.5" },
+    { name = "ipykernel", marker = "extra == 'dev'", specifier = ">=7.4" },
     { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "numpy", specifier = ">=2.5.2" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.3.5" },
-    { name = "pytest-mock", marker = "extra == 'dev'", specifier = ">=3.14" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.11.11" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.1" },
+    { name = "pytest-mock", marker = "extra == 'dev'", specifier = ">=3.16" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.17.6" },
     { name = "timezonefinder", specifier = ">=9.1.0" },
-    { name = "tzdata", specifier = ">=2024.1" },
+    { name = "tzdata", specifier = ">=2026.6" },
 ]
 provides-extras = ["dev"]
 
