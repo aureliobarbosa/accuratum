@@ -52,15 +52,20 @@ jobs:
         run: uv run ruff format --check
 
   test:
-    name: Test (Python 3.11)
+    name: Test (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
+    # The floor of requires-python and the version the site's image runs.
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.15"]
 
     steps:
       - uses: actions/checkout@v7
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python }}
 
       - name: Install dependencies
         run: uv sync --extra dev
@@ -69,15 +74,20 @@ jobs:
         run: uv run pytest
 
   test-web:
-    name: Test website (Python 3.11)
+    name: Test website (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
+    # The floor of requires-python and the version the site's image runs.
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.15"]
 
     steps:
       - uses: actions/checkout@v7
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python }}
 
       - name: Install dependencies
         run: uv sync --all-packages --extra dev --group dev
@@ -96,7 +106,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.11"
+          python-version: "3.12" # the floor: the smoke test below runs on it
 
       # PyPI versions can never be reused, so a tag that disagrees with
       # pyproject.toml must not get that far.

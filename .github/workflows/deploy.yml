@@ -36,7 +36,7 @@ env:
 jobs:
   # Pushes to main aren't checked by ci.yml, so the deploy runs the tests itself.
   test:
-    name: Tests (Python 3.11)
+    name: Tests (Python 3.15)
     runs-on: ubuntu-latest
 
     steps:
@@ -44,7 +44,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.11"
+          python-version: "3.15" # the same as the Dockerfile
 
       - name: Install dependencies
         run: uv sync --all-packages --extra dev --group dev
