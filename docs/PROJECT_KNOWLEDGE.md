@@ -1477,6 +1477,24 @@ container), 4fad12b (CI).
   cold starts are measured to be a problem.
 - **Not built here:** the dev container has no Docker, so the 3.15 image
   is first built and smoke-tested by `deploy.yml`.
+- **Dependency floors follow the Python floor** (same day, library
+  only). The rule: a dependency's floor is the release in which it dropped
+  Python 3.11; numpy's is its first release with 3.15 wheels. Only two had
+  dropped 3.11: numpy (2.5.0; cp315 wheels from 2.5.2, so `>=2.5.2`) and
+  timezonefinder (`>=9.1.0`). astropy, matplotlib, geopy, tzdata and
+  astroplan still accept 3.11, so the rule leaves them alone.
+- **Trap: a floor can break another floor.** numpy 2.5 removed
+  `np.in1d`, which astropy 7.1.x still calls, so `astropy>=7.1.0` next to
+  `numpy>=2.5.2` could not even be imported. astropy went to `>=7.2.0`,
+  the first that works. The lock never shows this, because it holds the
+  newest versions. Check floors with a throwaway venv:
+  `uv pip install --resolution lowest-direct ".[dev]"`, then pytest. Done
+  on 3.12 and 3.15: 360 passed on both.
+- **The lock got the newest of every library dependency**
+  (`uv lock --upgrade-package …`, website packages untouched): astropy
+  7.2.0 → 8.0.3, timezonefinder 8.2.2 → 9.2.0 (its data moved to
+  `timezonefinder-data`; h3 is gone), geopy 2.5.0, tzdata 2026.6. No code
+  change was needed.
 
 ## Label placement lessons (from the unmerged `labels` branch)
 

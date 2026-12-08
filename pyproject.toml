@@ -37,11 +37,11 @@ keywords = [
     "sundial",
 ]
 dependencies = [
-    "astropy>=7.1.0",
+    "astropy>=7.2.0",
     "geopy>=2.4.1",
-    "numpy>=2.2.6",
+    "numpy>=2.5.2",
     "matplotlib>=3.10.3",
-    "timezonefinder>=8.2.2",
+    "timezonefinder>=9.1.0",
     "tzdata>=2024.1",
     "astroplan>=0.10.1",
 ]
