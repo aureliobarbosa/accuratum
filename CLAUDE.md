@@ -14,7 +14,7 @@ Grep it when you touch a finished area; don't read it whole.
 ## How to run
 
 ```bash
-uv sync --all-packages --extra dev --group dev         # environment: library + web/ (Python 3.11 baseline)
+uv sync --all-packages --extra dev --group dev         # environment: library + web/ (Python ≥ 3.12; the site runs 3.15)
 uv run pytest -q                                       # library tests
 (cd web && uv run pytest -q)                           # website tests
 uv run ruff check . && uv run ruff format --check .    # what CI enforces

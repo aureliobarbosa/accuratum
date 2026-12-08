@@ -591,7 +591,8 @@ the wheel goes to PyPI from 0.2.2 on (Step 5.5).
 - `deploy.yml` must never run on pull requests; the library repo will take
   outside pull requests after publication.
 - The workspace shares one `uv.lock`, so the website's dependencies must
-  install on the library's Python 3.11 baseline.
+  install on the library's Python floor (3.12 since 2026-12-08; see
+  § Python versions).
 - The website imports only the library's public API. What it needed from
   `cli.py` became public in Step 6.1 (next section).
 
@@ -744,7 +745,8 @@ Firebase Hosting and WIF setup carried over.
 
 - **Client IP behind the CDN** (1b2b1e3): Firebase Hosting's Fastly CDN
   calls Cloud Run, so the rate limit reads `Fastly-Client-Ip` first.
-- **Image** (6ebda9b): two stages on `python:3.11-slim-bookworm`, both
+- **Image** (6ebda9b): two stages on `python:3.11-slim-bookworm` (3.15 since
+  2026-12-08, § Python versions), both
   packages installed as wheels, non-root, matplotlib's font cache built at
   image build time. `scripts/smoke.sh URL` posts one sundial and checks the
   PNGs, the PDF and the headers. No Docker in the dev container: the image
@@ -832,7 +834,9 @@ Firebase Hosting and WIF setup carried over.
 Measured on the dev container, one core (`taskset`), Brasília, the website's
 default grid, both half-years run one after the other.
 
-- **A newer Python doesn't help, so the site stays on 3.11.** The frozen
+- **A newer Python doesn't make it faster** (the site stayed on 3.11 for
+  this until 2026-12-08; § Python versions moved it to 3.15 for other
+  reasons, and re-measured the import time below). The frozen
   `uv.lock` installs on 3.14 from wheels alone (every compiled dependency
   has cp314 wheels; none has cp315 yet), but 3.11.16 and 3.14.10 time the
   same: compute 19.5 vs 19.9 s, render 2.7 vs 2.6 s. 3.14 imports slower
@@ -1427,6 +1431,51 @@ session for the owner, who approved the plan; all are reversible.
   depend on test order. The library suite still shows the same warnings
   (14, from the USNO checks in `test_astronomy.py` and two CLI tests).
 
+## Python versions: floor 3.12, site on 3.15 (2026-12-08)
+
+Commits 3fe16aa (floor), 6281fb4 (pydantic), 3a7e441 (image, dev
+container), 4fad12b (CI).
+
+- **Two separate choices.** What we *run on* (Dockerfile, CI, dev
+  container) is private and reversible, so it follows the newest Python
+  whose wheels exist. What we *declare* (`requires-python`) is the only one
+  that shuts people out: raising it later is free, lowering it means
+  backporting whatever newer-only syntax crept in.
+- **Why 3.12 and not 3.15.** The program reaches people through the
+  website and through pipx/uvx; nobody is expected to import it. uvx
+  fetches its own Python, but pipx uses the system's (Ubuntu 24.04 has
+  3.12, Debian 13 has 3.13), and pip on an older Python doesn't fail: it
+  silently installs the last release that accepts it. There is no audience
+  yet, so the floor stays as low as costs nothing.
+- **Why not 3.11.** numpy 2.5 and contourpy 1.4 had dropped it, so
+  `uv.lock` forked (numpy 2.4.6 below 3.12, 2.5.5 above) and CI and the
+  image, both on 3.11, ran the older branch. At 3.12 the lock has one
+  version of everything.
+- **Keeping the floor honest:** ruff's `target-version` is `py312`, and
+  CI's `test` and `test-web` run a matrix of 3.12 and 3.15, the two ends
+  the classifiers claim. The wheel is built and smoke-tested on 3.12.
+  `deploy.yml` and `claude.yml` use 3.15, like the Dockerfile.
+- **The site on 3.15 took one upgrade.** It was first going to stop at
+  3.14: the locked `pydantic-core` 2.46.5 (from FastAPI) had no cp315
+  wheels and the slim image has no Rust compiler. `uv lock
+  --upgrade-package pydantic` (2.14.4, pinning `pydantic-core` 2.50.5)
+  fixed it; a sync with `--no-build-package` for every compiled dependency
+  proves the install is wheels only. **Lesson:** a website-only dependency
+  never limited the library, whose own dependencies had cp315 wheels all
+  along. Check the newest release on PyPI before treating a missing wheel
+  as a blocker.
+- **Import time is the same.** The 2.6 vs 0.8 s of § Speed doesn't hold
+  for an install like the image's (`--no-editable --compile-bytecode`):
+  `import accuratum_web.app` takes 1.03 s on 3.12.16, 3.14.10 and 3.15.2
+  once warm, on the dev container.
+- **When to raise the floor:** when a scientific dependency drops 3.12
+  (they follow SPEC 0, about three years per version), or when the real
+  audience turns out to arrive only through the site and uvx. 3.15's lazy
+  imports are the one feature that might justify it earlier, and only if
+  cold starts are measured to be a problem.
+- **Not built here:** the dev container has no Docker, so the 3.15 image
+  is first built and smoke-tested by `deploy.yml`.
+
 ## Label placement lessons (from the unmerged `labels` branch)
 
 Ported to `defaults/placement.py`. Originally recorded in
@@ -1459,7 +1508,7 @@ Ported to `defaults/placement.py`. Originally recorded in
 
 ## Dev environment and multi-machine sync
 
-- **Devcontainer:** `mcr.microsoft.com/devcontainers/python:3.11`, with the
+- **Devcontainer:** `mcr.microsoft.com/devcontainers/python:3.15`, with the
   `.devcontainer/setup.sh` post-create script. uv for everything; build
   backend `uv_build`.
 - **CI** (`.github/workflows/ci.yml`) runs `ruff check`, `ruff format --check`
