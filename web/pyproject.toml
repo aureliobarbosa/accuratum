@@ -11,7 +11,7 @@ license = "MIT"
 dependencies = [
     "accuratum",
     "fastapi[standard]>=0.162.6",
-    "pillow>=11.0",
+    "pillow>=13.0",
     "uvicorn>=0.55",
 ]
 
