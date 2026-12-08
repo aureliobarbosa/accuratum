@@ -3,7 +3,7 @@
 # Two stages on the SAME base. `build` makes the venv and `runtime` copies it.
 # A venv isn't relocable between Python installs: it records the
 # interpreter's absolute path and holds extensions built for one libc.
-# Python 3.11 is the baseline that CI tests.
+# The site runs Python 3.15; CI tests it and the 3.12 floor.
 #
 # Both packages go in as wheels (--no-editable), so the runtime stage needs
 # no source tree: the library's fig/ and the site's static/ live in the venv.
@@ -14,7 +14,7 @@ ARG UV_VERSION=0.13.8
 FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv
 
 # --- build -----------------------------------------------------------------
-FROM python:3.11-slim-bookworm AS build
+FROM python:3.15-slim-bookworm AS build
 COPY --from=uv /uv /bin/
 
 ENV UV_COMPILE_BYTECODE=1 \
@@ -35,7 +35,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --package accuratum-web --no-editable
 
 # --- runtime ---------------------------------------------------------------
-FROM python:3.11-slim-bookworm AS runtime
+FROM python:3.15-slim-bookworm AS runtime
 
 # MPLCONFIGDIR: matplotlib's font cache is built here at build time, so no
 # instance spends its cold start on it.
