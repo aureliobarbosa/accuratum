@@ -19,7 +19,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx2>=2.16",
-    "pytest>=8.3.5",
+    "pytest>=9.1",
 ]
 
 [tool.uv.sources]
