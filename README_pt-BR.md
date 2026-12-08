@@ -64,7 +64,7 @@ Este é o relógio de sol de Brasília (junho → dezembro de 2026):
 ## Instalando o programa
 
 Você também pode fazer relógios de sol no seu computador com o comando
-`accuratum`. Ele precisa do [Python](https://www.python.org/) 3.11 ou mais
+`accuratum`. Ele precisa do [Python](https://www.python.org/) 3.12 ou mais
 novo e de uma destas ferramentas: [pipx](https://pipx.pypa.io/) ou
 [uv](https://docs.astral.sh/uv/).
 

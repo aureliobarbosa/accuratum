@@ -29,7 +29,7 @@ pip install git+https://github.com/aureliobarbosa/accuratum.git@main
 pip install git+https://github.com/aureliobarbosa/accuratum.git@<tag-or-sha>
 ```
 
-Requirements: Python ≥ 3.11. Major dependencies (astropy, astroplan, matplotlib,
+Requirements: Python ≥ 3.12. Major dependencies (astropy, astroplan, matplotlib,
 geopy, numpy, timezonefinder) are installed automatically.
 
 ## CLI usage

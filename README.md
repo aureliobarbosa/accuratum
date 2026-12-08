@@ -63,7 +63,7 @@ This is the sundial for Brasília (June → December 2026):
 ## Installing the program
 
 You can also make sundials on your own computer with the `accuratum`
-command. It needs [Python](https://www.python.org/) 3.11 or newer and one
+command. It needs [Python](https://www.python.org/) 3.12 or newer and one
 of these tools: [pipx](https://pipx.pypa.io/) or
 [uv](https://docs.astral.sh/uv/).
 
