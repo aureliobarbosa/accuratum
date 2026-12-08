@@ -1452,9 +1452,11 @@ container), 4fad12b (CI).
   image, both on 3.11, ran the older branch. At 3.12 the lock has one
   version of everything.
 - **Keeping the floor honest:** ruff's `target-version` is `py312`, and
-  CI's `test` and `test-web` run a matrix of 3.12 and 3.15, the two ends
+  CI's `test` runs the library on a matrix of 3.12 and 3.15, the two ends
   the classifiers claim. The wheel is built and smoke-tested on 3.12.
-  `deploy.yml` and `claude.yml` use 3.15, like the Dockerfile.
+  `test-web`, `deploy.yml` and `claude.yml` use only 3.15, like the
+  Dockerfile: the site runs on the image and nowhere else, so its floor
+  needs no test.
 - **The site on 3.15 took one upgrade.** It was first going to stop at
   3.14: the locked `pydantic-core` 2.46.5 (from FastAPI) had no cp315
   wheels and the slim image has no Rust compiler. `uv lock
