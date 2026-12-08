@@ -10,9 +10,8 @@ requires-python = ">=3.12"
 license = "MIT"
 dependencies = [
     "accuratum",
-    "fastapi>=0.115",
+    "fastapi[standard]>=0.162.6",
     "pillow>=11.0",
-    "python-multipart>=0.0.20",
     "uvicorn>=0.34",
 ]
 
