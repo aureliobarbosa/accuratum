@@ -55,10 +55,17 @@ jobs:
     name: Test (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
     # The floor of requires-python and the version the site's image runs.
+    # uv.lock covers only 3.15, because the website (a workspace member)
+    # requires it and `uv sync` refuses an older Python. So 3.12 installs
+    # the library the way pipx does: outside the lock, newest dependencies.
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.12", "3.15"]
+        include:
+          - python: "3.12"
+            install: uv venv && uv pip install -e ".[dev]"
+          - python: "3.15"
+            install: uv sync --extra dev
 
     steps:
       - uses: actions/checkout@v7
@@ -68,10 +75,11 @@ jobs:
           python-version: ${{ matrix.python }}
 
       - name: Install dependencies
-        run: uv sync --extra dev
+        run: ${{ matrix.install }}
 
+      # Not `uv run`: on 3.12 it would try to sync the workspace and fail.
       - name: Run tests
-        run: uv run pytest
+        run: .venv/bin/pytest
 
   test-web:
     name: Test website (Python 3.15)

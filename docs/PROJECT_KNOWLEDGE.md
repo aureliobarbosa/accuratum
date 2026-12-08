@@ -1454,6 +1454,13 @@ container), 4fad12b (CI).
 - **Keeping the floor honest:** ruff's `target-version` is `py312`, and
   CI's `test` runs the library on a matrix of 3.12 and 3.15, the two ends
   the classifiers claim. The wheel is built and smoke-tested on 3.12.
+- **Trap: the lock covers only 3.15.** A workspace's Python range is the
+  intersection of its members', so once the site requires `>=3.15`,
+  `uv sync` and `uv run` refuse 3.12 even for the library alone. The 3.12
+  job therefore skips the lock: `uv venv && uv pip install -e ".[dev]"`,
+  then `.venv/bin/pytest`. That is also what a pipx user gets (newest
+  dependencies, no lock). `uv version`, `uv build` and `uv pip` don't
+  check the workspace, so the wheel job runs on 3.12 unchanged.
   `test-web`, `deploy.yml` and `claude.yml` use only 3.15, like the
   Dockerfile: the site runs on the image and nowhere else, so its floor
   needs no test.
