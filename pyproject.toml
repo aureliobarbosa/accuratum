@@ -42,7 +42,7 @@ dependencies = [
     "numpy>=2.5.2",
     "matplotlib>=3.11.2",
     "timezonefinder>=9.1.0",
-    "tzdata>=2024.1",
+    "tzdata>=2026.6",
     "astroplan>=0.10.1",
 ]
 
