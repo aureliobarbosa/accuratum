@@ -1481,8 +1481,13 @@ container), 4fad12b (CI).
   only). The rule: a dependency's floor is the release in which it dropped
   Python 3.11; numpy's is its first release with 3.15 wheels. Only two had
   dropped 3.11: numpy (2.5.0; cp315 wheels from 2.5.2, so `>=2.5.2`) and
-  timezonefinder (`>=9.1.0`). astropy, matplotlib, geopy, tzdata and
-  astroplan still accept 3.11, so the rule leaves them alone.
+  timezonefinder (`>=9.1.0`). astropy, geopy, tzdata and astroplan still
+  accept 3.11, so the rule leaves them alone.
+- **matplotlib's floor is its newest release, `>=3.11.2` (user
+  decision).** It still accepts 3.11, but 3.11.2 is the first with 3.15
+  wheels (older ones build from source there), and it is the release the
+  text-width tolerance of the tests was tuned for. matplotlib is
+  conservative, so following its newest release costs little.
 - **Trap: a floor can break another floor.** numpy 2.5 removed
   `np.in1d`, which astropy 7.1.x still calls, so `astropy>=7.1.0` next to
   `numpy>=2.5.2` could not even be imported. astropy went to `>=7.2.0`,

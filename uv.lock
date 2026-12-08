@@ -36,7 +36,7 @@ requires-dist = [
     { name = "astropy", specifier = ">=7.2.0" },
     { name = "geopy", specifier = ">=2.4.1" },
     { name = "ipykernel", marker = "extra == 'dev'", specifier = ">=6.29.5" },
-    { name = "matplotlib", specifier = ">=3.10.3" },
+    { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "numpy", specifier = ">=2.5.2" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.3.5" },
     { name = "pytest-mock", marker = "extra == 'dev'", specifier = ">=3.14" },
