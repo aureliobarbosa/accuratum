@@ -1588,8 +1588,16 @@ Ported to `defaults/placement.py`. Originally recorded in
   `pyproject.toml` files, and `UV_VERSION=0.13.8` in the Dockerfile. With
   the old `<0.13` bound, uv 0.13 couldn't use the `uv_build` bundled in it:
   it warned and fetched an older one from PyPI. Now `uv build -v` says
-  "Using bundled `uv_build` backend". `setup.sh` and CI's setup-uv install
-  the newest uv, so widen the bound when uv's minor version moves (0.14).
+  "Using bundled `uv_build` backend". `setup.sh` installs the newest uv, so
+  widen the bound when uv's minor version moves (0.14).
+  **CI's uv moves only with the setup-uv hash (2026-12-08).** The hash pins
+  the action's code, not uv: with no `version` input the action installed
+  the newest uv on every run, so a breaking minor could reach CI and the
+  deploy tests with no commit. Every setup-uv step now has
+  `version: latest-known` and `require-checksums: true` (Astral's
+  recommendation): the newest uv that commit of the action carries a
+  checksum for (v10.4.0 → uv 0.13.9). To move CI's uv, bump the hash. CI
+  can lag the devcontainer by a few patch releases.
   Checked for 0.13: none of 0.13.0's breaking changes touch us (Python 3.15
   becomes the default only for downloads, and the image runs with
   `UV_PYTHON_DOWNLOADS=never`), `uv lock` left `uv.lock` unchanged, and the
