@@ -65,7 +65,9 @@ Santiago, Caracas, Buenos Aires, Lisbon, Paris, Moscow, Stockholm, Cairo,
 Luanda, Johannesburg, New Delhi, Tokyo, Beijing, Sydney and Estação
 Antártica Comandante Ferraz (Antarctica). All are within ±75° of latitude.
 
-- **The page** shows every image in a grid, one column on phones and up to
+- **The page** opens with the Contact page's invitation to send a photo of a
+  printed sundial, word for word (without the link to the gallery
+  itself), then shows every image in a grid, one column on phones and up to
   three on wide screens. Each image is a link to the PNG itself, to see it
   full size. There are no captions or descriptions: they would need
   translating, and the owner wants to keep it simple for now.
@@ -78,8 +80,7 @@ Antártica Comandante Ferraz (Antarctica). All are within ±75° of latitude.
   (`cd web && uv run python -m accuratum_web.gallery`), and served as
   static files with their list, `gallery/index.json`. Rerun it after any
   change to the drawing, and at each solstice for the new half-year.
-- **Later:** photos of real Accuratum sundials. The invitation to send
-  them is on the Contact page (issue #2), not in the gallery.
+- **Later:** photos of real Accuratum sundials.
 
 ## 2. Location
 

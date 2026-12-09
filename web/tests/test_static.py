@@ -109,7 +109,7 @@ def test_the_footer_shows_the_site_and_library_versions():
 
 # --- long texts: one HTML fragment per language ---------------------------------
 
-TEXTS = ["about", "contact"]  # translated into every language
+TEXTS = ["about", "contact", "gallery-invite"]  # translated into every language
 ALLOWED_TAGS = {"p", "a", "em", "strong", "img", "hr"}
 FRAGMENTS = sorted((STATIC / "locales").glob("*/*.html"))  # every long text, translated or not
 
@@ -287,6 +287,20 @@ def test_the_gallery_link_is_translated(lang, word):
     keys = list(LOCALES[lang])
     assert LOCALES[lang]["nav.gallery"] == word
     assert keys.index("nav.about") < keys.index("nav.gallery") < keys.index("nav.contact")
+
+
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_the_gallery_invites_photos_in_the_contact_pages_words(lang):
+    # The owner's call (2026-12-09): the gallery repeats the Contact page's invitation word
+    # for word, without the link to the gallery itself.
+    invite = _fragment("gallery-invite", lang)
+    assert _paragraphs_of_html(invite) == _paragraphs_of_html(_fragment("contact", lang))[-1:]
+    assert 'href="#/gallery"' not in invite
+
+
+def test_the_gallery_view_shows_the_invitation_above_the_images():
+    section = re.search(r'<section id="view-gallery".*?</section>', HTML, re.S).group(0)
+    assert section.index('data-i18n-html="gallery-invite"') < section.index('id="gallery-grid"')
 
 
 def test_the_gallery_view_lists_every_image_linked_full_size():

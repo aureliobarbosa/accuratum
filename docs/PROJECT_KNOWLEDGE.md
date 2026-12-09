@@ -859,6 +859,10 @@ Firebase Hosting and WIF setup carried over.
   atuado *como* coordenador", "coorientou", "Python". The last line read
   "Nos mande uma foto pelo com o nome da cidade", with the channel
   missing; the owner then rewrote that line.
+- **The gallery repeats the invitation** (owner, 2026-12-09):
+  `locales/gallery-invite/<lang>.html`, above the grid, is the Contact
+  page's last paragraph without its link to the gallery. A test keeps the
+  two equal in every language, so change both together.
 - Not checked in a browser (no Chromium here): the structural tests pass
   and the app serves the fragment and both photos.
 
