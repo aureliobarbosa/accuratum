@@ -99,10 +99,13 @@ LinkedIn or e-mail.
 ## Authors
 
 - **Paulo Eduardo de Brito**, creator ·
-  [Lattes CV](https://busca-cv-lattes.cnpq.br/curriculo/9022648500703356)
+  [Lattes CV](https://busca-cv-lattes.cnpq.br/curriculo/9022648500703356) ·
+  [LinkedIn](https://www.linkedin.com/in/paulo-eduardo-de-brito-4b896728)
 - **Marco Aurélio Alves Barbosa**, developer ·
   [Lattes CV](https://busca-cv-lattes.cnpq.br/curriculo/5720622055548812) ·
-  [GitHub](https://github.com/aureliobarbosa)
+  [LinkedIn](https://www.linkedin.com/in/marco-barbosa-196638234/) ·
+  [GitHub](https://github.com/aureliobarbosa) ·
+  [ORCID](https://orcid.org/0000-0003-1798-9890)
 
 ## License
 
