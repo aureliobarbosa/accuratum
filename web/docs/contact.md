@@ -1,5 +1,3 @@
-# Contato
-
 O Accuratum é um projeto desenvolvido na Universidade de Brasília (campus UnB Planaltina), originalmente idealizado pelo professor Paulo Eduardo de Brito e desenvolvido pelo professor Marco Aurélio Alves Barbosa.
 
 ---
@@ -30,4 +28,4 @@ Entre em contato com um dos membros deste projeto pelo LinkedIn.
 
 - **Construiu um relógio de sol com o Accuratum?**
 
-Mande uma foto, com o nome da cidade, para o prof. Marco Barbosa pelo LinkedIn, e ela poderá entrar na nossa [galeria](#/gallery).
+Nos mande uma foto do relógio de sol que você imprimiu e a colocaremos na [galeria](#/gallery) do projeto. Entre em contato conosco através do LinkedIn ou crie uma *issue* no [repositório do projeto no GitHub](https://github.com/aureliobarbosa/accuratum/issues) com o título "Inclusão de foto na galeria do Accuratum".

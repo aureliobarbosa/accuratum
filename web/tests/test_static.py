@@ -109,7 +109,7 @@ def test_the_footer_shows_the_site_and_library_versions():
 
 # --- long texts: one HTML fragment per language ---------------------------------
 
-TEXTS = ["about"]  # translated into every language
+TEXTS = ["about", "contact"]  # translated into every language
 ALLOWED_TAGS = {"p", "a", "em", "strong", "img", "hr"}
 FRAGMENTS = sorted((STATIC / "locales").glob("*/*.html"))  # every long text, translated or not
 
@@ -181,7 +181,6 @@ def test_the_contact_page_shows_both_authors_in_the_owners_order():
 
 
 def test_the_contact_view_loads_its_long_text():
-    # Only pt-BR is written so far: i18n.js shows it to the other languages until they are.
     contact = re.search(r'<section id="view-contact".*?</section>', HTML, re.S).group(0)
     assert 'data-i18n-html="contact"' in contact
     assert "common.wip" not in HTML + JS

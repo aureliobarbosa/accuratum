@@ -829,17 +829,22 @@ Firebase Hosting and WIF setup carried over.
   push; `/api/health` answered site 0.1.4, library 0.2.3, and the four
   fragments return 200 on accuratum.web.app.
 
-## Contact page (2026-12-09)
+## Contact page (issue #2, 2026-12-09)
 
 - **Same mechanism as About:** `static/locales/contact/pt-BR.html`, loaded
   by `data-i18n-html="contact"`. `web/docs/contact.md` is the owner's
   original, and a test checks the fragment against it word for word (its
   title, rules, images and list bullets are skipped as layout), so edit both.
-- **Portuguese only for now.** en, es and fr have no fragment, so `i18n.js`
-  falls back to pt-BR and those readers see the Portuguese page. The tests
-  that need every language still list only `about` (`TEXTS`); add
-  `contact` there when it is translated. The `common.wip` string is gone:
-  nothing shows it any more.
+- **Every language has it** (`TEXTS` lists `contact`). en, es and fr were
+  translated by Claude from Portuguese. The degree names are rendered
+  loosely (the Licenciatura as a "teacher-training degree"), "Escola nas
+  Estrelas" keeps its name with a translation in brackets, and the
+  suggested issue title is translated too, so visitors can read it. The
+  `common.wip` string is gone: nothing shows it any more.
+- **How to reach the authors** came from the README's Authors section
+  (Lattes, LinkedIn, GitHub, ORCID; the owner added LinkedIn and ORCID the
+  same day). Each biography ends with its links; collaboration goes through
+  LinkedIn, gallery photos through LinkedIn or a GitHub issue.
 - **Fragments may now hold `img` and `hr`,** and links to a view of the
   page (`href="#/gallery"`). The markup test runs on every fragment file
   and allows an image only as `src="img/<name>.jpeg|png" alt="…"`, a file
@@ -853,7 +858,7 @@ Firebase Hosting and WIF setup carried over.
 - **Corrections to the owner's text** (grammar and spelling only): "tendo
   atuado *como* coordenador", "coorientou", "Python". The last line read
   "Nos mande uma foto pelo com o nome da cidade", with the channel
-  missing: "pelo" was dropped until the owner names one.
+  missing; the owner then rewrote that line.
 - Not checked in a browser (no Chromium here): the structural tests pass
   and the app serves the fragment and both photos.
 

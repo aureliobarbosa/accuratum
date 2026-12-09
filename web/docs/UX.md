@@ -52,9 +52,10 @@ The button leads to step 2. The top bar stays.
 Portuguese), translated into en, es and fr (2026-11-27). **Contact** shows
 the owner's text the same way (`web/docs/contact.md`, 2026-12-09): one
 line on the project, then each author's photo beside a short biography
-(Paulo, then Marco), then how to report a bug, collaborate or send a photo
-of a sundial. It exists in Portuguese only for now; the other languages
-show the Portuguese text until it is translated.
+(Paulo, then Marco), each followed by their links (Lattes, LinkedIn; GitHub and
+ORCID for Marco), then how to report a bug, collaborate (LinkedIn) or send
+a photo of a printed sundial for the gallery (LinkedIn or a GitHub issue).
+Translated into en, es and fr (issue #2).
 
 ## Gallery
 

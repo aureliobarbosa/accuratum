@@ -188,13 +188,10 @@ start of the step. It accepts latitudes within ±`MAX_LATITUDE` (75°).
   of ten university sundials on the landing page (bf6caa1), titled by
   city, with the Accuratum logo except at UnB; the project logo
   (`fig/logo.png`, `ACCURATUM_LOGO`) on the landing page (17aeb6e).
+  The Contact page in all four languages (issue #2), see
+  [PROJECT_KNOWLEDGE.md § Contact page](PROJECT_KNOWLEDGE.md#contact-page-issue-2-2026-12-09).
 - **Left in Step 6:**
   - the one-line description (owner);
-  - Contact page: translate it into en, es and fr once the owner settles
-    the Portuguese text (`web/docs/contact.md`), and say *how* to reach the
-    authors and where to send a photo (the text names no channel yet). The
-    Portuguese page is done, see
-    [PROJECT_KNOWLEDGE.md § Contact page](PROJECT_KNOWLEDGE.md#contact-page-2026-12-09).
   - the Gallery's line inviting visitors to send photos of their sundials
     through LinkedIn (owner reviews a Portuguese draft), then the photos.
     The page itself is done (issue #22), see
