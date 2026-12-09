@@ -190,12 +190,10 @@ start of the step. It accepts latitudes within ±`MAX_LATITUDE` (75°).
   (`fig/logo.png`, `ACCURATUM_LOGO`) on the landing page (17aeb6e).
   The Contact page in all four languages (issue #2), see
   [PROJECT_KNOWLEDGE.md § Contact page](PROJECT_KNOWLEDGE.md#contact-page-issue-2-2026-12-09).
+  The Gallery page (issue #22), see
+  [PROJECT_KNOWLEDGE.md § Gallery page](PROJECT_KNOWLEDGE.md#gallery-page-issue-22-2026-12-04).
 - **Left in Step 6:**
   - the one-line description (owner);
-  - the Gallery's line inviting visitors to send photos of their sundials
-    through LinkedIn (owner reviews a Portuguese draft), then the photos.
-    The page itself is done (issue #22), see
-    [PROJECT_KNOWLEDGE.md § Gallery page](PROJECT_KNOWLEDGE.md#gallery-page-issue-22-2026-12-04).
 - **Security requirements for `web/`** (the trust boundary):
   - no file paths from users: logo and compass uploads with size and type
     limits, re-encoded server-side; never load a user's project folder

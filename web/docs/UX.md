@@ -78,9 +78,8 @@ Antártica Comandante Ferraz (Antarctica). All are within ±75° of latitude.
   (`cd web && uv run python -m accuratum_web.gallery`), and served as
   static files with their list, `gallery/index.json`. Rerun it after any
   change to the drawing, and at each solstice for the new half-year.
-- **Later:** photos of real Accuratum sundials, and a line inviting
-  visitors to send theirs to the developer through LinkedIn. The owner
-  will review that text as a Portuguese draft first.
+- **Later:** photos of real Accuratum sundials. The invitation to send
+  them is on the Contact page (issue #2), not in the gallery.
 
 ## 2. Location
 
