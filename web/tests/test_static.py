@@ -109,8 +109,9 @@ def test_the_footer_shows_the_site_and_library_versions():
 
 # --- long texts: one HTML fragment per language ---------------------------------
 
-TEXTS = ["about"]
-ALLOWED_TAGS = {"p", "a", "em", "strong"}
+TEXTS = ["about"]  # translated into every language
+ALLOWED_TAGS = {"p", "a", "em", "strong", "img", "hr"}
+FRAGMENTS = sorted((STATIC / "locales").glob("*/*.html"))  # every long text, translated or not
 
 
 def _fragment(name: str, lang: str) -> str:
@@ -122,21 +123,36 @@ def _paragraphs_of_html(html: str) -> list[str]:
     return [" ".join(re.sub(r"<[^>]+>", "", p).split()) for p in paragraphs]
 
 
+def _paragraphs_of_markdown(name: str) -> list[str]:
+    # The owner's original in web/docs/: its paragraphs as plain text. The title, the rules,
+    # the images and the list bullets are layout, not words.
+    markdown = (Path(__file__).parents[1] / "docs" / f"{name}.md").read_text(encoding="utf-8")
+    plain = re.sub(r"^(#.*|---|!\[.*)$", "", markdown, flags=re.M)
+    plain = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", plain).replace("*", "")
+    return [" ".join(p.split()).removeprefix("- ") for p in plain.split("\n\n") if p.strip()]
+
+
 @pytest.mark.parametrize("name", TEXTS)
 @pytest.mark.parametrize("lang", LANGUAGES)
 def test_every_long_text_exists_in_every_language(name, lang):
     assert _fragment(name, lang).strip()
 
 
-@pytest.mark.parametrize("name", TEXTS)
-@pytest.mark.parametrize("lang", LANGUAGES)
-def test_long_texts_use_only_plain_markup(name, lang):
-    # The fragment goes in with innerHTML: no scripts, styles, handlers or loaded media.
-    html = _fragment(name, lang)
+@pytest.mark.parametrize("path", FRAGMENTS, ids=lambda p: f"{p.parent.name}/{p.stem}")
+def test_long_texts_use_only_plain_markup(path):
+    # The fragment goes in with innerHTML: no scripts, styles or handlers; links go to https
+    # or to a view of the page; images are the site's own files, named for screen readers.
+    html = path.read_text(encoding="utf-8")
     assert set(re.findall(r"<([a-z0-9]+)", html)) <= ALLOWED_TAGS
-    assert not re.search(r"\s(on[a-z]+|style|src)=", html)
+    assert not re.search(r"\s(on[a-z]+|style)=", html)
     for attrs in re.findall(r"<a\s([^>]*)>", html):
-        assert re.fullmatch(r'href="https://[^"]+"', attrs), attrs
+        assert re.fullmatch(r'href="(https://[^"]+|#/[a-z]+)"', attrs), attrs
+    for view in re.findall(r'href="#/([a-z]+)"', html):
+        assert f'id="view-{view}"' in HTML, view
+    for attrs in re.findall(r"<img\s([^>]*)>", html):
+        image = re.fullmatch(r'src="(img/[\w-]+\.(?:jpeg|png))" alt="[^"]+"', attrs)
+        assert image, attrs
+        assert (STATIC / image.group(1)).is_file(), attrs
 
 
 @pytest.mark.parametrize("name", TEXTS)
@@ -149,12 +165,27 @@ def test_translations_keep_the_shape_of_the_original(name, lang):
     assert "https://github.com/aureliobarbosa/accuratum" in translated
 
 
-def test_the_portuguese_about_is_the_owners_text_word_for_word():
-    # web/docs/about.md is the owner's hand-written text; the page must not drift from it.
-    markdown = (Path(__file__).parents[1] / "docs" / "about.md").read_text(encoding="utf-8")
-    plain = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", markdown).replace("*", "")
-    paragraphs = [" ".join(p.split()) for p in plain.split("\n\n") if p.strip()]
-    assert _paragraphs_of_html(_fragment("about", "pt-BR")) == paragraphs
+@pytest.mark.parametrize("name", ["about", "contact"])
+def test_the_portuguese_text_is_the_owners_word_for_word(name):
+    # web/docs/<name>.md is the owner's hand-written text; the page must not drift from it.
+    assert _paragraphs_of_html(_fragment(name, "pt-BR")) == _paragraphs_of_markdown(name)
+
+
+def test_the_contact_page_shows_both_authors_in_the_owners_order():
+    # web/docs/contact.md: a rule, the photo and the text of each, then a rule and how to reach us.
+    html = _fragment("contact", "pt-BR")
+    assert re.findall(r'<img src="img/(\w+)\.jpeg"', html) == ["paulo", "marco"]
+    assert re.findall(r"<(hr|img)", html) == ["hr", "img", "hr", "img", "hr"]
+    assert 'href="https://github.com/aureliobarbosa/accuratum/issues"' in html
+    assert 'href="#/gallery"' in html
+
+
+def test_the_contact_view_loads_its_long_text():
+    # Only pt-BR is written so far: i18n.js shows it to the other languages until they are.
+    contact = re.search(r'<section id="view-contact".*?</section>', HTML, re.S).group(0)
+    assert 'data-i18n-html="contact"' in contact
+    assert "common.wip" not in HTML + JS
+    assert all("common.wip" not in LOCALES[lang] for lang in LANGUAGES)
 
 
 def test_the_about_view_loads_its_long_text():

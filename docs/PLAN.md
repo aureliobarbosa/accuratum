@@ -190,9 +190,11 @@ start of the step. It accepts latitudes within ±`MAX_LATITUDE` (75°).
   (`fig/logo.png`, `ACCURATUM_LOGO`) on the landing page (17aeb6e).
 - **Left in Step 6:**
   - the one-line description (owner);
-  - Contact page (owner, work in progress). About is done (2026-11-27):
-    one HTML fragment per language, see
-    [PROJECT_KNOWLEDGE.md § About page](PROJECT_KNOWLEDGE.md#about-page-2026-11-27).
+  - Contact page: translate it into en, es and fr once the owner settles
+    the Portuguese text (`web/docs/contact.md`), and say *how* to reach the
+    authors and where to send a photo (the text names no channel yet). The
+    Portuguese page is done, see
+    [PROJECT_KNOWLEDGE.md § Contact page](PROJECT_KNOWLEDGE.md#contact-page-2026-12-09).
   - the Gallery's line inviting visitors to send photos of their sundials
     through LinkedIn (owner reviews a Portuguese draft), then the photos.
     The page itself is done (issue #22), see

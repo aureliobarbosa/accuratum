@@ -49,8 +49,12 @@ From top to bottom:
 The button leads to step 2. The top bar stays.
 
 **About** shows the owner's hand-written text (`web/docs/about.md`,
-Portuguese), translated into en, es and fr (2026-11-27). **Contact** is
-still a placeholder.
+Portuguese), translated into en, es and fr (2026-11-27). **Contact** shows
+the owner's text the same way (`web/docs/contact.md`, 2026-12-09): one
+line on the project, then each author's photo beside a short biography
+(Paulo, then Marco), then how to report a bug, collaborate or send a photo
+of a sundial. It exists in Portuguese only for now; the other languages
+show the Portuguese text until it is translated.
 
 ## Gallery
 

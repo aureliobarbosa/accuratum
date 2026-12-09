@@ -1,6 +1,6 @@
 // Translations: one JSON table per language in locales/. Markup carries only
 // keys (data-i18n, data-i18n-placeholder, data-i18n-title); adding a language
-// means adding one table and one <option>. Long texts (About) are one HTML
+// means adding one table and one <option>. Long texts (About, Contact) are one HTML
 // fragment per language in locales/<name>/<lang>.html, put in elements that
 // carry data-i18n-html="<name>"; a missing translation falls back to pt-BR.
 "use strict";

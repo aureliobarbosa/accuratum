@@ -89,9 +89,16 @@ input[type="color"] {
 .view { max-width: 1000px; margin: 0 auto; padding: 1.5rem var(--gutter) 3rem; }
 .view[hidden], [hidden] { display: none !important; }
 
-/* Long texts (About): a readable line length. */
+/* Long texts (About, Contact): a readable line length. */
 .prose { max-width: 42rem; line-height: 1.6; }
 .prose p { margin: 0 0 1rem; }
+/* Contact: each author's photo beside their text; a rule starts the next block below it. */
+.prose img {
+  float: left; width: 11rem; max-width: 40%; height: auto;
+  margin: 0.3rem 1.25rem 0.75rem 0; border-radius: var(--radius);
+}
+.prose hr { clear: both; border: 0; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+.prose::after { content: ""; display: block; clear: both; }
 
 .hero { text-align: center; padding: 2rem 0; }
 .hero h1 { margin: 0 0 1rem; line-height: 0; }
