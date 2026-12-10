@@ -1551,6 +1551,25 @@ container), 4fad12b (CI).
   `timezonefinder-data`; h3 is gone), geopy 2.5.0, tzdata 2026.6. No code
   change was needed.
 
+## Release 0.4.0: library first, site later (2026-12-10)
+
+- **`v0.4.0` released on its own; `site-v0.4.0` waits.** Library and site
+  are both at 0.4.0 in their `pyproject.toml`, but the site is not deployed
+  yet: the GCP configuration has to change first (owner's decision, next
+  session). Until then the live site is `site-v0.3.0`.
+- **Why 0.4.0:** the Python floor went from 3.11 to 3.12 and the
+  dependency floors went up (astropy ≥ 8.0, numpy ≥ 2.5.2, matplotlib ≥
+  3.11.2, …), which can break installs, and the status moved to Beta.
+  Also in it: the compass rose fix (`rosa.png`, dbe361f), the hour-line
+  NaT unit (c4d83c6) and, on the site, the Contact page in four
+  languages, the gallery's photo invitation and Python 3.15.
+- **Trap: a version bump needs `uv lock` too.** The first `v0.4.0` push
+  was refused by CI's tag check because the `pyproject.toml` files still
+  said 0.3.0 (fixed in a9b2620). That fix in turn left `uv.lock` at 0.3.0
+  (fixed in 80a1786, the commit tagged). The Docker build syncs with
+  `--frozen`, so a stale lock would go unnoticed there. Bump both
+  `pyproject.toml` files, run `uv lock`, commit, then tag.
+
 ## Label placement lessons (from the unmerged `labels` branch)
 
 Ported to `defaults/placement.py`. Originally recorded in

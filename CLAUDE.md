@@ -89,10 +89,13 @@ own `claude/*` branch is the one exception):
   and uploads the wheel to PyPI through CI (a PyPI version can't be reused);
 - deleting remote branches.
 
-**Version numbers:** the site carries the library's version (`v0.3.0` and
-`site-v0.3.0`). A release that changes only the site adds a letter
-(`site-v0.3.0a`, then `b`…), written `0.3.0+a` in `web/pyproject.toml`
-(PEP 440). See PROJECT_KNOWLEDGE.md § Release 0.3.0.
+**Version numbers:** the site carries the library's version (now 0.4.0:
+`v0.4.0` is released; `site-v0.4.0` is still to be tagged, after a GCP
+configuration change, and until then the live site is `site-v0.3.0`). A
+release that changes only the site adds a letter (`site-v0.4.0a`, then
+`b`…), written `0.4.0+a` in `web/pyproject.toml` (PEP 440). Bumping a
+version means editing both `pyproject.toml` files **and** running
+`uv lock`. See PROJECT_KNOWLEDGE.md § Release 0.3.0 and § Release 0.4.0.
 
 ## Unattended agents (GitHub Action)
 

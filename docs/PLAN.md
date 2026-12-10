@@ -1,8 +1,10 @@
 # Accuratum — what's left to do
 
-> **Status (2026-12-04):** Steps 0–5.5 and 7 are closed. Library and site
-> are both at 0.3.0 (`v0.3.0`, `site-v0.3.0`): issues #5, #13, #18, #20,
-> #21 and the gallery page of #22. From now on new bugs and features go
+> **Status (2026-12-10):** Steps 0–5.5 and 7 are closed. Version 0.4.0:
+> the library is released (`v0.4.0`, PyPI). The site's code is at 0.4.0 but
+> still deployed as `site-v0.3.0`: `site-v0.4.0` waits for a GCP
+> configuration change (next session). 0.3.0 closed issues #5, #13, #18,
+> #20, #21 and the gallery page of #22. From now on new bugs and features go
 > through GitHub issues (#29 moves this file's backlog there).
 > Next: the rest of Step 6, then the collaborators' meeting and the paper.
 
