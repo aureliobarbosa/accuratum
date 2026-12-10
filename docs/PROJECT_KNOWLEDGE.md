@@ -1382,6 +1382,12 @@ session for the owner, who approved the plan; all are reversible.
   through the six only. Its element ids became `carousel`/`carousel-img`,
   so "gallery" names only the page. No JS engine here: the test pins the
   constant and the shuffle as text.
+- **Brasília always opens the carousel** (owner, 2026-12-10). `pickCarousel`
+  puts the entry whose image is `CAROUSEL_FIRST = "brasilia.png"` first and
+  adds five picked at random from the rest. It finds Brasília by its file
+  name, not by being the manifest's first entry, so reordering `PLACES`
+  can't change the carousel. If the file ever leaves the manifest, all six
+  are random again instead of the carousel breaking.
 - **19 places replace the 10 university campuses**, in the issue's order
   (`Place`/`PLACES` in `gallery.py`). Brasília, Toronto, New York,
   Santiago, Caracas, Lisbon, Paris, Tokyo and Beijing keep their old campus

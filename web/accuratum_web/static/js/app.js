@@ -371,7 +371,7 @@ function showElapsed() {
 // Sundials generated beforehand (accuratum_web/gallery.py), listed in gallery/index.json.
 
 const CAROUSEL_MS = 6000;
-const CAROUSEL_SIZE = 6; // gallery images the landing carousel picks at random on each page load
+const CAROUSEL_SIZE = 6; // gallery images in the landing carousel, a fresh pick on each page load
 
 function pickRandom(items, count) {
   // A Fisher–Yates shuffle of a copy, stopped after `count` swaps: each item at most once.
@@ -382,6 +382,16 @@ function pickRandom(items, count) {
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
   return pool.slice(0, n);
+}
+
+const CAROUSEL_FIRST = "brasilia.png"; // always in the carousel, and shown first (owner, 2026-12-10)
+
+function pickCarousel(entries) {
+  // Brasília first, then the others at random from the rest; all at random if it's missing.
+  const first = entries.find((entry) => entry.image === CAROUSEL_FIRST);
+  if (!first) return pickRandom(entries, CAROUSEL_SIZE);
+  const rest = entries.filter((entry) => entry !== first);
+  return [first, ...pickRandom(rest, CAROUSEL_SIZE - 1)];
 }
 
 async function setupGallery() {
@@ -395,7 +405,7 @@ async function setupGallery() {
   }
   if (!entries.length) return;
   fillGalleryPage(entries);
-  setupCarousel(pickRandom(entries, CAROUSEL_SIZE));
+  setupCarousel(pickCarousel(entries));
 }
 
 function fillGalleryPage(entries) {

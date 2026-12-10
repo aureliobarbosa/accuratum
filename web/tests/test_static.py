@@ -327,7 +327,20 @@ def test_the_carousel_shows_six_gallery_images_picked_at_random():
     assert "[pool[i], pool[j]] = [pool[j], pool[i]]" in pick  # Fisher–Yates swaps: no image twice
     setup = re.search(r"async function setupGallery\(.*?\n}", JS, re.S).group(0)
     assert "fillGalleryPage(entries)" in setup
-    assert "setupCarousel(pickRandom(entries, CAROUSEL_SIZE))" in setup
+    assert "setupCarousel(pickCarousel(entries))" in setup
+
+
+def test_the_carousel_always_opens_on_brasilia():
+    # Owner, 2026-12-10: Brasília is always in the carousel and shown first; the other
+    # five are picked at random from the rest. Without it in the manifest, all six are random.
+    assert re.search(r'^const CAROUSEL_FIRST = "brasilia\.png";', JS, re.M)
+    pick = re.search(r"function pickCarousel\(.*?\n}", JS, re.S).group(0)
+    assert "entries.find((entry) => entry.image === CAROUSEL_FIRST)" in pick
+    assert "if (!first) return pickRandom(entries, CAROUSEL_SIZE);" in pick
+    assert "entries.filter((entry) => entry !== first)" in pick
+    assert "return [first, ...pickRandom(rest, CAROUSEL_SIZE - 1)];" in pick
+    # gallery.py names Brasília's PNG so (test_gallery.py), the file the constant points at
+    assert (STATIC / "gallery" / "brasilia.png").is_file()
 
 
 def test_gallery_images_are_named_by_their_place():

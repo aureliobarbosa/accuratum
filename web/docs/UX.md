@@ -37,9 +37,10 @@ From top to bottom:
 1. the project logo (it doesn't exist yet and has to be created);
 2. a one-line description of Accuratum;
 3. a **Generate sundial** button;
-4. a rolling image carousel of **six sundials picked at random from the
-   gallery** (below) on each page load, a fresh pick every time (issue
-   #22). It cycles through those six only, one every 6 seconds, with
+4. a rolling image carousel of **six sundials from the gallery** (below):
+   **Brasília always, shown first**, then five picked at random from the
+   rest on each page load, a fresh pick every time (issue #22; Brasília
+   first: owner, 2026-12-10). It cycles through those six only, one every 6 seconds, with
    arrows on both sides; it doesn't move for visitors who ask for reduced
    motion. The carousel has no caption for now, since each image's title
    already names its place (issue #16); the place stays in the image's
