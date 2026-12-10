@@ -10,7 +10,7 @@ members = [
 
 [[package]]
 name = "accuratum"
-version = "0.3.0"
+version = "0.4.0"
 source = { editable = "." }
 dependencies = [
     { name = "astroplan" },
@@ -48,7 +48,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "accuratum-web"
-version = "0.3.0"
+version = "0.4.0"
 source = { editable = "web" }
 dependencies = [
     { name = "accuratum" },
