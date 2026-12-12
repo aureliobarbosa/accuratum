@@ -1570,6 +1570,35 @@ container), 4fad12b (CI).
   `--frozen`, so a stale lock would go unnoticed there. Bump both
   `pyproject.toml` files, run `uv lock`, commit, then tag.
 
+## SVG download on the website (issue #33, 2026-12-12)
+
+Commits 7d3b689 (API), 3613e42 (page). Branch `feat/33-svg-download`,
+merged after the owner's check.
+
+- **A ZIP of two SVGs, not one SVG** (owner's choice). An SVG has one
+  page and the site makes two half-years. Two downloads from one click
+  trigger the browser's "allow multiple downloads" prompt (and mobile
+  browsers keep only the first); a combined SVG wouldn't match the PDF's
+  pages. Inside: `accuratum-2025-12-2026-06.svg`, named by the local
+  solstice months, as the page names the PDF. The ZIP itself is the PDF's
+  name with `-svg.zip`.
+- **Same render, third `savefig`.** `make_sundial` saves each figure as
+  PNG, PDF page and SVG, so nothing is computed twice. Cost: about 0.15 s
+  per page; the ZIP (deflated) is ~64 kB for Brasília, the PDF's size.
+  The API answers with `svg_zip` (base64) beside `pngs` and `pdf`.
+- **matplotlib's default `svg.fonttype="path"`:** the texts are outlines,
+  so the file looks the same without the fonts, and visitors' titles
+  can't inject markup (they also appear as `<!-- -->` comments, escaped).
+  The logo and compass are embedded as `data:image/png` (the uploads are
+  already re-encoded by `sanitize_image`).
+- **Checked in Chromium:** the SVG is the same drawing as the PNG. It
+  opens smaller, since the size is in pt (537 × 303 pt for Brasília);
+  it's vector, so that doesn't matter for print.
+- **Layout:** the two downloads are grouped in `.downloads`
+  (`margin-left: auto`) inside `.actions`, so with `space-between` they
+  stay side by side on the right of Back instead of the SVG button sitting
+  alone in the middle; on a phone the group wraps under Back.
+
 ## Label placement lessons (from the unmerged `labels` branch)
 
 Ported to `defaults/placement.py`. Originally recorded in

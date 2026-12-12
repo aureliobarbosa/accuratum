@@ -148,10 +148,12 @@ on the deployed site), then leads to step 4.
 
 ## 4. Result
 
-A PNG preview of each half-year (plain `<img>`s) and a **Download PDF**
-button for the two-page PDF. The same request returns all of them, so
-the sundial isn't computed twice. There is no SVG download. A line under the buttons
-says how long the sundial took ("Sundial generated in X seconds.").
+A PNG preview of each half-year (plain `<img>`s), a **Download PDF**
+button for the two-page PDF and, beside it, a **Download SVG (ZIP)**
+button: one SVG per half-year in a ZIP, since an SVG has one page
+(issue #33). The same request returns all of them, so the sundial isn't
+computed twice. A line under the buttons says how long the sundial took
+("Sundial generated in X seconds.").
 
 That is the end of the flow.
 
@@ -164,14 +166,14 @@ That is the end of the flow.
 - **No label editing on the website.** Goal 3 (human in the loop) stays
   with the CLI and project folders for now. So the planned live
   `/api/render` route is not needed: one call, spec + texts + images →
-  PNG + PDF, is enough.
+  PNG + PDF + SVG ZIP, is enough.
 - **PNG preview, not a PDF viewer or an SVG preview** (owner's choice,
   2026-09-30). A PNG shows the same in every browser, mobile included,
   and it is the output that gets checked visually. It avoids Bingo's PDF
   traps (`blob:` URLs vs. the CSP, Firefox's pdf.js, mobile browsers that
-  don't show PDFs inline). matplotlib's SVG hasn't been checked in a
-  browser yet. The cost: no sharp zoom, and the page needs its own
-  download button.
+  don't show PDFs inline). The SVG is a download only, never shown on
+  the page. The cost: no sharp zoom, and the page needs its own download
+  buttons.
 - **The logo and compass are uploads**, from the visitor's disk. They need
   size and type limits (PNG/JPEG only, decoded and re-encoded server-side),
   and never a server file path.
@@ -184,7 +186,8 @@ That is the end of the flow.
 ## Open questions
 
 Answered 2026-09-30: both halves, one page each in one PDF; the logo and
-compass can go back to the default; no SVG download; About and Contact
+compass can go back to the default; no SVG download (reversed by issue
+#33, 2026-12-12: a ZIP of two SVGs beside the PDF); About and Contact
 are placeholders for now; a carousel of university sundials instead of a
 photo; a search box next to the map.
 
