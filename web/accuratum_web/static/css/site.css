@@ -150,7 +150,9 @@ input[type="color"] {
 .button.primary { color: var(--accent-text); background: var(--accent); }
 .button.primary:hover { filter: brightness(1.1); }
 .button:disabled, .button[disabled] { opacity: 0.5; cursor: not-allowed; filter: none; }
-.actions { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; }
+.actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; }
+/* The PDF and SVG downloads stay together, on the right of Back (below it on a phone). */
+.downloads { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 1rem; margin-left: auto; }
 
 .link {
   font: inherit;

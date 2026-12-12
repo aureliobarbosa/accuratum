@@ -10,12 +10,12 @@ const NOMINATIM_GAP_MS = 1100; // Nominatim allows 1 request per second
 
 const state = {
   place: null, // {lat, lon, name}
-  result: null, // {pngs: [...], pdf: "..."}
+  result: null, // {pngs: [...], pdf: "...", svg_zip: "..."}
   resultPages: null, // the two half-years of the result
   halfYears: null, // [{year, period, start, end}] at the place, from api/half-years
   seconds: null, // how long the last sundial took, request to response
   images: { logo: null, compass: null }, // File, or null for the default
-  pdfUrl: null,
+  downloadUrls: [], // blob: URLs of the PDF and the SVG ZIP, revoked on the next result
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -344,17 +344,27 @@ function slug(text) {
   return s.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "accuratum";
 }
 
+function setDownload(selector, base64, type, filename) {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type }));
+  const link = $(selector);
+  link.href = url;
+  link.download = filename;
+  return url;
+}
+
 function showResult(result, title, pages) {
   state.result = result;
   state.resultPages = pages;
   result.pngs.forEach((png, i) => ($(`#preview${i}`).src = `data:image/png;base64,${png}`));
-  const bytes = Uint8Array.from(atob(result.pdf), (c) => c.charCodeAt(0));
-  if (state.pdfUrl) URL.revokeObjectURL(state.pdfUrl);
-  state.pdfUrl = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-  const download = $("#download");
-  download.href = state.pdfUrl;
+  state.downloadUrls.forEach((url) => URL.revokeObjectURL(url));
   // From the first page's start to the second's end, e.g. accuratum-brasilia-2026-06-2027-06.pdf
-  download.download = `accuratum-${slug(title)}-${pages[0].start.slice(0, 7)}-${pages[1].end.slice(0, 7)}.pdf`;
+  const name = `accuratum-${slug(title)}-${pages[0].start.slice(0, 7)}-${pages[1].end.slice(0, 7)}`;
+  state.downloadUrls = [
+    setDownload("#download", result.pdf, "application/pdf", `${name}.pdf`),
+    // One SVG per half-year, zipped: an SVG has only one page.
+    setDownload("#download-svg", result.svg_zip, "application/zip", `${name}-svg.zip`),
+  ];
   labelPages();
   showElapsed();
   location.hash = "#/result";

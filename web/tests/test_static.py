@@ -97,6 +97,17 @@ def test_the_result_page_says_how_long_the_sundial_took():
         assert "{seconds}" in LOCALES[lang]["result.elapsed"], lang
 
 
+def test_an_svg_button_sits_beside_the_pdf_button():
+    # Issue #33: the two half-years as SVGs, zipped since an SVG has one page.
+    downloads = re.search(r'<section id="view-result".*?<div class="downloads">(.*?)</div>', HTML, re.S).group(1)
+    pdf, svg = downloads.index('id="download"'), downloads.index('id="download-svg"')
+    assert pdf < svg
+    assert 'data-i18n="result.downloadSvg"' in downloads
+    assert "result.svg_zip" in JS and '"application/zip"' in JS
+    for lang in LANGUAGES:
+        assert "SVG" in LOCALES[lang]["result.downloadSvg"], lang
+
+
 def test_the_footer_shows_the_site_and_library_versions():
     # So a deploy is visible on the page itself, even one without visible changes.
     footer = re.search(r'<footer class="site-footer">(.*?)</footer>', HTML, re.S).group(1)

@@ -45,6 +45,7 @@
   "details.network": "Não foi possível acessar o servidor. Verifique sua conexão.",
   "result.heading": "Seu relógio de sol",
   "result.download": "Baixar PDF",
+  "result.downloadSvg": "Baixar SVG (ZIP)",
   "result.elapsed": "Relógio de sol gerado em {seconds} segundos.",
   "footer.version": "Accuratum {library} · site {site}"
 }
