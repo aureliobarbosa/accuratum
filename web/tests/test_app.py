@@ -1,5 +1,6 @@
 import base64
 import io
+import zipfile
 from datetime import datetime
 from importlib.metadata import version
 from unittest.mock import patch
@@ -51,12 +52,14 @@ def test_health():
     }
 
 
-def test_sundial_returns_two_pngs_and_a_pdf(client):
+def test_sundial_returns_two_pngs_a_pdf_and_a_zip_of_two_svgs(client):
     response = client.post("/api/sundial", data=FORM, files={"logo": ("logo.png", _png(), "image/png")})
     assert response.status_code == 200, response.text
     body = response.json()
     assert [base64.b64decode(p)[:4] for p in body["pngs"]] == [b"\x89PNG", b"\x89PNG"]
     assert base64.b64decode(body["pdf"])[:4] == b"%PDF"
+    with zipfile.ZipFile(io.BytesIO(base64.b64decode(body["svg_zip"]))) as archive:
+        assert [name.endswith(".svg") for name in archive.namelist()] == [True, True]
 
 
 @pytest.mark.parametrize(

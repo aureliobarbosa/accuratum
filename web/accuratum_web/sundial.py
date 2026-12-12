@@ -1,4 +1,4 @@
-"""One website request → two half-year sundials as two PNGs and a two-page PDF.
+"""One website request → two half-year sundials as two PNGs, a two-page PDF and a ZIP of two SVGs.
 
 The visitor picks the first half-year (by default the one in progress, from
 :func:`upcoming_half_years`); the second page is the half-year after it.
@@ -13,6 +13,7 @@ decoded and re-encoded before matplotlib reads them.
 import io
 import re
 import tempfile
+import zipfile
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
@@ -102,6 +103,7 @@ class SundialRequest:
 class SundialResult:
     pngs: list[bytes] = field(default_factory=list)  # one per half-year
     pdf: bytes = b""  # both half-years, one page each
+    svg_zip: bytes = b""  # one SVG per half-year, since an SVG has one page
 
 
 def sanitize_image(data: bytes) -> bytes:
@@ -204,18 +206,27 @@ def build_pages(
     ]
 
 
+def _svg_names(request: SundialRequest) -> list[str]:
+    """``accuratum-2025-12-2026-06.svg``: each half-year's local solstice months, as the page names the PDF."""
+    return [f"accuratum-{spec.timeframe.start:%Y-%m}-{spec.timeframe.end:%Y-%m}.svg" for spec in _specs(request, GRID)]
+
+
 def make_sundial(request: SundialRequest, grid: GridConfig = GRID, map_fn: MapFn = map) -> SundialResult:
-    """The two half-years as two PNG previews and one two-page PDF."""
+    """The two half-years as two PNG previews, one two-page PDF and a ZIP of two SVGs."""
     result = SundialResult()
     with tempfile.TemporaryDirectory(prefix="accuratum-") as tmp:
         pages = build_pages(request, grid=grid, image_dir=Path(tmp), map_fn=map_fn)
-        pdf = io.BytesIO()
-        with PdfPages(pdf) as doc:
-            for plot, hints in pages:
+        pdf, svg_zip = io.BytesIO(), io.BytesIO()
+        with PdfPages(pdf) as doc, zipfile.ZipFile(svg_zip, "w", zipfile.ZIP_DEFLATED) as archive:
+            for (plot, hints), name in zip(pages, _svg_names(request)):
                 fig, _ = render(plot, hints)
                 png = io.BytesIO()
                 fig.savefig(png, format="png", dpi=PNG_DPI, bbox_inches="tight")
                 result.pngs.append(png.getvalue())
                 doc.savefig(fig, bbox_inches="tight")
+                svg = io.BytesIO()
+                fig.savefig(svg, format="svg", bbox_inches="tight")
+                archive.writestr(name, svg.getvalue())
     result.pdf = pdf.getvalue()
+    result.svg_zip = svg_zip.getvalue()
     return result

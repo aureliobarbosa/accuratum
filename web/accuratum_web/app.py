@@ -1,7 +1,8 @@
 """The FastAPI app: the sundial API and the static page.
 
 One route does the work: ``POST /api/sundial`` takes the form of
-web/docs/UX.md and returns its two half-years as base64 PNGs and a PDF.
+web/docs/UX.md and returns its two half-years as base64 PNGs, a PDF and a
+ZIP of two SVGs.
 ``GET /api/half-years`` lists the half-years the form can start from.
 """
 
@@ -225,6 +226,7 @@ def create_app(
         return {
             "pngs": [base64.b64encode(png).decode("ascii") for png in result.pngs],
             "pdf": base64.b64encode(result.pdf).decode("ascii"),
+            "svg_zip": base64.b64encode(result.svg_zip).decode("ascii"),
         }
 
     app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")

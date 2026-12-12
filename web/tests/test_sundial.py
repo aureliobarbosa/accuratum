@@ -1,5 +1,6 @@
 import io
 import re
+import zipfile
 from datetime import date
 
 import pytest
@@ -149,6 +150,20 @@ def test_make_sundial_returns_two_pngs_and_a_two_page_pdf():
     assert all(png.startswith(b"\x89PNG") for png in result.pngs)
     assert result.pdf.startswith(b"%PDF")
     assert len(re.findall(rb"/Type\s*/Page\b", result.pdf)) == 2
+
+
+def test_make_sundial_zips_one_svg_per_half_year_named_by_its_months():
+    # Issue #33: an SVG has one page, so the two half-years travel as a ZIP.
+    pages = (PageTexts("UnB", "FIRST PAGE"), PageTexts("UnB", "SECOND PAGE"))
+    result = make_sundial(_request(pages=pages, logo=_png()), grid=FAST_GRID)
+    with zipfile.ZipFile(io.BytesIO(result.svg_zip)) as archive:
+        names = archive.namelist()
+        svgs = [archive.read(name).decode("utf-8") for name in names]
+    # Brasília's local solstices: Dec 2025 → Jun 2026, then Jun → Dec 2026.
+    assert names == ["accuratum-2025-12-2026-06.svg", "accuratum-2026-06-2026-12.svg"]
+    assert all(svg.startswith("<?xml") and "<svg" in svg for svg in svgs)
+    assert "FIRST PAGE" in svgs[0] and "SECOND PAGE" in svgs[1]
+    assert all("data:image/png;base64" in svg for svg in svgs)  # the logo and compass are embedded
 
 
 def test_make_sundial_computes_through_the_given_map():
