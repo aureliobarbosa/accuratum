@@ -9,7 +9,6 @@
   --accent: #0072b2;
   --accent-text: #ffffff;
   --accent2: #d55e00;
-  --thumb-bg: #f1f1ee;
   --radius: 8px;
   --gutter: 16px;
 }
@@ -213,9 +212,6 @@ legend { padding: 0 0.5rem; font-weight: 600; }
   width: 96px;
   height: 64px;
   object-fit: contain;
-  background: var(--thumb-bg);
-  border: 1px solid var(--border);
-  border-radius: 4px;
 }
 
 /* --- submit spinner --- */

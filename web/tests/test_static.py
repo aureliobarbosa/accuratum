@@ -86,6 +86,9 @@ def test_the_image_thumbnails_share_one_box_so_the_buttons_line_up():
     thumb = re.search(r"\.thumb \{(.*?)\}", css, re.S).group(1)
     assert re.search(r"(?<!-)width:\s*\d", thumb)
     assert re.search(r"(?<!-)height:\s*\d", thumb)
+    # ...and the box itself is invisible: no background, no border.
+    assert "background" not in thumb
+    assert "border" not in thumb
 
 
 def test_the_last_details_button_says_generate():
