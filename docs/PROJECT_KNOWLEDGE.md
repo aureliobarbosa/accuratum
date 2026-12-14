@@ -1429,8 +1429,8 @@ session for the owner, who approved the plan; all are reversible.
   unlabelled hour line nearest sunset (hour-line row 32) has 58 samples
   below the horizon cut *inside* its run. `_row_to_hourline` drops NaT
   samples and joins the rest, so a straight segment runs down the right
-  edge between 6/9 and 1/11. Brasília's rows have no such gap. Worth its
-  own issue.
+  edge between 6/9 and 1/11. Brasília's rows have no such gap. Fixed in
+  issue #28 (§ Hour lines broken at a gap).
 - Not checked in a browser (no JS engine or Chromium here): the
   structural tests, plus a TestClient check that `/`, the manifest and a
   PNG are served under the CSP and that `lisboa.png` is gone.
@@ -2018,3 +2018,40 @@ and merged in the main session.
   27 s warm before. That is ~4× the dev container's 2.2 s, not the 2×
   guessed from compute alone: drawing and the network weigh more on Cloud
   Run. A cold start was not measured.
+
+## Hour lines broken at a gap (issue #28, 2026-12-14)
+
+Commits df414ea (builder), 5caea83 (gallery), aa6ee47 (label
+direction).
+
+- **The bug.** An hour line is one time of day across the frame. On the
+  line nearest sunset (or sunrise), the sun can drop below the 10° cut
+  for weeks in the middle of the frame and come back: near the equator
+  the equation of time moves sunset back and forth more than the
+  declination does. `hourline_grid` marks those days NaT, and the
+  builder dropped every NaT and joined what was left, so a straight
+  segment crossed the gap.
+- **Where, default grid, 2026:** Luanda, Caracas, Cairo, Beijing in
+  Jun → Dec (one evening line, 50–58 days of gap at Luanda and Caracas);
+  Quito, Singapore, Lisbon in Dec → Jun (morning lines); Quito in both.
+  Brasília has none in either frame: the issue's quote that the #13
+  Brasília screenshot already showed it was wrong, as the owner saw.
+- **One polyline with a NaN between runs, not two polylines.**
+  matplotlib lifts the pen at NaN; `data_extent` and placement's
+  `_segments` already skipped non-finite samples; the ends stay finite,
+  so the labels still sit on real samples. Two polylines with the same
+  hour would have produced duplicate label selectors. The contract is in
+  the `Polyline` docstring. `project.json` /
+  `polylines.npz` store the NaN as is.
+- **Gallery:** only the four images in the current frame with a gap were
+  committed. Regenerating changed all 19 PNGs, but the other 15 differed
+  only in anti-aliasing (thousands of pixels off by a shade, nothing
+  visible), so they were left alone. Like any drawing change, it reaches
+  the site with the next `site-v*` release (the #9 trap).
+- **Label direction stops at the break** (`_beyond`): it used every
+  finite sample, so a short end run looked across the gap: Cairo 16h's
+  3-sample end pointed (−0.72, −0.69) instead of (−0.91, 0.42), Quito
+  7h's 2-sample start too (Jun → Dec). Both labels were hidden, so no
+  gallery image changed, but restoring one by hand would have placed it
+  wrong. It now reads only the run that holds the end; a 1-sample run
+  has no direction (`None`), like any line too short.
