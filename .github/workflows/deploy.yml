@@ -146,6 +146,8 @@ jobs:
       # ~260 MB each plus the server, with room to spare (see the peak above).
       # --max-instances=3 bounds the bill of an open service; min 0 means an
       # idle site costs nothing. 60 s is also Firebase Hosting's own limit.
+      # --cpu-boost gives extra CPU while an instance starts: a cold start
+      # imports astropy and matplotlib three times (server + two workers).
       # The runtime identity is an account with no roles: the service calls
       # nothing in Google. The default Compute account often has Editor.
       - name: Deploy to Cloud Run
@@ -161,6 +163,7 @@ jobs:
             --service-account=${{ vars.GCP_SA_RUNTIME }}
             --cpu=2
             --memory=2Gi
+            --cpu-boost
             --min-instances=0
             --max-instances=3
             --timeout=60s
