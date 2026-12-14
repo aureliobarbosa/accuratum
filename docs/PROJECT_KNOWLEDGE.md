@@ -2012,3 +2012,9 @@ and merged in the main session.
 - `site-v0.4.0` and `site-v0.4.0a` had been deployed before (the live site
   answered `0.4.0+a` on 2026-12-14); CLAUDE.md and PLAN.md still said the
   site was waiting for `site-v0.4.0`.
+- **Live after the deploy:** CI and the deploy green; `/api/health`
+  answered 0.5.0 about 270 s after the tag push. Three requests (Brasília,
+  instance already warmed by the smoke test): 8.7, 8.3, 8.2 s, against
+  27 s warm before. That is ~4× the dev container's 2.2 s, not the 2×
+  guessed from compute alone: drawing and the network weigh more on Cloud
+  Run. A cold start was not measured.

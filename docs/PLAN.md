@@ -256,7 +256,7 @@ See [PROJECT_KNOWLEDGE.md § Hosting](PROJECT_KNOWLEDGE.md#hosting-step-7).
 - Cloud Run gets startup CPU boost. **The site scales to zero when idle**
   (owner, 2026-12-14): no `min-instances`, cold starts accepted.
 - Dropped: fewer points, a cache by location, more vCPUs.
-- Released as 0.5.0; to do: time the live site after the deploy.
+- Released as 0.5.0: the live site answers in ~8 s warm (was 27 s).
 
 See [PROJECT_KNOWLEDGE.md § Speed: issue #34](PROJECT_KNOWLEDGE.md#speed-issue-34-2026-12-14).
 
