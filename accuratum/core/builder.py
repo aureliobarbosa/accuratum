@@ -91,18 +91,34 @@ def _polylines(spec: SundialSpec, interpolation: u.Quantity | None) -> list[Poly
         alt, az = get_sun_altaz(np.concatenate(rows), frame)
     xs, ys = project_accuratum(alt, az, spec.plumb_length)
     bounds = np.cumsum([row.size for row in rows])[:-1]
-    points = zip(rows, np.split(xs, bounds), np.split(ys, bounds), strict=True)
+    breaks = [_breaks(row) for row in [*dl_grid, *hl_grid]]
+    points = zip(rows, breaks, np.split(xs, bounds), np.split(ys, bounds), strict=True)
 
     polylines = []
-    for i, (row, row_xs, row_ys) in enumerate(points):
+    for i, (row, row_breaks, row_xs, row_ys) in enumerate(points):
         # Rows with no sun above the horizon cut (high-latitude winter days) are empty.
         if row.size == 0:
             continue
+        row_xs = np.insert(row_xs, row_breaks, np.nan)
+        row_ys = np.insert(row_ys, row_breaks, np.nan)
         if i < len(dl_grid):
             polylines.append(_dayline(row, row_xs, row_ys, tz))
         else:
             polylines.append(_hourline(row, row_xs, row_ys, tz))
     return polylines
+
+
+def _breaks(row: np.ndarray) -> np.ndarray:
+    """Where a run of NaT inside *row* was dropped, as positions in its kept
+    samples: a NaN goes there, so the line stops instead of joining its two
+    parts straight across the gap (issue #28).
+
+    An hour line near sunrise or sunset can dip below the horizon cut for
+    weeks in the middle of the frame and come back. Near the equator the
+    equation of time moves sunset more than the declination does.
+    """
+    lit = np.flatnonzero(~np.isnat(row))
+    return np.flatnonzero(np.diff(lit) > 1) + 1
 
 
 def _dayline(valid: np.ndarray, xs: np.ndarray, ys: np.ndarray, tz: ZoneInfo) -> Polyline:

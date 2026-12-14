@@ -307,3 +307,36 @@ def test_interpolated_astrometry_matches_the_exact_geometry(lat, lon, tz_name, p
     assert [p.metadata for p in fast] == [p.metadata for p in exact]
     for f, e in zip(fast, exact, strict=True):
         assert np.max(np.hypot(f.xs - e.xs, f.ys - e.ys)) < 1e-5 * spec.plumb_length
+
+
+# --- hour lines broken where the sun dips below the cut (issue #28) -------------
+
+
+@pytest.mark.parametrize("lat, lon, tz_name", [(-8.84, 13.23, "Africa/Luanda"), (10.49, -66.88, "America/Caracas")])
+def test_an_hour_line_breaks_where_the_sun_dips_below_the_cut_mid_frame(lat, lon, tz_name):
+    """Near the equator, the hour line nearest sunset drops below the 10°
+    cut for about two months in Jun → Dec, then comes back: the equation of
+    time moves sunset back and forth more than the declination does. The
+    drawing joined the two parts with a straight segment."""
+    from accuratum.core.spec import solstice_timeframe
+    from accuratum.core.timegrid import hourline_grid
+
+    spec = SundialSpec(
+        location=Location(lat=lat, lon=lon, timezone=tz_name),
+        timeframe=solstice_timeframe(2026, 1, ZoneInfo(tz_name)),
+        grid=GridConfig(dayline_day_step_days=30, line_points=20, hourline_day_step_days=7, time_step_minutes=20),
+    )
+    rows = [row for row in hourline_grid(spec.timeframe, spec.location, spec.grid) if (~np.isnat(row)).any()]
+    hourlines = [p for p in build_plot(spec).polylines if p.kind == "hourline"]
+    assert len(hourlines) == len(rows)
+
+    gapped = 0
+    for row, poly in zip(rows, hourlines, strict=True):
+        lit = np.flatnonzero(~np.isnat(row))
+        runs = 1 + int(np.count_nonzero(np.diff(lit) > 1))
+        gapped += runs > 1
+        # One NaN between runs: matplotlib lifts the pen there, and the ends stay finite for the labels.
+        assert np.isnan(poly.xs).sum() == np.isnan(poly.ys).sum() == runs - 1
+        assert np.isfinite(poly.xs).sum() == lit.size
+        assert np.isfinite([poly.xs[0], poly.xs[-1], poly.ys[0], poly.ys[-1]]).all()
+    assert gapped == 1

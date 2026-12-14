@@ -24,6 +24,10 @@ class Polyline:
     daylines carry ``{"kind": "dayline", "date": "YYYY-MM-DD"}``,
     hourlines carry ``{"kind": "hourline", "hour": int, "minute": int}``.
     Overrides match polylines by querying this dict.
+
+    A NaN sample inside the arrays breaks the line (matplotlib lifts the
+    pen there): an hour line whose sun dips below the horizon cut mid-frame
+    comes in parts. The first and last samples are always finite.
     """
 
     kind: str
