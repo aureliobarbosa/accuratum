@@ -129,6 +129,28 @@ def test_the_remove_badge_is_a_red_circle_on_the_pictures_top_right_corner():
     assert re.search(r"background: #[c-f][0-9a-f][0-4][0-9a-f][0-4][0-9a-f];", badge)  # a red
 
 
+def _px(value: str) -> float:
+    number, unit = re.fullmatch(r"(-?[\d.]+)(px|rem)?", value.strip()).groups()  # a bare 0 has no unit
+    return float(number) * (16 if unit == "rem" else 1)
+
+
+def _declaration(rule: str, name: str) -> str:
+    return re.search(rf"(?<![-\w]){name}:\s*([^;]+);", rule).group(1)
+
+
+def test_the_remove_badge_is_big_enough_and_keeps_clear_of_the_customize_button():
+    badge = _css_rule(".thumb-frame .remove")
+    # WCAG 2.2, 2.5.8 Target Size (Minimum): at least 24 by 24 CSS pixels.
+    assert _px(_declaration(badge, "width")) >= 24 and _px(_declaration(badge, "height")) >= 24
+    # The box reserves the corner the badge sticks out into, so it never reaches the gap...
+    box = _css_rule(".thumb-box")
+    top, right, *_ = (_px(v) for v in _declaration(box, "padding").split())
+    assert -_px(_declaration(badge, "top")) <= top and -_px(_declaration(badge, "right")) <= right
+    # ...and a wide gap keeps "remove" away from "Customize".
+    row_gap, column_gap = (_px(v) for v in _declaration(_css_rule(".image-choice"), "gap").split())
+    assert column_gap >= 24
+
+
 def test_the_remove_badge_shows_only_for_a_chosen_image_and_restores_the_default():
     setup = JS[JS.index("function setupImageChoice") : JS.index("function errorMessage")]
     assert 'box.querySelector(".reset")' not in setup

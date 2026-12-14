@@ -2098,6 +2098,12 @@ direction).
   the Customize buttons aligned (#35); inside it, `.thumb-frame` shrinks
   to the picture, so the badge sits on the picture's corner, not on the
   empty box's.
+- **Placement (owner found the first one awkward):** top right kept, the
+  web's convention for "remove"; top left was rejected as unexpected and,
+  on phones, under the image's label. Instead the badge is 24 px (WCAG 2.2
+  § 2.5.8 minimum target), `.thumb-box` reserves 12 px at its top and
+  right for it (108x76 with border-box, still a 96x64 picture area), and
+  the column gap before Customize is 1.5rem. A test reads those numbers.
 - **Trap: a first attempt "broke everything"** (782a1cf, dropped unpushed).
   `setupImageChoice` ran before `route()`, so any error in it (likely a
   stale cached `app.js` or `index.html`, one looking for a button the other

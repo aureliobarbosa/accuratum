@@ -142,7 +142,9 @@ the thumbnail already says which image it is (issue #35). Once a custom
 image is shown, a red round **remove badge** with an x sits on the
 picture's top right corner; clicking it puts the default back (the
 package's logo or compass) and hides the badge. There is no "Use default"
-button.
+button. The badge keeps the usual top-right place for "remove", is 24 px
+(WCAG 2.2's minimum target size) and stays 24 px clear of Customize, so
+the two aren't mistaken for each other.
 
 **Generate** is a button that spins while the sundial is computed, next
 to a live count of the seconds (no fixed time is promised: about a minute
