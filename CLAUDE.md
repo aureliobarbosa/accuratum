@@ -40,6 +40,13 @@ production code.
 - **One commit per subtask, with its tests.** Use imperative messages with a
   prefix (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`) and
   explain the *why* in the body. Commit without asking.
+- **Close the issue from the commit that finishes it.** Every commit of
+  issue #n ends its subject with `(#n)`. The last one, usually the docs
+  commit that records the issue, ends it with `(closes #n)` instead, e.g.
+  `docs: record the broken hour lines (closes #28)`. GitHub closes the
+  issue when that commit reaches `main`, so the owner doesn't have to.
+  Use `closes` only in that last commit: a `closes`, `fixes` or
+  `resolves` before `#n` in an earlier one would close the issue early.
 - **Before each commit:** run `uv run pytest -q`, then
   `uv run ruff check --fix`, then `uv run ruff format`.
 - **One issue per Claude session is preferred.** Close a session once its
