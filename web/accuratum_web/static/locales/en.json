@@ -29,7 +29,7 @@
   "details.logo": "Logo",
   "details.compass": "Compass",
   "details.customize": "Customize",
-  "details.useDefault": "Use default",
+  "details.removeImage": "Remove this image",
   "details.halfYear0": "December {from} → June {to}",
   "details.halfYear1": "June {from} → December {to}",
   "details.title": "Title",

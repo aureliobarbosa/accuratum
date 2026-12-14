@@ -138,8 +138,11 @@ language with the request; there is no form field for it.
 
 Each image (the **logo** and the **compass**) sits beside a thumbnail of
 itself and a button that just says **Customize**, which picks a new image:
-the thumbnail already says which image it is (issue #35). Each image can
-also be put back to the default (the package's logo or compass).
+the thumbnail already says which image it is (issue #35). Once a custom
+image is shown, a red round **remove badge** with an x sits on the
+picture's top right corner; clicking it puts the default back (the
+package's logo or compass) and hides the badge. There is no "Use default"
+button.
 
 **Generate** is a button that spins while the sundial is computed, next
 to a live count of the seconds (no fixed time is promised: about a minute

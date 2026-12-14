@@ -29,7 +29,7 @@
   "details.logo": "Logo",
   "details.compass": "Rose des vents",
   "details.customize": "Personnaliser",
-  "details.useDefault": "Utiliser la valeur par défaut",
+  "details.removeImage": "Retirer cette image",
   "details.halfYear0": "Décembre {from} → juin {to}",
   "details.halfYear1": "Juin {from} → décembre {to}",
   "details.title": "Titre",

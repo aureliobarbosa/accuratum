@@ -218,12 +218,35 @@ legend { padding: 0 0.5rem; font-weight: 600; }
 .image-choice > span { flex: 0 0 100%; color: var(--muted); font-size: 0.9rem; }
 #details-form .image-choice label.button { display: inline-flex; margin-top: 0; }
 #details-form .image-choice label.button > span { display: inline; margin: 0; color: inherit; font-size: inherit; }
-.thumb {
-  /* one fixed box, so the buttons beside the thumbnails line up */
+.thumb-box {
+  /* one fixed, invisible box, so the buttons beside the thumbnails line up */
   width: 96px;
   height: 64px;
-  object-fit: contain;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
+.thumb-frame { position: relative; display: inline-block; } /* the picture's own size */
+.thumb { display: block; max-width: 96px; max-height: 64px; }
+.thumb-frame .remove {
+  /* a "close badge": a red circle with an x on the picture's top right corner */
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: #d93025;
+  color: #ffffff;
+  font: 700 14px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.thumb-frame .remove:hover { background: #b3261e; }
 
 /* --- submit spinner --- */
 .spinner { display: none; }

@@ -255,6 +255,7 @@ function setupImageChoice(box) {
   const name = box.dataset.name;
   const thumb = box.querySelector("img");
   const input = box.querySelector("input[type=file]");
+  const remove = box.querySelector(".remove"); // the red badge: shown only on a chosen image
   const defaultSrc = thumb.src;
   input.addEventListener("change", () => {
     const file = input.files[0];
@@ -269,15 +270,19 @@ function setupImageChoice(box) {
       state.images[name] = file;
       state.result = null;
       const reader = new FileReader(); // a data: URI; the CSP allows no blob: images
-      reader.onload = () => (thumb.src = reader.result);
+      reader.onload = () => {
+        thumb.src = reader.result;
+        remove.hidden = false;
+      };
       reader.readAsDataURL(file);
     }
     input.value = "";
   });
-  box.querySelector(".reset").addEventListener("click", () => {
+  remove.addEventListener("click", () => {
     state.images[name] = null;
     state.result = null;
     thumb.src = defaultSrc;
+    remove.hidden = true;
   });
 }
 
@@ -503,10 +508,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (name === "first_half_year") resetTitles();
     if (name) state.result = null;
   });
-  document.querySelectorAll(".image-choice").forEach(setupImageChoice);
-
   window.addEventListener("hashchange", route);
   route();
+  // After routing: a broken image choice (say, a stale cached file) must not leave a blank page.
+  document.querySelectorAll(".image-choice").forEach(setupImageChoice);
   setupGallery();
   loadVersions();
 });

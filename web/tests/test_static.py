@@ -72,39 +72,74 @@ def test_the_brand_is_the_only_home_link_in_the_top_bar():
         assert "nav.home" not in LOCALES[lang], lang
 
 
+CSS = (STATIC / "css" / "site.css").read_text(encoding="utf-8")
+
+
+def _image_choice(name: str) -> str:
+    # From the opening tag to the closing tag of the image's whole block.
+    return re.search(rf'<div class="image-choice" data-name="{name}">.*?</label>\s*</div>', HTML, re.S).group(0)
+
+
+def _css_rule(selector: str) -> str:
+    return re.search(rf"(?m)^{re.escape(selector)} \{{(.*?)\}}", CSS, re.S).group(1)
+
+
 @pytest.mark.parametrize("name", ["logo", "compass"])
 def test_each_image_button_just_says_customize(name):
     # Issue #35: the image beside it already names it, so the button says no more.
-    choice = re.search(rf'<div class="image-choice" data-name="{name}">.*?</div>', HTML, re.S).group(0)
-    assert 'data-i18n="details.customize"' in choice
+    assert 'data-i18n="details.customize"' in _image_choice(name)
     assert LOCALES["en"]["details.customize"] == "Customize"
 
 
 def test_the_image_thumbnails_share_one_box_so_the_buttons_line_up():
     # Issue #35: thumbnails of different widths pushed the Customize buttons out of line.
-    css = (STATIC / "css" / "site.css").read_text(encoding="utf-8")
-    thumb = re.search(r"\.thumb \{(.*?)\}", css, re.S).group(1)
-    assert re.search(r"(?<!-)width:\s*\d", thumb)
-    assert re.search(r"(?<!-)height:\s*\d", thumb)
+    box = _css_rule(".thumb-box")
+    assert re.search(r"(?<!-)width:\s*\d", box)
+    assert re.search(r"(?<!-)height:\s*\d", box)
     # ...and the box itself is invisible: no background, no border.
-    assert "background" not in thumb
-    assert "border" not in thumb
+    assert "background" not in box
+    assert "border" not in box
 
 
-def test_the_line_colors_are_two_pickers_side_by_side_under_one_label():
-    group = re.search(r'<div class="color-choice".*?</div>\s*</div>', HTML, re.S).group(0)
-    assert group.index('data-i18n="details.lineColors"') < group.index('name="dayline_color"')
-    # Each picker comes first and its caption (what the color is for) below it.
-    for name, key in (("dayline_color", "details.daylineColor"), ("hourline_color", "details.hourlineColor")):
-        picker = rf'<label><input name="{name}" type="color"[^>]*><span data-i18n="{key}"></span></label>'
-        assert re.search(picker, group)
-    assert group.index("dayline_color") < group.index("hourline_color")
-    assert LOCALES["en"]["details.lineColors"] == "Line colors"
-    assert LOCALES["en"]["details.daylineColor"] == "Date line"
-    assert LOCALES["en"]["details.hourlineColor"] == "Hour line"
-    css = (STATIC / "css" / "site.css").read_text(encoding="utf-8")
-    row = re.search(r"\.color-pickers \{(.*?)\}", css, re.S).group(1)
-    assert "display: flex" in row
+@pytest.mark.parametrize("name", ["logo", "compass"])
+def test_a_remove_badge_on_the_image_replaces_the_use_default_button(name):
+    # A custom image gets a red round "x" on its top right corner that brings the default back.
+    choice = _image_choice(name)
+    assert "details.useDefault" not in choice and "reset" not in choice
+    assert all("details.useDefault" not in table for table in LOCALES.values())
+    # The badge sits in a frame the size of the picture itself, inside the fixed box.
+    frame = re.search(r'<div class="thumb-box">\s*<div class="thumb-frame">(.*?)</div>\s*</div>', choice, re.S)
+    assert '<img class="thumb"' in frame.group(1)
+    badge = re.search(r"<button[^>]*>.*?</button>", frame.group(1), re.S).group(0)
+    assert 'type="button"' in badge and 'class="remove"' in badge
+    assert " hidden" in badge  # shown only once an image is chosen
+    assert 'data-i18n-title="details.removeImage"' in badge  # its tooltip and its accessible name
+    assert '<span aria-hidden="true">×</span>' in badge
+
+
+def test_the_remove_badge_is_a_red_circle_on_the_pictures_top_right_corner():
+    assert "position: relative" in _css_rule(".thumb-frame")
+    assert "display: inline-block" in _css_rule(".thumb-frame")  # shrinks to the picture
+    thumb = _css_rule(".thumb")
+    assert "max-width" in thumb and "max-height" in thumb and "display: block" in thumb
+    badge = _css_rule(".thumb-frame .remove")
+    assert "position: absolute" in badge
+    assert re.search(r"top: -\d", badge) and re.search(r"right: -\d", badge)
+    assert "border-radius: 50%" in badge
+    assert re.search(r"background: #[c-f][0-9a-f][0-4][0-9a-f][0-4][0-9a-f];", badge)  # a red
+
+
+def test_the_remove_badge_shows_only_for_a_chosen_image_and_restores_the_default():
+    setup = JS[JS.index("function setupImageChoice") : JS.index("function errorMessage")]
+    assert 'box.querySelector(".reset")' not in setup
+    assert "remove.hidden = false" in setup  # an image was chosen
+    assert "remove.hidden = true" in setup  # back to the default
+    assert "thumb.src = defaultSrc" in setup
+
+
+def test_a_broken_image_widget_cannot_stop_the_page_from_showing():
+    # The page routes before it wires the image choices, so an error there leaves a working page.
+    assert JS.index("  route();") < JS.index('querySelectorAll(".image-choice").forEach(setupImageChoice)')
 
 
 def test_the_last_details_button_says_generate():

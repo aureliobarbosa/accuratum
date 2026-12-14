@@ -2086,3 +2086,21 @@ direction).
   because the last choice's second page needs its successor's dates. No
   page change: it already offers every entry that has a successor.
 - **Site-only change**, like #35: it ships with the next site release.
+
+## Remove badge on the custom images (2026-12-14)
+
+- **"Use default" became a remove badge**: a red circle with an x (a
+  "close badge") on a custom image's top right corner, `hidden` until an
+  image is chosen. It is a `<button>` whose x is `aria-hidden`, so its
+  accessible name is its translated `title` (`details.removeImage`); no
+  new i18n attribute was needed.
+- **Two boxes:** `.thumb-box` is the fixed, invisible 96x64 box that keeps
+  the Customize buttons aligned (#35); inside it, `.thumb-frame` shrinks
+  to the picture, so the badge sits on the picture's corner, not on the
+  empty box's.
+- **Trap: a first attempt "broke everything"** (782a1cf, dropped unpushed).
+  `setupImageChoice` ran before `route()`, so any error in it (likely a
+  stale cached `app.js` or `index.html`, one looking for a button the other
+  lacks) left the page with no view shown. Image setup now runs after
+  `route()`; a test pins the order. No headless browser is available in
+  the dev container, so check the details page by eye after changing it.

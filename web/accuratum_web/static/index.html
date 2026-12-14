@@ -89,17 +89,25 @@
           </div>
           <div class="image-choice" data-name="logo">
             <span data-i18n="details.logo"></span>
-            <img class="thumb" alt="" src="api/image/logo">
+            <div class="thumb-box">
+              <div class="thumb-frame">
+                <img class="thumb" alt="" src="api/image/logo">
+                <button type="button" class="remove" hidden data-i18n-title="details.removeImage"><span aria-hidden="true">×</span></button>
+              </div>
+            </div>
             <label class="button"><span data-i18n="details.customize"></span>
               <input type="file" accept="image/png,image/jpeg" class="visually-hidden"></label>
-            <button type="button" class="button reset" data-i18n="details.useDefault"></button>
           </div>
           <div class="image-choice" data-name="compass">
             <span data-i18n="details.compass"></span>
-            <img class="thumb" alt="" src="api/image/compass">
+            <div class="thumb-box">
+              <div class="thumb-frame">
+                <img class="thumb" alt="" src="api/image/compass">
+                <button type="button" class="remove" hidden data-i18n-title="details.removeImage"><span aria-hidden="true">×</span></button>
+              </div>
+            </div>
             <label class="button"><span data-i18n="details.customize"></span>
               <input type="file" accept="image/png,image/jpeg" class="visually-hidden"></label>
-            <button type="button" class="button reset" data-i18n="details.useDefault"></button>
           </div>
         </fieldset>
         <div class="periods">
