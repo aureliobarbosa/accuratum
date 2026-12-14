@@ -209,8 +209,9 @@ legend { padding: 0 0.5rem; font-weight: 600; }
 #details-form .image-choice label.button { display: inline-flex; margin-top: 0; }
 #details-form .image-choice label.button > span { display: inline; margin: 0; color: inherit; font-size: inherit; }
 .thumb {
-  max-height: 64px;
-  max-width: 96px;
+  /* one fixed box, so the buttons beside the thumbnails line up */
+  width: 96px;
+  height: 64px;
   object-fit: contain;
   background: var(--thumb-bg);
   border: 1px solid var(--border);

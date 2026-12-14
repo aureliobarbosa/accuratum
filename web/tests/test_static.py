@@ -80,6 +80,14 @@ def test_each_image_button_just_says_customize(name):
     assert LOCALES["en"]["details.customize"] == "Customize"
 
 
+def test_the_image_thumbnails_share_one_box_so_the_buttons_line_up():
+    # Issue #35: thumbnails of different widths pushed the Customize buttons out of line.
+    css = (STATIC / "css" / "site.css").read_text(encoding="utf-8")
+    thumb = re.search(r"\.thumb \{(.*?)\}", css, re.S).group(1)
+    assert re.search(r"(?<!-)width:\s*\d", thumb)
+    assert re.search(r"(?<!-)height:\s*\d", thumb)
+
+
 def test_the_last_details_button_says_generate():
     # Issue #6: Details is the last step, so its button generates, not "Next".
     button = re.search(r'<button id="generate".*?</button>', HTML, re.S).group(0)
