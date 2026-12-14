@@ -8,10 +8,13 @@ subtitle, and return a :class:`Plot`.
 No I/O, no matplotlib. The renderer consumes the returned ``Plot``.
 """
 
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import numpy as np
+from astropy import units as u
+from astropy.coordinates.erfa_astrom import ErfaAstromInterpolator, erfa_astrom
 
 from accuratum.core.astronomy import build_altaz_frame, get_sun_altaz
 from accuratum.core.plot import Plot, Polyline, data_extent
@@ -37,17 +40,7 @@ def build_plot(spec: SundialSpec, label_lang: str = DEFAULT_LABEL_LANG) -> Plot:
         raise ValueError(f"unsupported sundial_type: {spec.sundial_type!r}")
     check_label_lang(label_lang)  # before the slow part
 
-    tz = ZoneInfo(spec.location.timezone)
-    frame = build_altaz_frame(spec.location.lat, spec.location.lon)
-
-    dl_grid = dayline_grid(spec.timeframe, spec.location, spec.grid)
-    hl_grid = hourline_grid(spec.timeframe, spec.location, spec.grid)
-
-    dayline_polys = [_row_to_dayline(row, frame, tz, spec.plumb_length) for row in dl_grid]
-    hourline_polys = [_row_to_hourline(row, frame, tz, spec.plumb_length) for row in hl_grid]
-    # Rows with no sun above the horizon cut (high-latitude winter days) are empty.
-    polylines = [p for p in dayline_polys + hourline_polys if p.xs.size]
-
+    polylines = _polylines(spec, ASTROM_INTERPOLATION)
     extent = data_extent(polylines)
 
     dl_labels = select_dayline_labels(polylines, label_lang)
@@ -74,15 +67,45 @@ def build_plot(spec: SundialSpec, label_lang: str = DEFAULT_LABEL_LANG) -> Plot:
 
 # --- internals ---------------------------------------------------------------
 
+# erfa computes the Earth's position and the precession-nutation matrix for
+# every instant, and that is most of the run time. Interpolating them over a
+# grid this coarse moves the drawing by under 1e-5 plumb lengths.
+ASTROM_INTERPOLATION = 1 * u.h
 
-def _row_to_dayline(row: np.ndarray, frame, tz: ZoneInfo, plumb_length: float) -> Polyline:
-    valid = row[~np.isnat(row)]
-    if valid.size == 0:
-        return Polyline(kind="dayline", xs=np.empty(0), ys=np.empty(0), metadata={})
 
-    alt, az = get_sun_altaz(valid, frame)
-    xs, ys = project_accuratum(alt, az, plumb_length)
+def _polylines(spec: SundialSpec, interpolation: u.Quantity | None) -> list[Polyline]:
+    """The dial's day and hour lines, in that order. With *interpolation*
+    (a time step), erfa's astrometry of the drawn points is interpolated on
+    that grid; ``None`` computes it exactly at every point."""
+    tz = ZoneInfo(spec.location.timezone)
+    frame = build_altaz_frame(spec.location.lat, spec.location.lon)
+    with erfa_astrom.set(ErfaAstromInterpolator(ASTROM_INTERPOLATION)):
+        # astroplan's rise/set search samples each day 150 times.
+        dl_grid = dayline_grid(spec.timeframe, spec.location, spec.grid)
+        hl_grid = hourline_grid(spec.timeframe, spec.location, spec.grid)
+    # One astropy call for every point: the per-call overhead is large, and
+    # the interpolator shares its grid between neighbouring rows.
+    rows = [row[~np.isnat(row)] for row in [*dl_grid, *hl_grid]]
+    astrom = erfa_astrom.set(ErfaAstromInterpolator(interpolation)) if interpolation is not None else nullcontext()
+    with astrom:
+        alt, az = get_sun_altaz(np.concatenate(rows), frame)
+    xs, ys = project_accuratum(alt, az, spec.plumb_length)
+    bounds = np.cumsum([row.size for row in rows])[:-1]
+    points = zip(rows, np.split(xs, bounds), np.split(ys, bounds), strict=True)
 
+    polylines = []
+    for i, (row, row_xs, row_ys) in enumerate(points):
+        # Rows with no sun above the horizon cut (high-latitude winter days) are empty.
+        if row.size == 0:
+            continue
+        if i < len(dl_grid):
+            polylines.append(_dayline(row, row_xs, row_ys, tz))
+        else:
+            polylines.append(_hourline(row, row_xs, row_ys, tz))
+    return polylines
+
+
+def _dayline(valid: np.ndarray, xs: np.ndarray, ys: np.ndarray, tz: ZoneInfo) -> Polyline:
     local = _utc_dt64_to_local_datetime(valid[0], tz)
     return Polyline(
         kind="dayline",
@@ -92,14 +115,7 @@ def _row_to_dayline(row: np.ndarray, frame, tz: ZoneInfo, plumb_length: float) -
     )
 
 
-def _row_to_hourline(row: np.ndarray, frame, tz: ZoneInfo, plumb_length: float) -> Polyline:
-    valid = row[~np.isnat(row)]
-    if valid.size == 0:
-        return Polyline(kind="hourline", xs=np.empty(0), ys=np.empty(0), metadata={})
-
-    alt, az = get_sun_altaz(valid, frame)
-    xs, ys = project_accuratum(alt, az, plumb_length)
-
+def _hourline(valid: np.ndarray, xs: np.ndarray, ys: np.ndarray, tz: ZoneInfo) -> Polyline:
     local = _utc_dt64_to_standard_time(valid[valid.size // 2], tz)
     target_hour, minute_offset = _canonical_hour(local.hour, local.minute)
     return Polyline(
