@@ -29,10 +29,15 @@ production code.
 
 ## Working conventions
 
-- **Trunk Based Development:** the owner's sessions work directly on
-  `main`, with no feature branches. Unattended agents and outside
-  collaborators use one short-lived branch per issue and a PR (see
-  [Unattended agents](#unattended-agents-github-action)).
+- **Branches:** the developer works either on `main` or on a branch.
+  - **Guided by the developer** (a session with them at the terminal):
+    keep working on the branch that is checked out, `main` included.
+    Don't create or switch branches unless they ask.
+  - **Working autonomously:** always branch, one branch per issue, and
+    open a PR (see [Unattended agents](#unattended-agents-github-action)).
+    Outside collaborators work the same way.
+  - **If in doubt** about which case applies, or about which branch to
+    use, ask before committing.
 - **Test Driven Development:** write the failing test first, see it fail, then
   write the code. The exception is rendered output
   (`renderers/matplotlib_backend.py`), which is checked visually. Structural facts about the output, such as the

@@ -1855,7 +1855,10 @@ and hand over a PR for review.
   container), and a self-hosted Actions runner (on a public repo, PR code
   could run on the machine). Claude Code on the web with a scheduled routine
   stays an option if polling for issues is ever wanted.
-- **Branching:** trunk-based development stays for the owner. Agents work on
+- **Branching:** the owner works on `main` or on a branch (trunk-based
+  development was dropped on 2026-12-14: issue #34 already ran on
+  `perf/…` branches). A guided session stays on the checked-out branch;
+  autonomous work always branches; when unsure, ask. Agents work on
   short-lived `claude/…` branches (the action's default prefix), one per
   issue, merged by the owner. CLAUDE.md § Unattended agents has the rules:
   plan comment → `@claude go` → PR. That's the Checkpoints rule, moved onto
