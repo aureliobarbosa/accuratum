@@ -903,6 +903,7 @@ default grid, both half-years run one after the other.
   the bottleneck.
 - The site's "about a minute" is these 20 s spread over 2 vCPUs, on
   slower cores, plus any cold start; not profiled on Cloud Run yet.
+- **Superseded by § Speed: issue #34**, which acted on these findings.
 
 ## Hour labels on the drawing (issue #4, 2026-11-27)
 
@@ -1933,3 +1934,67 @@ not used. What was checked in each major we crossed:
 - **How to recheck:** `curl -s https://api.github.com/repos/<owner>/<action>/releases`
   for the tags, and the `runs.using:` line of `action.yml` at a tag for the
   runtime. No `gh` in the dev container.
+
+## Speed: issue #34 (2026-12-14)
+
+Branch `perf/issue-34-speed`. Commits: 1b195bd (cpu-boost), b5348fb
+(erfa interpolator), 74971c6 (render in workers), 7ccb985 (own rise/set,
+astroplan dropped), 6fbcd90 (Times from calendar fields), 80a97b3 (sun
+interpolated). Done by two subagents in worktrees (library, web), checked
+and merged in the main session.
+
+- **Where the time was.** One half-year, Brasília: `build_plot` 10 s.
+  astroplan's rise/set search was 6.6 s: it evaluates the sun at 150
+  points per day for each rise and each set (~63k samples over 183 + 27
+  days) to find two instants a day. The drawn points were 3.4 s (19k
+  samples). Per-call overhead was never the problem; samples were.
+- **Live site before:** 36 s cold, 27 s warm (`site-v0.3.0`). The same
+  work on the dev container with two workers took ~12 s, so Cloud Run's
+  cores are ~2× slower, and a cold start adds ~9 s.
+- **After, dev container:** `build_plot` 9.0 → 0.62 s per half-year
+  (interpolator 2.2 s, own rise/set 1.4 s, calendar-field Times 1.3 s,
+  sun interpolated 0.62 s). Full request with two warm workers 12.1 →
+  2.2 s; serial (`workers=0`) 4.7 s. Drawing is now most of it.
+- **The issue's ideas, and why they were dropped.** Fewer points: changes
+  the drawing and buys little once a sample is cheap. Cache by location:
+  map clicks rarely repeat exactly, colors/texts/logos/language vary, an
+  in-memory cache dies at scale-to-zero, a persistent one needs a role the
+  runtime account doesn't have on purpose. More cores: two tasks only,
+  billed per vCPU-second; already one worker per half-year.
+- **Own rise/set solver** (`get_sunrises_and_sunsets`, same contract):
+  analytic first guess from declination and the hour angle at the cut,
+  then vectorized Newton steps on the exact altitude (two at mid-latitudes,
+  five next to a polar day, capped at 8). Polar days stay NaT, as astroplan
+  returned them. It runs with exact astrometry (`ErfaAstrom`): its samples
+  are spread over the half-year, see the next trap.
+- **Trap: the interpolator pays off only for samples bunched in time.** It
+  computes the terms at the grid hour on each side of every sample, so an
+  hour line (one sample per day) costs more with it. All drawn points go
+  through one `get_sun_altaz` call for that reason.
+- **The two interpolation errors cancel.** Astrometry alone moves the
+  drawing ~4×10⁻⁶ plumb lengths, the sun alone also ~4×10⁻⁶; together
+  ~1×10⁻⁸ (the Earth-position errors cancel).
+- **astroplan was the less exact one.** Old vs new polylines (default
+  grid; Brasília, 60°N 10°E, 0.5°N 170°E, 45°S 170°W, 74.9°N 10°E):
+  hour lines ≤ 1×10⁻⁸ plumb lengths; day lines' ends slide along the curve
+  by up to 5×10⁻³, and one hour line at 74.9° lost one end sample. At the
+  day lines' ends the sun's altitude (atan of 1/shadow length) is within
+  2.0×10⁻³° of the 10° cut, against 6.9×10⁻³° before; the rest is the
+  whole-second rounding of the instants (the sun climbs up to 0.004°/s).
+  The drawings look the same.
+- **Trap: astropy's `unix` format smears leap seconds** (up to 1 s off on
+  a leap-second day). `utc_time` builds Times from calendar fields
+  (`ymdhms`), which is exact and skips astropy's string parsing.
+- **Render in the workers.** `make_page` computes and draws one page and
+  returns PNG, SVG and a one-page PDF; pypdf (pure Python, no deps, web
+  only) joins the PDFs in ~10 ms. Redrawing the PDF in the main process
+  costs 0.35–0.5 s per page; a pickled Figure is ~300 MB. The joined PDF
+  is ~68 KB instead of 61 KB (fonts no longer shared).
+- **Trap: collect the workers' results before the temporary folder goes.**
+  Uploaded logos travel as paths in the hints; `make_sundial` calls
+  `list()` on the map inside the `TemporaryDirectory`.
+- **Startup CPU boost** (`--cpu-boost`): a cold start imports astropy and
+  matplotlib three times (server + two workers). `min-instances=1` would
+  remove cold starts but bills an idle instance; the owner's call.
+- **Not timed in tests,** on purpose (would need asv); each change was
+  timed once by hand.

@@ -240,51 +240,20 @@ See [PROJECT_KNOWLEDGE.md § Website groundwork](PROJECT_KNOWLEDGE.md#website-gr
 
 See [PROJECT_KNOWLEDGE.md § Hosting](PROJECT_KNOWLEDGE.md#hosting-step-7).
 
-## Step 8 — Time to a sundial (issue #34)
+## Step 8 — Time to a sundial (issue #34) — **done**
 
-Branch `perf/issue-34-speed`. No timing tests (that would need asv);
-each change is timed once by hand and its *correctness* is tested.
+- Cut the work, not added cores or a cache: one website request went
+  from 12.1 to 2.2 s on the dev container (live: 27 s warm, 36 s cold,
+  before).
+- erfa's astrometry and the sun's position are interpolated (1 h);
+  sunrise/sunset come from our own Newton solver, so astroplan is gone.
+- Each worker computes *and* draws its page; pypdf joins the two PDF pages.
+- Cloud Run gets startup CPU boost. `min-instances=1` (no cold starts,
+  billed while idle) is left to the owner.
+- Dropped: fewer points, a cache by location, more vCPUs.
+- To do: deploy and time the live site.
 
-**Measured 2026-12-14.** Live site (`site-v0.3.0`): 36 s cold, 27 s
-warm. Dev container, one half-year at Brasília: `build_plot` 10.0 s, of
-which astroplan's rise/set is 6.6 s (~63k sun samples: 150 per day for
-each rise and set, over 183 + 27 days) and the drawn points 3.4 s (19k
-samples, 13.5k of them daylines). Over 80 % is erfa's `epv00`/`pnm06a`
-per sample. Render (2 × PNG + PDF + SVG, main process, serial) 2.9 s.
-Cloud Run cores are ~2× slower than the dev container's.
-
-**The issue's three ideas, weighed:**
-
-1. *Fewer points:* works, but changes the drawing, and once a sample is
-   cheap (A1) it buys little. Kept as a last knob (C1), with a visual check.
-2. *Cache by location:* map clicks give continuous coordinates, so exact
-   hits are rare; colors, texts, logos and language vary, so only the
-   geometry could be cached; an in-memory cache dies when Cloud Run scales
-   to zero, and a persistent one (GCS) needs a role the runtime account
-   doesn't have on purpose. Dropped unless A and B leave the site slow.
-3. *More cores:* already done: two spawn workers, one half-year each.
-   Cloud Run gives up to 4 vCPU with 2 GiB, but there are only two tasks
-   to spread, and the bill is per vCPU-second. Dropped; cut the work instead.
-
-**Plan:**
-
-- **A1** Wrap `build_plot`'s astronomy in `ErfaAstromInterpolator(1 h)`
-  (was in the backlog). Measured today: 10.0 → 3.8 s per half-year.
-  Test: interpolated geometry within 1×10⁻⁵ plumb lengths of the exact one.
-- **A2** Own rise/set solver instead of astroplan's 150-point grid search:
-  an analytic first guess (declination, hour angle at the cut), then a few
-  vectorized Newton/secant steps on the exact altitude, about 1k samples
-  instead of 63k. Drops the astroplan dependency. Test: the sun's altitude
-  at each instant equals the cut; never-up days are NaT.
-- **A3** One rise/set computation for both grids (dayline days are a
-  subset of hourline days).
-- **B1** Render each page in its worker, next to its compute (PNG, SVG and
-  a PDF page), so the two renders run in parallel.
-- **B2** Cold start: `--cpu-boost` on Cloud Run (startup CPU boost). A
-  `min-instances=1` would remove cold starts but bills an idle instance:
-  the owner's call.
-- **C1** Only if still slow: fewer `line_points` (500 → ~200), checked
-  visually at a print scale.
+See [PROJECT_KNOWLEDGE.md § Speed: issue #34](PROJECT_KNOWLEDGE.md#speed-issue-34-2026-12-14).
 
 ## Backlog (not scheduled)
 
