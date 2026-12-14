@@ -44,7 +44,7 @@ from accuratum.renderers.matplotlib_backend import render
 
 GRID = GridConfig()  # the CLI's defaults: about 10 s per half-year
 PAGES = 2  # the chosen half-year and the next one
-HALF_YEARS_LISTED = 7  # the one in progress and six after it: six choices, each with its next page
+HALF_YEARS_LISTED = 3  # the one in progress and two after it: two choices (issue #36), each with its next page
 MAX_TEXT_LENGTH = 80
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
 MAX_IMAGE_SIDE = 2000

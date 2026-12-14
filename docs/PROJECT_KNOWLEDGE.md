@@ -1330,8 +1330,8 @@ Commits c5e9738 (CLI), d4c2a04 (request and `GET /api/half-years`),
   cached from before) gets 0: the two halves of its year, as it showed.
 - **`GET /api/half-years?lat=&lon=`** returns `{"half_years": [{year,
   period, start, end}, ...]}`: the half-year in progress at the place and
-  the six after it, with ISO local dates (`upcoming_half_years` in
-  `sundial.py`). Seven, not six: the page offers each one that has its
+  the two after it, with ISO local dates (`upcoming_half_years` in
+  `sundial.py`). Three, not two: the page offers each one that has its
   successor in the list, because the second page's subtitle needs the
   successor's dates; this also keeps Jun → Dec 2100 out without a special
   case. The server answers because it has the timezone lookup and the
@@ -2077,3 +2077,12 @@ direction).
   say which image it changes. Test: `test_each_image_button_just_says_customize`.
 - **Site-only change:** it ships with the next site release (a letter
   suffix if the library doesn't change, see CLAUDE.md § Version numbers).
+
+## Two first-half-year choices (issue #36, 2026-12-14)
+
+- **The dropdown offers two options**: the half-year in progress and the
+  next one. Six were too many to read. `HALF_YEARS_LISTED` went from 7 to
+  3 in `sundial.py`: the list still has one more entry than the choices,
+  because the last choice's second page needs its successor's dates. No
+  page change: it already offers every entry that has a successor.
+- **Site-only change**, like #35: it ships with the next site release.

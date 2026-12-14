@@ -108,9 +108,9 @@ can be worked out automatically.
 
 **Shared by both pages**, entered once:
 
-- **first half-year**: a dropdown of the half-year in progress at the place
-  (the default) and the five after it, named like "June 2026 → December
-  2026". The server lists them (`GET /api/half-years`), with their local
+- **first half-year**: a dropdown of two choices (issue #36): the
+  half-year in progress at the place (the default) and the next one, named
+  like "June 2026 → December 2026". The server lists them (`GET /api/half-years`), with their local
   start and end dates, because it knows the place's timezone and the
   solstices;
 - **dayline color** and **hourline color**: two `<input type="color">`

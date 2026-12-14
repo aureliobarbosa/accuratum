@@ -220,7 +220,7 @@ def test_the_pages_are_the_chosen_half_year_then_the_next():
 
 def test_upcoming_half_years_start_with_the_one_in_progress():
     choices = upcoming_half_years(-15.78, -47.92, today=date(2026, 12, 4))
-    assert len(choices) == 7  # six to choose from, each with the next one's dates
+    assert len(choices) == 3  # two to choose from (issue #36), each with the next one's dates
     assert choices[:2] == [
         {"year": 2026, "period": 1, "start": "2026-06-21", "end": "2026-12-21"},
         {"year": 2027, "period": 0, "start": "2026-12-21", "end": "2027-06-21"},
