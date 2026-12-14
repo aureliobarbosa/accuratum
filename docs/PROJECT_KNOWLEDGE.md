@@ -2068,3 +2068,12 @@ direction).
 - **Live:** both tags on 7861b68, annotated like 0.5.0's. CI and the
   deploy green; PyPI serves 0.5.1 and `/api/health` answered site and
   library 0.5.1 about 5 min after the tag push.
+
+## Shorter image buttons (issue #35, 2026-12-14)
+
+- **Both buttons say "Customize"** (one key, `details.customize`), not
+  "Customize logo" / "Customize compass": each sits in its
+  `.image-choice` beside the image's name and thumbnail, which already
+  say which image it changes. Test: `test_each_image_button_just_says_customize`.
+- **Site-only change:** it ships with the next site release (a letter
+  suffix if the library doesn't change, see CLAUDE.md § Version numbers).
