@@ -134,13 +134,10 @@ date labels are written in the page's language (issue #18): `21/12` in
 Portuguese, Spanish and French, `Dec 21` in English. The page sends its
 language with the request; there is no form field for it.
 
-Two buttons change the images:
-
-- **Customize logo**, which picks the logo image;
-- a matching button for the **compass** image.
-
-Each image can also be put back to the default (the package's logo or
-compass).
+Each image (the **logo** and the **compass**) sits beside a thumbnail of
+itself and a button that just says **Customize**, which picks a new image:
+the thumbnail already says which image it is (issue #35). Each image can
+also be put back to the default (the package's logo or compass).
 
 **Generate** is a button that spins while the sundial is computed, next
 to a live count of the seconds (no fixed time is promised: about a minute

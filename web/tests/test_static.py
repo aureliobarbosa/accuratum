@@ -72,6 +72,14 @@ def test_the_brand_is_the_only_home_link_in_the_top_bar():
         assert "nav.home" not in LOCALES[lang], lang
 
 
+@pytest.mark.parametrize("name", ["logo", "compass"])
+def test_each_image_button_just_says_customize(name):
+    # Issue #35: the image beside it already names it, so the button says no more.
+    choice = re.search(rf'<div class="image-choice" data-name="{name}">.*?</div>', HTML, re.S).group(0)
+    assert 'data-i18n="details.customize"' in choice
+    assert LOCALES["en"]["details.customize"] == "Customize"
+
+
 def test_the_last_details_button_says_generate():
     # Issue #6: Details is the last step, so its button generates, not "Next".
     button = re.search(r'<button id="generate".*?</button>', HTML, re.S).group(0)
