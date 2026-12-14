@@ -113,8 +113,10 @@ can be worked out automatically.
   like "June 2026 → December 2026". The server lists them (`GET /api/half-years`), with their local
   start and end dates, because it knows the place's timezone and the
   solstices;
-- **dayline color** and **hourline color**: two `<input type="color">`
-  pickers, set to the library's defaults (`#d55e00`, `#0072b2`, chosen to
+- **line colors**: a "Line colors" label over two `<input type="color">`
+  pickers side by side, each captioned below with what it colors, "Date
+  line" and "Hour line" (the `dayline_color` and `hourline_color` fields),
+  set to the library's defaults (`#d55e00`, `#0072b2`, chosen to
   stay distinct for color-blind readers; see PROJECT_KNOWLEDGE.md § Line
   colors);
 - the logo and compass (below).

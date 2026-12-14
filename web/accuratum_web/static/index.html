@@ -80,10 +80,13 @@
           <legend data-i18n="details.shared"></legend>
           <label><span data-i18n="details.firstHalfYear"></span>
             <select name="first_half_year" required></select></label>
-          <label><span data-i18n="details.daylineColor"></span>
-            <input name="dayline_color" type="color" value="#d55e00"></label>
-          <label><span data-i18n="details.hourlineColor"></span>
-            <input name="hourline_color" type="color" value="#0072b2"></label>
+          <div class="color-choice" role="group" aria-labelledby="line-colors-label">
+            <span id="line-colors-label" data-i18n="details.lineColors"></span>
+            <div class="color-pickers">
+              <label><input name="dayline_color" type="color" value="#d55e00"><span data-i18n="details.daylineColor"></span></label>
+              <label><input name="hourline_color" type="color" value="#0072b2"><span data-i18n="details.hourlineColor"></span></label>
+            </div>
+          </div>
           <div class="image-choice" data-name="logo">
             <span data-i18n="details.logo"></span>
             <img class="thumb" alt="" src="api/image/logo">

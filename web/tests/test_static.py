@@ -91,6 +91,22 @@ def test_the_image_thumbnails_share_one_box_so_the_buttons_line_up():
     assert "border" not in thumb
 
 
+def test_the_line_colors_are_two_pickers_side_by_side_under_one_label():
+    group = re.search(r'<div class="color-choice".*?</div>\s*</div>', HTML, re.S).group(0)
+    assert group.index('data-i18n="details.lineColors"') < group.index('name="dayline_color"')
+    # Each picker comes first and its caption (what the color is for) below it.
+    for name, key in (("dayline_color", "details.daylineColor"), ("hourline_color", "details.hourlineColor")):
+        picker = rf'<label><input name="{name}" type="color"[^>]*><span data-i18n="{key}"></span></label>'
+        assert re.search(picker, group)
+    assert group.index("dayline_color") < group.index("hourline_color")
+    assert LOCALES["en"]["details.lineColors"] == "Line colors"
+    assert LOCALES["en"]["details.daylineColor"] == "Date line"
+    assert LOCALES["en"]["details.hourlineColor"] == "Hour line"
+    css = (STATIC / "css" / "site.css").read_text(encoding="utf-8")
+    row = re.search(r"\.color-pickers \{(.*?)\}", css, re.S).group(1)
+    assert "display: flex" in row
+
+
 def test_the_last_details_button_says_generate():
     # Issue #6: Details is the last step, so its button generates, not "Next".
     button = re.search(r'<button id="generate".*?</button>', HTML, re.S).group(0)

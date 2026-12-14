@@ -197,6 +197,17 @@ legend { padding: 0 0.5rem; font-weight: 600; }
 #details-form input:not([type="color"]):not([type="file"]) { width: 100%; }
 .periods { display: grid; gap: 0; grid-template-columns: 1fr; }
 
+.color-choice { margin-top: 0.75rem; }
+.color-choice > span { display: block; color: var(--muted); font-size: 0.9rem; }
+.color-pickers { display: flex; gap: 1.5rem; margin-top: 0.5rem; }
+#details-form .color-pickers label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 0;
+}
+#details-form .color-pickers label > span { margin: 0.25rem 0 0; }
+
 .image-choice {
   display: flex;
   flex-wrap: wrap;
