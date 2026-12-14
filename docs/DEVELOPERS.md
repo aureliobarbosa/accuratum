@@ -8,7 +8,7 @@
 
 Accuratum draws a horizontal sundial (the shadow cast by a plumb/gnomon on a
 flat surface) for a given location on Earth, computed precisely with
-[astropy](https://www.astropy.org/) and [astroplan](https://astroplan.readthedocs.io/).
+[astropy](https://www.astropy.org/).
 A full year is covered by two solstice-to-solstice frames
 (December → June and June → December).
 
@@ -29,7 +29,7 @@ pip install git+https://github.com/aureliobarbosa/accuratum.git@main
 pip install git+https://github.com/aureliobarbosa/accuratum.git@<tag-or-sha>
 ```
 
-Requirements: Python ≥ 3.12. Major dependencies (astropy, astroplan, matplotlib,
+Requirements: Python ≥ 3.12. Major dependencies (astropy, matplotlib,
 geopy, numpy, timezonefinder) are installed automatically.
 
 ## CLI usage

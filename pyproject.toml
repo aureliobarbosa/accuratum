@@ -43,7 +43,6 @@ dependencies = [
     "matplotlib>=3.11.2",
     "timezonefinder>=9.1.0",
     "tzdata>=2026.6",
-    "astroplan>=0.10.1",
 ]
 
 [project.optional-dependencies]

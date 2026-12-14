@@ -281,3 +281,29 @@ def test_tropical_dials_label_an_hour_between_9h_and_15h(lat, lon, tz_name, star
     )
     shown = {lab.selector["hour"] for lab in build_plot(spec).labels if lab.kind == "hourline" and not lab.hidden}
     assert shown & set(range(10, 15))
+
+
+@pytest.mark.parametrize(
+    "lat, lon, tz_name, period",
+    [(-15.78, -47.92, "America/Sao_Paulo", 1), (60.0, 10.0, "Europe/Oslo", 0), (0.0, 170.0, "Pacific/Tarawa", 1)],
+)
+def test_interpolated_astrometry_matches_the_exact_geometry(lat, lon, tz_name, period):
+    """build_plot interpolates erfa's slow per-instant astrometry (Earth's
+    position, precession-nutation) on a coarse time grid; the drawing must
+    not move by more than 1e-5 plumb lengths."""
+    from astropy import units as u
+
+    from accuratum.core.builder import ASTROM_INTERPOLATION, _polylines
+    from accuratum.core.spec import solstice_timeframe
+
+    spec = SundialSpec(
+        location=Location(lat=lat, lon=lon, timezone=tz_name),
+        timeframe=solstice_timeframe(2026, period, ZoneInfo(tz_name)),
+        grid=GridConfig(dayline_day_step_days=30, line_points=50, hourline_day_step_days=15, time_step_minutes=60),
+    )
+    assert ASTROM_INTERPOLATION >= 1 * u.h
+    fast = _polylines(spec, ASTROM_INTERPOLATION)
+    exact = _polylines(spec, None)
+    assert [p.metadata for p in fast] == [p.metadata for p in exact]
+    for f, e in zip(fast, exact, strict=True):
+        assert np.max(np.hypot(f.xs - e.xs, f.ys - e.ys)) < 1e-5 * spec.plumb_length

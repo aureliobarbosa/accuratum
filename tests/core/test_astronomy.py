@@ -3,8 +3,15 @@ from datetime import datetime, timezone
 import numpy as np
 import pytest
 from astropy.coordinates import AltAz
+from astropy.time import Time
 
-from accuratum.core.astronomy import build_altaz_frame, get_sun_altaz, get_sunrises_and_sunsets, solstice_instant
+from accuratum.core.astronomy import (
+    build_altaz_frame,
+    get_sun_altaz,
+    get_sunrises_and_sunsets,
+    solstice_instant,
+    utc_time,
+)
 
 LAT = -15.6006489  # FUP Planaltina
 LON = -47.6580608
@@ -24,6 +31,47 @@ def test_get_sun_altaz_at_local_noon_is_above_horizon():
     assert alt.shape == (1,)
     assert az.shape == (1,)
     assert alt[0] > 30.0  # comfortably above horizon at -15° lat
+
+
+@pytest.mark.parametrize("unit", ["s", "ms"])
+def test_utc_time_matches_astropys_own_datetime64_parsing(unit):
+    """utc_time builds astropy Times from numbers instead of strings, but
+    must land on the same instants, also on a leap-second day (2016-12-31
+    had 86401 s, which plain Unix seconds would smear)."""
+    times = np.array(
+        [
+            "1972-06-30T23:59:59",
+            "2016-12-31T12:00:00.250",
+            "2016-12-31T23:59:59",
+            "2017-01-01T00:00:00",
+            "2026-06-21T08:24:00.999",
+            "2027-12-31T23:59:59.5",
+        ],
+        dtype=f"datetime64[{unit}]",
+    )
+    fast, exact = utc_time(times), Time(times, scale="utc")
+    assert fast.scale == "utc"
+    assert np.all(fast.jd1 + fast.jd2 == exact.jd1 + exact.jd2)
+    assert np.all(np.abs((fast - exact).sec) < 1e-6)
+
+
+def test_the_sun_is_interpolated_with_the_astrometry(mocker):
+    """Under an ErfaAstromInterpolator, get_sun runs only on the grid's
+    hours, and the sun lands within 0.01 arcsecond of the exact one."""
+    import astropy.units as u
+    from astropy.coordinates.erfa_astrom import ErfaAstromInterpolator, erfa_astrom
+
+    from accuratum.core import astronomy
+
+    times = np.arange(np.datetime64("2026-06-21T10:00"), np.datetime64("2026-06-21T20:00"), np.timedelta64(1, "m"))
+    frame = build_altaz_frame(LAT, LON)
+    exact_alt, exact_az = get_sun_altaz(times, frame)
+    spy = mocker.spy(astronomy, "get_sun")
+    with erfa_astrom.set(ErfaAstromInterpolator(1 * u.h)):
+        alt, az = get_sun_altaz(times, frame)
+    assert spy.call_args.args[0].size <= 11
+    assert np.max(np.abs(alt - exact_alt)) * 3600 < 0.01
+    assert np.max(np.abs(az - exact_az)) * 3600 < 0.01
 
 
 @pytest.fixture(scope="module")
@@ -61,6 +109,39 @@ def test_days_without_the_sun_above_the_horizon_are_nat():
     assert list(np.isnat(rises)) == [False, True]
     assert list(np.isnat(sets)) == [False, True]
     assert sets[0] > rises[0]
+
+
+RISE_SET_PLACES = [(0.0, 0.0), (-15.78, -47.92), (45.0, 170.0), (-45.0, -170.0), (65.0, 10.0), (-75.0, 120.0)]
+
+
+@pytest.mark.parametrize("lat, lon", RISE_SET_PLACES)
+@pytest.mark.parametrize("horizon_deg", [0.0, 10.0])
+def test_the_sun_crosses_the_cut_at_each_rise_and_set(lat, lon, horizon_deg):
+    """Within a second of each instant the sun crosses *horizon_deg*:
+    upwards at sunrise, downwards at sunset."""
+    dates = np.arange(np.datetime64("2026-01-01"), np.datetime64("2027-01-01"), np.timedelta64(9, "D"))
+    rises, sets = get_sunrises_and_sunsets(dates, lat, lon, horizon_deg)
+    lit = ~np.isnat(rises)
+    assert lit.sum() > len(dates) // 3  # 75° S has polar days and nights
+    assert np.array_equal(lit, ~np.isnat(sets))
+    frame = build_altaz_frame(lat, lon)
+    second = np.timedelta64(1, "s")
+    for instants, sign in [(rises[lit], 1), (sets[lit], -1)]:
+        before, _ = get_sun_altaz(instants - second, frame)
+        after, _ = get_sun_altaz(instants + second, frame)
+        assert np.all(sign * (before - horizon_deg) < 0)
+        assert np.all(sign * (after - horizon_deg) > 0)
+
+
+def test_days_when_the_sun_never_rises_or_never_sets_are_nat():
+    """At 70° N the December sun stays below a 10° cut; at 75° N the June
+    sun never sets below the horizon. Neither day has a sunrise and a
+    sunset in it."""
+    december = np.array(["2026-12-21"], dtype="datetime64[D]")
+    june = np.array(["2026-06-21"], dtype="datetime64[D]")
+    for dates, lat, horizon_deg in [(december, 70.0, 10.0), (june, 75.0, 0.0)]:
+        rises, sets = get_sunrises_and_sunsets(dates, lat, 10.0, horizon_deg)
+        assert np.isnat(rises[0]) and np.isnat(sets[0])
 
 
 @pytest.mark.parametrize("lon", [-170.0, 170.0])
@@ -121,7 +202,13 @@ socket.create_connection = offline
 warnings.simplefilter("error")  # a failed download only warns
 
 import numpy as np
-from accuratum.core.astronomy import build_altaz_frame, get_sun_altaz, get_sunrises_and_sunsets, solstice_instant
+from accuratum.core.astronomy import (
+    build_altaz_frame,
+    get_sun_altaz,
+    get_sunrises_and_sunsets,
+    solstice_instant,
+    utc_time,
+)
 
 times = np.array(["2026-03-21T15:00:00"], dtype="datetime64[s]")
 get_sun_altaz(times, build_altaz_frame(-15.6, -47.66))
