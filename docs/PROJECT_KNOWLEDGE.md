@@ -2055,3 +2055,10 @@ direction).
   gallery image changed, but restoring one by hand would have placed it
   wrong. It now reads only the run that holds the end; a 1-sample run
   has no direction (`None`), like any line too short.
+
+## Release 0.5.1 (2026-12-14)
+
+- **Library and site together**, `v0.5.1` and `site-v0.5.1`. Patch bump:
+  a drawing fix with no API change (§ Hour lines broken at a gap). The
+  four gallery PNGs it changes were committed before the bump (the #9
+  trap).

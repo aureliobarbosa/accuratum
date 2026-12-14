@@ -2,7 +2,8 @@
 
 > **Status (2026-12-14):** Steps 0–5.5, 7 and 8 are closed. Version 0.5.0
 > (library and site): a sundial in seconds instead of half a minute
-> (issue #34). 0.3.0 closed issues #5, #13, #18, #20, #21 and the gallery
+> (issue #34). 0.5.1 fixes the hour lines joined across a gap (issue #28).
+> 0.3.0 closed issues #5, #13, #18, #20, #21 and the gallery
 > page of #22. From now on new bugs and features go
 > through GitHub issues (#29 moves this file's backlog there).
 > Next: the rest of Step 6, then the collaborators' meeting and the paper.
