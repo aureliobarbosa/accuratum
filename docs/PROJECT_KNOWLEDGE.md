@@ -2065,3 +2065,6 @@ direction).
   a drawing fix with no API change (§ Hour lines broken at a gap). The
   four gallery PNGs it changes were committed before the bump (the #9
   trap).
+- **Live:** both tags on 7861b68, annotated like 0.5.0's. CI and the
+  deploy green; PyPI serves 0.5.1 and `/api/health` answered site and
+  library 0.5.1 about 5 min after the tag push.
