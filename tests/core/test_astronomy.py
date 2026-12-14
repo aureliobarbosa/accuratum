@@ -55,6 +55,25 @@ def test_utc_time_matches_astropys_own_datetime64_parsing(unit):
     assert np.all(np.abs((fast - exact).sec) < 1e-6)
 
 
+def test_the_sun_is_interpolated_with_the_astrometry(mocker):
+    """Under an ErfaAstromInterpolator, get_sun runs only on the grid's
+    hours, and the sun lands within 0.01 arcsecond of the exact one."""
+    import astropy.units as u
+    from astropy.coordinates.erfa_astrom import ErfaAstromInterpolator, erfa_astrom
+
+    from accuratum.core import astronomy
+
+    times = np.arange(np.datetime64("2026-06-21T10:00"), np.datetime64("2026-06-21T20:00"), np.timedelta64(1, "m"))
+    frame = build_altaz_frame(LAT, LON)
+    exact_alt, exact_az = get_sun_altaz(times, frame)
+    spy = mocker.spy(astronomy, "get_sun")
+    with erfa_astrom.set(ErfaAstromInterpolator(1 * u.h)):
+        alt, az = get_sun_altaz(times, frame)
+    assert spy.call_args.args[0].size <= 11
+    assert np.max(np.abs(alt - exact_alt)) * 3600 < 0.01
+    assert np.max(np.abs(az - exact_az)) * 3600 < 0.01
+
+
 @pytest.fixture(scope="module")
 def sun_times():
     dates = np.array(["2026-06-21", "2026-09-21", "2026-12-21"], dtype="datetime64[D]")

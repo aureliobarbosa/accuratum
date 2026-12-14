@@ -8,8 +8,17 @@ from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 
 import numpy as np
-from astropy.coordinates import AltAz, EarthLocation, GeocentricTrueEcliptic, HADec, get_sun
-from astropy.coordinates.erfa_astrom import ErfaAstrom, erfa_astrom
+from astropy.coordinates import (
+    GCRS,
+    AltAz,
+    CartesianRepresentation,
+    EarthLocation,
+    GeocentricTrueEcliptic,
+    HADec,
+    SkyCoord,
+    get_sun,
+)
+from astropy.coordinates.erfa_astrom import ErfaAstrom, ErfaAstromInterpolator, erfa_astrom
 from astropy.time import Time
 from astropy.units import day, deg
 from astropy.utils import iers
@@ -64,9 +73,35 @@ def utc_time(times: np.ndarray) -> Time:
 
 
 def get_sun_altaz(times: np.ndarray, frame: AltAz) -> tuple[np.ndarray, np.ndarray]:
-    """Solar (alt_deg, az_deg) for each ``datetime64`` in *times*."""
-    sun = get_sun(utc_time(times)).transform_to(frame)
+    """Solar (alt_deg, az_deg) for each ``datetime64`` in *times*.
+
+    Under an ``ErfaAstromInterpolator`` (see :mod:`astropy.coordinates.erfa_astrom`)
+    the sun's geocentric position is interpolated on the same time grid.
+    """
+    obstime = utc_time(times)
+    astrom = erfa_astrom.get()
+    if isinstance(astrom, ErfaAstromInterpolator):
+        sun = _interpolated_sun(obstime, astrom.mjd_resolution)
+    else:
+        sun = get_sun(obstime)
+    sun = sun.transform_to(frame)
     return sun.alt.value, sun.az.value  # type: ignore[return-value]
+
+
+def _interpolated_sun(obstime: Time, step_days: float) -> SkyCoord:
+    """``get_sun(obstime)``, computed at the multiples of *step_days* around
+    each instant and interpolated linearly in between.
+
+    get_sun runs erfa's Earth ephemeris (``epv00``) and a TDB conversion per
+    instant. Over an hour the sun's geocentric position bends from a
+    straight line by ~10 km in 1.5e8 km, under 0.02 arcsecond.
+    """
+    mjd = obstime.mjd
+    scaled = mjd / step_days
+    support = np.unique(np.concatenate([np.floor(scaled), np.ceil(scaled)])) * step_days
+    xyz = get_sun(Time(support, format="mjd", scale=obstime.scale)).cartesian.xyz
+    x, y, z = (np.interp(mjd, support, axis) for axis in xyz.value)
+    return SkyCoord(CartesianRepresentation(x, y, z, unit=xyz.unit), frame=GCRS(obstime=obstime))
 
 
 def local_mean_midnights(dates: np.ndarray, lon: float) -> np.ndarray:

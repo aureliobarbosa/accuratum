@@ -68,8 +68,10 @@ def build_plot(spec: SundialSpec, label_lang: str = DEFAULT_LABEL_LANG) -> Plot:
 # --- internals ---------------------------------------------------------------
 
 # erfa computes the Earth's position and the precession-nutation matrix for
-# every instant, and that is most of the run time. Interpolating them over a
-# grid this coarse moves the drawing by under 1e-5 plumb lengths.
+# every instant, and that is most of the run time. Interpolating them, and
+# the sun's position (see get_sun_altaz), over a grid this coarse moves the
+# drawing by ~1e-8 plumb lengths: the Earth's interpolation errors cancel
+# between the two (alone, either moves it by ~4e-6).
 ASTROM_INTERPOLATION = 1 * u.h
 
 
