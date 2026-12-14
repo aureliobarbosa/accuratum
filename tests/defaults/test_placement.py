@@ -295,3 +295,16 @@ def test_label_falls_back_to_where_its_line_would_continue():
     end = next(lbl for lbl in labels if lbl.selector["end"] == "end")
     assert not end.hidden
     assert end.ha == "left" and end.va == "center" and end.x > 3.0
+
+
+def test_a_broken_line_continues_from_its_own_part_not_across_the_gap():
+    """An hour line broken by NaN (the sun below the cut mid-frame, issue
+    #28) continues past each end along that end's part, however short."""
+    from accuratum.defaults.placement import _beyond
+
+    nan = float("nan")
+    poly = _hourline(16, xs=[-6.0, -5.0, nan, 0.0, 0.0, 0.0, nan, 5.0, 6.0], ys=[0, 0, nan, -10, -9, -8, nan, 0, 0])
+    assert _beyond(poly, "end", reach=3.0) == (1.0, 0.0)
+    assert _beyond(poly, "start", reach=3.0) == (-1.0, 0.0)
+    lone = _hourline(16, xs=[0.0, 0.0, nan, 5.0], ys=[-10, -9, nan, 0])
+    assert _beyond(lone, "end", reach=3.0) is None

@@ -140,11 +140,15 @@ def _hits_segments(box: Box, segs: np.ndarray) -> bool:
 def _beyond(poly: Polyline, end: str, reach: float) -> tuple[float, float] | None:
     """Unit vector along which *poly* would continue past its *end*, taken
     over at least *reach* of the line so a kink in the last samples doesn't
-    swing it; ``None`` for a line too short to have a direction."""
+    swing it; ``None`` for a line too short to have a direction. A line
+    broken by NaN (issue #28) is read only up to the break nearest *end*:
+    the part before it may lie anywhere on the dial."""
     pts = np.column_stack([poly.xs, poly.ys])
-    pts = pts[np.isfinite(pts).all(axis=1)]
     if end == "start":
         pts = pts[::-1]
+    gaps = np.flatnonzero(~np.isfinite(pts).all(axis=1))
+    if gaps.size:
+        pts = pts[gaps[-1] + 1 :]
     if len(pts) < 2:
         return None
     tip = pts[-1]
