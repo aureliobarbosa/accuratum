@@ -1,10 +1,13 @@
 import io
 import re
 import zipfile
+from concurrent.futures import ProcessPoolExecutor
 from datetime import date
+from multiprocessing import get_context
 
 import pytest
 from PIL import Image
+from pypdf import PdfReader
 
 from accuratum.core.spec import GridConfig
 from accuratum_web.sundial import (
@@ -14,7 +17,9 @@ from accuratum_web.sundial import (
     PageTexts,
     SundialRequest,
     build_pages,
+    make_page,
     make_sundial,
+    page_jobs,
     sanitize_image,
     upcoming_half_years,
 )
@@ -166,28 +171,48 @@ def test_make_sundial_zips_one_svg_per_half_year_named_by_its_months():
     assert all("data:image/png;base64" in svg for svg in svgs)  # the logo and compass are embedded
 
 
-def test_make_sundial_computes_through_the_given_map():
+def test_make_page_renders_one_half_year_to_png_svg_and_a_one_page_pdf():
+    # Issue #34: each worker draws its own page, so the two pages render in parallel.
+    job = page_jobs(_request(pages=(PageTexts("UnB", "FIRST PAGE"), PageTexts("", ""))), grid=FAST_GRID)[0]
+    files = make_page(job)
+    assert files.png.startswith(b"\x89PNG")
+    assert files.svg.startswith(b"<?xml") and b"FIRST PAGE" in files.svg
+    assert files.pdf.startswith(b"%PDF")
+    assert len(re.findall(rb"/Type\s*/Page\b", files.pdf)) == 1
+
+
+def test_make_sundial_draws_each_page_through_the_given_map():
     calls = []
 
-    def recording_map(fn, specs):
-        specs = list(specs)
-        calls.append([s.period for s in specs])
-        return map(fn, specs)
+    def recording_map(fn, jobs):
+        jobs = list(jobs)
+        calls.append([job.spec.period for job in jobs])
+        return map(fn, jobs)
 
     make_sundial(_request(), grid=FAST_GRID, map_fn=recording_map)
     assert calls == [[0, 1]]
 
 
+def test_make_sundial_in_worker_processes_keeps_the_pages_in_order():
+    # The site's pool: spawned processes read the uploaded logo from the
+    # request's temporary folder, and the two one-page PDFs become one.
+    pages = (PageTexts("UnB", "FIRST PAGE"), PageTexts("UnB", "SECOND PAGE"))
+    with ProcessPoolExecutor(max_workers=2, mp_context=get_context("spawn")) as pool:
+        result = make_sundial(_request(pages=pages, logo=_png()), grid=FAST_GRID, map_fn=pool.map)
+    assert len(result.pngs) == 2 and all(png.startswith(b"\x89PNG") for png in result.pngs)
+    pdf = PdfReader(io.BytesIO(result.pdf))
+    assert len(pdf.pages) == 2
+    assert "FIRST PAGE" in pdf.pages[0].extract_text() and "SECOND PAGE" in pdf.pages[1].extract_text()
+    with zipfile.ZipFile(io.BytesIO(result.svg_zip)) as archive:
+        svgs = [archive.read(name).decode("utf-8") for name in archive.namelist()]
+    assert "FIRST PAGE" in svgs[0] and "SECOND PAGE" in svgs[1]
+    assert all("data:image/png;base64" in svg for svg in svgs)
+
+
 def test_the_pages_are_the_chosen_half_year_then_the_next():
-    calls = []
-
-    def recording_map(fn, specs):
-        calls.extend(specs)
-        return map(fn, calls)
-
-    build_pages(_request(period=1), grid=FAST_GRID, map_fn=recording_map)
-    assert [(s.year, s.period) for s in calls] == [(2026, 1), (2027, 0)]
-    assert calls[0].timeframe.end == calls[1].timeframe.start  # the December 2026 solstice
+    specs = [job.spec for job in page_jobs(_request(period=1), grid=FAST_GRID)]
+    assert [(s.year, s.period) for s in specs] == [(2026, 1), (2027, 0)]
+    assert specs[0].timeframe.end == specs[1].timeframe.start  # the December 2026 solstice
 
 
 # --- the half-years to choose from ----------------------------------------------

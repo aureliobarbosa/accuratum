@@ -12,6 +12,7 @@ dependencies = [
     "accuratum",
     "fastapi[standard]>=0.162.6",
     "pillow>=13.0",
+    "pypdf>=7.3.1",
     "uvicorn>=0.55",
 ]
 

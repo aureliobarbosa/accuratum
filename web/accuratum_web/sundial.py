@@ -17,12 +17,12 @@ import zipfile
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
-from functools import partial
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
-from matplotlib.backends.backend_pdf import PdfPages
 from PIL import Image, UnidentifiedImageError
+from pypdf import PdfReader, PdfWriter
 from timezonefinder import timezone_at
 
 from accuratum.core.builder import build_plot
@@ -191,42 +191,91 @@ def _hints(request: SundialRequest, image_dir: Path | None) -> RenderHints:
     return replace(hints, overlays=overlays)
 
 
-MapFn = Callable[[Callable[[SundialSpec], Plot], Iterable[SundialSpec]], Iterable[Plot]]
+@dataclass(frozen=True)
+class PageJob:
+    """One page's work, sent to a worker process: everything in it pickles.
+
+    Uploaded images travel as paths in ``hints``: the workers run on the same
+    machine, and :func:`make_sundial` keeps the folder until they are done."""
+
+    spec: SundialSpec
+    texts: PageTexts
+    hints: RenderHints
+    lang: str
+
+
+@dataclass(frozen=True)
+class PageFiles:
+    png: bytes
+    svg: bytes
+    pdf: bytes  # one page; make_sundial joins the two
+
+
+MapFn = Callable[[Callable[[PageJob], Any], Iterable[PageJob]], Iterable[Any]]
+
+
+def page_jobs(request: SundialRequest, grid: GridConfig = GRID, image_dir: Path | None = None) -> list[PageJob]:
+    """The two half-years' jobs, in page order. Rejects a bad upload before the slow part."""
+    hints = _hints(request, image_dir)
+    return [
+        PageJob(spec=spec, texts=texts, hints=hints, lang=request.lang)
+        for spec, texts in zip(_specs(request, grid), request.pages)
+    ]
+
+
+def page_plot(job: PageJob) -> Plot:
+    """Compute one half-year; the plot carries its page's texts."""
+    plot = build_plot(job.spec, label_lang=job.lang)
+    return replace(plot, title=_no_math(job.texts.title), subtitle=_no_math(job.texts.subtitle))
+
+
+def make_page(job: PageJob) -> PageFiles:
+    """Compute and draw one half-year. Runs in a worker process on the site."""
+    fig, _ = render(page_plot(job), job.hints)
+    files = {}
+    for fmt in ("png", "svg", "pdf"):
+        buf = io.BytesIO()
+        fig.savefig(buf, format=fmt, dpi=PNG_DPI if fmt == "png" else "figure", bbox_inches="tight")
+        files[fmt] = buf.getvalue()
+    return PageFiles(**files)
 
 
 def build_pages(
     request: SundialRequest, grid: GridConfig = GRID, image_dir: Path | None = None, map_fn: MapFn = map
 ) -> list[tuple[Plot, RenderHints]]:
-    """Compute the two half-years; each plot carries its page's texts."""
-    hints = _hints(request, image_dir)  # rejects a bad upload before the slow part
-    plots = list(map_fn(partial(build_plot, label_lang=request.lang), _specs(request, grid)))
-    return [
-        (replace(plot, title=_no_math(texts.title), subtitle=_no_math(texts.subtitle)), hints)
-        for plot, texts in zip(plots, request.pages)
-    ]
+    """Compute the two half-years, undrawn; each plot carries its page's texts."""
+    jobs = page_jobs(request, grid, image_dir)
+    return [(plot, job.hints) for plot, job in zip(map_fn(page_plot, jobs), jobs)]
 
 
-def _svg_names(request: SundialRequest) -> list[str]:
-    """``accuratum-2025-12-2026-06.svg``: each half-year's local solstice months, as the page names the PDF."""
-    return [f"accuratum-{spec.timeframe.start:%Y-%m}-{spec.timeframe.end:%Y-%m}.svg" for spec in _specs(request, GRID)]
+def _svg_name(spec: SundialSpec) -> str:
+    """``accuratum-2025-12-2026-06.svg``: the half-year's local solstice months, as the page names the PDF."""
+    return f"accuratum-{spec.timeframe.start:%Y-%m}-{spec.timeframe.end:%Y-%m}.svg"
+
+
+def _join_pdfs(pdfs: Iterable[bytes]) -> bytes:
+    """One PDF with each one-page PDF as a page, in order: milliseconds, against a third
+    of a second per page to draw it again in this process."""
+    writer = PdfWriter()
+    for pdf in pdfs:
+        writer.append(PdfReader(io.BytesIO(pdf)))
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
 
 
 def make_sundial(request: SundialRequest, grid: GridConfig = GRID, map_fn: MapFn = map) -> SundialResult:
-    """The two half-years as two PNG previews, one two-page PDF and a ZIP of two SVGs."""
-    result = SundialResult()
+    """The two half-years as two PNG previews, one two-page PDF and a ZIP of two SVGs.
+
+    *map_fn* runs :func:`make_page` for each half-year: on the site, a process
+    pool's ``map``, so both pages are computed and drawn in parallel."""
     with tempfile.TemporaryDirectory(prefix="accuratum-") as tmp:
-        pages = build_pages(request, grid=grid, image_dir=Path(tmp), map_fn=map_fn)
-        pdf, svg_zip = io.BytesIO(), io.BytesIO()
-        with PdfPages(pdf) as doc, zipfile.ZipFile(svg_zip, "w", zipfile.ZIP_DEFLATED) as archive:
-            for (plot, hints), name in zip(pages, _svg_names(request)):
-                fig, _ = render(plot, hints)
-                png = io.BytesIO()
-                fig.savefig(png, format="png", dpi=PNG_DPI, bbox_inches="tight")
-                result.pngs.append(png.getvalue())
-                doc.savefig(fig, bbox_inches="tight")
-                svg = io.BytesIO()
-                fig.savefig(svg, format="svg", bbox_inches="tight")
-                archive.writestr(name, svg.getvalue())
-    result.pdf = pdf.getvalue()
-    result.svg_zip = svg_zip.getvalue()
-    return result
+        jobs = page_jobs(request, grid=grid, image_dir=Path(tmp))
+        pages = list(map_fn(make_page, jobs))  # list(): the workers read the uploads before tmp goes
+    svg_zip = io.BytesIO()
+    with zipfile.ZipFile(svg_zip, "w", zipfile.ZIP_DEFLATED) as archive:
+        for job, page in zip(jobs, pages):
+            archive.writestr(_svg_name(job.spec), page.svg)
+    return SundialResult(
+        pngs=[page.png for page in pages], pdf=_join_pdfs(page.pdf for page in pages), svg_zip=svg_zip.getvalue()
+    )
