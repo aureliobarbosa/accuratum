@@ -1948,7 +1948,7 @@ and merged in the main session.
   points per day for each rise and each set (~63k samples over 183 + 27
   days) to find two instants a day. The drawn points were 3.4 s (19k
   samples). Per-call overhead was never the problem; samples were.
-- **Live site before:** 36 s cold, 27 s warm (`site-v0.3.0`). The same
+- **Live site before:** 36 s cold, 27 s warm (`site-v0.4.0a`). The same
   work on the dev container with two workers took ~12 s, so Cloud Run's
   cores are ~2× slower, and a cold start adds ~9 s.
 - **After, dev container:** `build_plot` 9.0 → 0.62 s per half-year
@@ -1994,7 +1994,21 @@ and merged in the main session.
   Uploaded logos travel as paths in the hints; `make_sundial` calls
   `list()` on the map inside the `TemporaryDirectory`.
 - **Startup CPU boost** (`--cpu-boost`): a cold start imports astropy and
-  matplotlib three times (server + two workers). `min-instances=1` would
-  remove cold starts but bills an idle instance; the owner's call.
+  matplotlib three times (server + two workers).
+- **Scale to zero stays** (owner, 2026-12-14). `min-instances=1` would
+  remove cold starts but bills an idle instance. There are almost no users
+  yet; the target is ~100 teachers a year after the paper, and the owner
+  pays only past ~50 h of use a month. A cold start is the price.
 - **Not timed in tests,** on purpose (would need asv); each change was
   timed once by hand.
+
+## Release 0.5.0 (2026-12-14)
+
+- **Library and site together**, `v0.5.0` and `site-v0.5.0`, from the
+  same commit. Minor bump: astroplan left the dependencies, and day-line
+  ends moved (up to 5×10⁻³ plumb lengths, toward the exact 10° cut).
+  Content: issue #34 (§ Speed: issue #34) and, on the site, the SVG ZIP
+  (§ SVG download on the website).
+- `site-v0.4.0` and `site-v0.4.0a` had been deployed before (the live site
+  answered `0.4.0+a` on 2026-12-14); CLAUDE.md and PLAN.md still said the
+  site was waiting for `site-v0.4.0`.

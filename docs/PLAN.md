@@ -1,10 +1,9 @@
 # Accuratum — what's left to do
 
-> **Status (2026-12-10):** Steps 0–5.5 and 7 are closed. Version 0.4.0:
-> the library is released (`v0.4.0`, PyPI). The site's code is at 0.4.0 but
-> still deployed as `site-v0.3.0`: `site-v0.4.0` waits for a GCP
-> configuration change (next session). 0.3.0 closed issues #5, #13, #18,
-> #20, #21 and the gallery page of #22. From now on new bugs and features go
+> **Status (2026-12-14):** Steps 0–5.5, 7 and 8 are closed. Version 0.5.0
+> (library and site): a sundial in seconds instead of half a minute
+> (issue #34). 0.3.0 closed issues #5, #13, #18, #20, #21 and the gallery
+> page of #22. From now on new bugs and features go
 > through GitHub issues (#29 moves this file's backlog there).
 > Next: the rest of Step 6, then the collaborators' meeting and the paper.
 
@@ -33,6 +32,12 @@ before it.
    after the web system ships. A second sundial type was a prerequisite;
    since 2026-09-29 comparing against other people's sundial software may
    replace it (see the backlog).
+
+**Audience target** (owner, 2026-12-14): about 100 teachers a year using
+the site, after the paper and its advertising in schools. Size hosting for
+that, not for traffic: the site scales to zero when idle, and the owner pays
+the bill only past ~50 h of use a month, so idle instances
+(`min-instances ≥ 1`) are out.
 
 The wheel (library + CLI) goes out on every `v*` tag, to the GitHub Releases
 and, from 0.2.2 on, to PyPI (Step 5.5). The user moved PyPI ahead of the
@@ -243,15 +248,15 @@ See [PROJECT_KNOWLEDGE.md § Hosting](PROJECT_KNOWLEDGE.md#hosting-step-7).
 ## Step 8 — Time to a sundial (issue #34) — **done**
 
 - Cut the work, not added cores or a cache: one website request went
-  from 12.1 to 2.2 s on the dev container (live: 27 s warm, 36 s cold,
+  from 12.1 to 2.2 s on the dev container (live `site-v0.4.0a`: 27 s warm, 36 s cold,
   before).
 - erfa's astrometry and the sun's position are interpolated (1 h);
   sunrise/sunset come from our own Newton solver, so astroplan is gone.
 - Each worker computes *and* draws its page; pypdf joins the two PDF pages.
-- Cloud Run gets startup CPU boost. `min-instances=1` (no cold starts,
-  billed while idle) is left to the owner.
+- Cloud Run gets startup CPU boost. **The site scales to zero when idle**
+  (owner, 2026-12-14): no `min-instances`, cold starts accepted.
 - Dropped: fewer points, a cache by location, more vCPUs.
-- To do: deploy and time the live site.
+- Released as 0.5.0; to do: time the live site after the deploy.
 
 See [PROJECT_KNOWLEDGE.md § Speed: issue #34](PROJECT_KNOWLEDGE.md#speed-issue-34-2026-12-14).
 
