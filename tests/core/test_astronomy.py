@@ -3,8 +3,15 @@ from datetime import datetime, timezone
 import numpy as np
 import pytest
 from astropy.coordinates import AltAz
+from astropy.time import Time
 
-from accuratum.core.astronomy import build_altaz_frame, get_sun_altaz, get_sunrises_and_sunsets, solstice_instant
+from accuratum.core.astronomy import (
+    build_altaz_frame,
+    get_sun_altaz,
+    get_sunrises_and_sunsets,
+    solstice_instant,
+    utc_time,
+)
 
 LAT = -15.6006489  # FUP Planaltina
 LON = -47.6580608
@@ -24,6 +31,28 @@ def test_get_sun_altaz_at_local_noon_is_above_horizon():
     assert alt.shape == (1,)
     assert az.shape == (1,)
     assert alt[0] > 30.0  # comfortably above horizon at -15° lat
+
+
+@pytest.mark.parametrize("unit", ["s", "ms"])
+def test_utc_time_matches_astropys_own_datetime64_parsing(unit):
+    """utc_time builds astropy Times from numbers instead of strings, but
+    must land on the same instants, also on a leap-second day (2016-12-31
+    had 86401 s, which plain Unix seconds would smear)."""
+    times = np.array(
+        [
+            "1972-06-30T23:59:59",
+            "2016-12-31T12:00:00.250",
+            "2016-12-31T23:59:59",
+            "2017-01-01T00:00:00",
+            "2026-06-21T08:24:00.999",
+            "2027-12-31T23:59:59.5",
+        ],
+        dtype=f"datetime64[{unit}]",
+    )
+    fast, exact = utc_time(times), Time(times, scale="utc")
+    assert fast.scale == "utc"
+    assert np.all(fast.jd1 + fast.jd2 == exact.jd1 + exact.jd2)
+    assert np.all(np.abs((fast - exact).sec) < 1e-6)
 
 
 @pytest.fixture(scope="module")
@@ -154,7 +183,13 @@ socket.create_connection = offline
 warnings.simplefilter("error")  # a failed download only warns
 
 import numpy as np
-from accuratum.core.astronomy import build_altaz_frame, get_sun_altaz, get_sunrises_and_sunsets, solstice_instant
+from accuratum.core.astronomy import (
+    build_altaz_frame,
+    get_sun_altaz,
+    get_sunrises_and_sunsets,
+    solstice_instant,
+    utc_time,
+)
 
 times = np.array(["2026-03-21T15:00:00"], dtype="datetime64[s]")
 get_sun_altaz(times, build_altaz_frame(-15.6, -47.66))

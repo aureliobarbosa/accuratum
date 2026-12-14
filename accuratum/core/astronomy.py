@@ -39,9 +39,33 @@ def build_altaz_frame(lat: float, lon: float) -> AltAz:
     return AltAz(location=location, pressure=0)
 
 
+def utc_time(times: np.ndarray) -> Time:
+    """``Time(times, scale="utc")`` for a ``datetime64`` array, without strings.
+
+    astropy turns ``datetime64`` into ISO strings and parses them back, a
+    third of a second per 20k instants. Calendar fields go through the same
+    erfa routine (``dtf2d``) without the round trip, so leap-second days
+    stay exact (Unix seconds would spread the extra second over the day).
+    """
+    days = times.astype("datetime64[D]")
+    months = days.astype("datetime64[M]")
+    seconds = (times - days) / np.timedelta64(1, "s")
+    hours, seconds = np.divmod(seconds, 3600)
+    minutes, seconds = np.divmod(seconds, 60)
+    fields = {
+        "year": months.astype("datetime64[Y]").astype(int) + 1970,
+        "month": months.astype(int) % 12 + 1,
+        "day": (days - months).astype(int) + 1,
+        "hour": hours.astype(int),
+        "minute": minutes.astype(int),
+        "second": seconds,
+    }
+    return Time(fields, format="ymdhms", scale="utc")
+
+
 def get_sun_altaz(times: np.ndarray, frame: AltAz) -> tuple[np.ndarray, np.ndarray]:
     """Solar (alt_deg, az_deg) for each ``datetime64`` in *times*."""
-    sun = get_sun(Time(times)).transform_to(frame)
+    sun = get_sun(utc_time(times)).transform_to(frame)
     return sun.alt.value, sun.az.value  # type: ignore[return-value]
 
 
@@ -83,7 +107,7 @@ def get_sunrises_and_sunsets(
     phi = np.deg2rad(lat)
     h0 = np.deg2rad(horizon_deg)
     with erfa_astrom.set(ErfaAstrom()):  # exact: an interpolator would cost more here than it saves
-        noon_times = Time(noons, scale="utc")
+        noon_times = utc_time(noons)
         sun = get_sun(noon_times).transform_to(HADec(location=location, obstime=noon_times, pressure=0))
         transit_s = -sun.ha.wrap_at(180 * deg).hour * 3600  # seconds after local mean noon
         dec = sun.dec.rad
