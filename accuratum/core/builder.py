@@ -79,10 +79,8 @@ def _polylines(spec: SundialSpec, interpolation: u.Quantity | None) -> list[Poly
     that grid; ``None`` computes it exactly at every point."""
     tz = ZoneInfo(spec.location.timezone)
     frame = build_altaz_frame(spec.location.lat, spec.location.lon)
-    with erfa_astrom.set(ErfaAstromInterpolator(ASTROM_INTERPOLATION)):
-        # astroplan's rise/set search samples each day 150 times.
-        dl_grid = dayline_grid(spec.timeframe, spec.location, spec.grid)
-        hl_grid = hourline_grid(spec.timeframe, spec.location, spec.grid)
+    dl_grid = dayline_grid(spec.timeframe, spec.location, spec.grid)
+    hl_grid = hourline_grid(spec.timeframe, spec.location, spec.grid)
     # One astropy call for every point: the per-call overhead is large, and
     # the interpolator shares its grid between neighbouring rows.
     rows = [row[~np.isnat(row)] for row in [*dl_grid, *hl_grid]]

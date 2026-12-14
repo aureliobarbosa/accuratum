@@ -63,6 +63,39 @@ def test_days_without_the_sun_above_the_horizon_are_nat():
     assert sets[0] > rises[0]
 
 
+RISE_SET_PLACES = [(0.0, 0.0), (-15.78, -47.92), (45.0, 170.0), (-45.0, -170.0), (65.0, 10.0), (-75.0, 120.0)]
+
+
+@pytest.mark.parametrize("lat, lon", RISE_SET_PLACES)
+@pytest.mark.parametrize("horizon_deg", [0.0, 10.0])
+def test_the_sun_crosses_the_cut_at_each_rise_and_set(lat, lon, horizon_deg):
+    """Within a second of each instant the sun crosses *horizon_deg*:
+    upwards at sunrise, downwards at sunset."""
+    dates = np.arange(np.datetime64("2026-01-01"), np.datetime64("2027-01-01"), np.timedelta64(9, "D"))
+    rises, sets = get_sunrises_and_sunsets(dates, lat, lon, horizon_deg)
+    lit = ~np.isnat(rises)
+    assert lit.sum() > len(dates) // 3  # 75° S has polar days and nights
+    assert np.array_equal(lit, ~np.isnat(sets))
+    frame = build_altaz_frame(lat, lon)
+    second = np.timedelta64(1, "s")
+    for instants, sign in [(rises[lit], 1), (sets[lit], -1)]:
+        before, _ = get_sun_altaz(instants - second, frame)
+        after, _ = get_sun_altaz(instants + second, frame)
+        assert np.all(sign * (before - horizon_deg) < 0)
+        assert np.all(sign * (after - horizon_deg) > 0)
+
+
+def test_days_when_the_sun_never_rises_or_never_sets_are_nat():
+    """At 70° N the December sun stays below a 10° cut; at 75° N the June
+    sun never sets below the horizon. Neither day has a sunrise and a
+    sunset in it."""
+    december = np.array(["2026-12-21"], dtype="datetime64[D]")
+    june = np.array(["2026-06-21"], dtype="datetime64[D]")
+    for dates, lat, horizon_deg in [(december, 70.0, 10.0), (june, 75.0, 0.0)]:
+        rises, sets = get_sunrises_and_sunsets(dates, lat, 10.0, horizon_deg)
+        assert np.isnat(rises[0]) and np.isnat(sets[0])
+
+
 @pytest.mark.parametrize("lon", [-170.0, 170.0])
 def test_rise_and_set_fall_on_the_local_day(lon):
     """The search starts at local mean midnight, so rise and set are the

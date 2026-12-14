@@ -1,16 +1,15 @@
 """Solar geometry — Sun position, sunrise/sunset and solstice queries.
 
-This is the bottom of the core stack. It knows about astropy and astroplan,
+This is the bottom of the core stack. It knows about astropy,
 but nothing about sundial types, grids, or rendering.
 """
 
-import warnings
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 
 import numpy as np
-from astroplan import Observer, TargetNeverUpWarning
-from astropy.coordinates import AltAz, EarthLocation, GeocentricTrueEcliptic, get_sun
+from astropy.coordinates import AltAz, EarthLocation, GeocentricTrueEcliptic, HADec, get_sun
+from astropy.coordinates.erfa_astrom import ErfaAstrom, erfa_astrom
 from astropy.time import Time
 from astropy.units import day, deg
 from astropy.utils import iers
@@ -25,6 +24,13 @@ iers.conf.auto_max_age = None
 # The sun's apparent ecliptic longitude at each solstice, and its mean motion.
 SOLSTICE_LONGITUDES = {6: 90.0, 12: 270.0}
 MEAN_SUN_DEG_PER_DAY = 360 / 365.2422
+
+SOLAR_DAY_S = 86400
+# Newton steps for sunrise and sunset. The analytic first guess is seconds
+# to a minute off (up to ~13 min on days next to a polar day), and each step
+# cuts the error ~100-fold: two steps at mid-latitudes, five at 75°.
+RISE_SET_MAX_STEPS = 8
+RISE_SET_TOLERANCE_S = 0.05
 
 
 def build_altaz_frame(lat: float, lon: float) -> AltAz:
@@ -58,28 +64,56 @@ def get_sunrises_and_sunsets(
     """``(sunrises, sunsets)`` as ``datetime64[s]`` arrays for each date in *dates*.
 
     *dates* is an array of ``datetime64`` (any time-of-day component is
-    ignored). The search starts at each date's local mean midnight (see
-    :func:`local_mean_midnights`), so rise and set belong to the same local
-    day at any longitude. *horizon_deg* is the altitude in degrees that defines
-    rise/set; ``0`` is the geometric horizon. Days when the sun never
-    climbs above it (high-latitude winters) are ``NaT`` in both arrays.
+    ignored). Each date is the local day that starts at its local mean
+    midnight (see :func:`local_mean_midnights`), so rise and set belong to
+    the same local day at any longitude. *horizon_deg* is the altitude in
+    degrees that defines rise/set; ``0`` is the geometric horizon. Days
+    when the sun never climbs above it (high-latitude winters), or never
+    drops below it (polar days), are ``NaT`` in both arrays.
+
+    The first guess is analytic: the hour angle at which the sun of that
+    day's declination reaches the cut, either side of its transit. Newton
+    steps on the exact altitude then reach the crossing to well under a
+    second, all days at once (one astropy call per step).
     """
-    observer = Observer(location=EarthLocation(lat=lat * deg, lon=lon * deg))
-    midnights = Time(local_mean_midnights(dates, lon), scale="utc")
-    with warnings.catch_warnings():
-        # Expected past |lat| ≈ 56.5° with a 10° cut; those days become NaT.
-        warnings.simplefilter("ignore", TargetNeverUpWarning)
-        sunrises = observer.sun_rise_time(midnights, which="next", horizon=horizon_deg * deg)
-        never_up = np.broadcast_to(np.ma.getmaskarray(sunrises.jd), midnights.shape)
-        # A masked Time can't feed sun_set_time, so search from midnight on those days.
-        sunrises = Time(np.where(never_up, midnights.jd, sunrises.unmasked.jd), format="jd", scale="utc")
-        sunsets = observer.sun_set_time(sunrises, which="next", horizon=horizon_deg * deg)
-    never_up = never_up | np.ma.getmaskarray(sunsets.jd)
-    nat = np.datetime64("NaT", "s")
-    return (
-        np.where(never_up, nat, sunrises.datetime64.astype("datetime64[s]")),  # type: ignore[attr-defined]
-        np.where(never_up, nat, sunsets.unmasked.datetime64.astype("datetime64[s]")),  # type: ignore[attr-defined]
-    )
+    midnights = local_mean_midnights(dates, lon)
+    noons = midnights + np.timedelta64(12, "h")
+    location = EarthLocation(lat=lat * deg, lon=lon * deg)
+    frame = AltAz(location=location, pressure=0)
+    phi = np.deg2rad(lat)
+    h0 = np.deg2rad(horizon_deg)
+    with erfa_astrom.set(ErfaAstrom()):  # exact: an interpolator would cost more here than it saves
+        noon_times = Time(noons, scale="utc")
+        sun = get_sun(noon_times).transform_to(HADec(location=location, obstime=noon_times, pressure=0))
+        transit_s = -sun.ha.wrap_at(180 * deg).hour * 3600  # seconds after local mean noon
+        dec = sun.dec.rad
+        cos_h0 = (np.sin(h0) - np.sin(phi) * np.sin(dec)) / (np.cos(phi) * np.cos(dec))
+        lit = np.abs(cos_h0) < 1  # > 1: never up; < -1: never down
+        sunrises = np.full(len(dates), np.datetime64("NaT", "s"))
+        sunsets = sunrises.copy()
+        if not lit.any():
+            return sunrises, sunsets
+        half_day_s = np.arccos(np.clip(cos_h0, -1, 1)) / (2 * np.pi) * SOLAR_DAY_S
+        # Seconds after local mean noon: the rises, then the sets.
+        offsets = np.concatenate([transit_s - half_day_s, transit_s + half_day_s])[np.tile(lit, 2)]
+        anchors = np.concatenate([noons[lit], noons[lit]]).astype("datetime64[ms]")
+        converged = np.zeros_like(offsets, dtype=bool)
+        for _ in range(RISE_SET_MAX_STEPS):
+            instants = anchors + np.round(offsets * 1000).astype("timedelta64[ms]")
+            alt, az = get_sun_altaz(instants, frame)
+            # The sun's altitude changes at ω cos φ sin(azimuth), ω its hour-angle rate.
+            rate = (360 / SOLAR_DAY_S) * np.cos(phi) * np.sin(np.deg2rad(az))
+            step = np.clip((horizon_deg - alt) / rate, -3600, 3600)
+            offsets += step
+            converged = np.abs(step) < RISE_SET_TOLERANCE_S
+            if converged.all():
+                break
+    rounded = anchors.astype("datetime64[s]") + np.round(offsets).astype("timedelta64[s]")
+    rounded = np.where(converged, rounded, np.datetime64("NaT", "s"))
+    sunrises[lit], sunsets[lit] = np.split(rounded, 2)
+    unpaired = np.isnat(sunrises) | np.isnat(sunsets) | (sunsets <= sunrises)
+    sunrises[unpaired] = sunsets[unpaired] = np.datetime64("NaT", "s")
+    return sunrises, sunsets
 
 
 @lru_cache(maxsize=None)
@@ -87,11 +121,11 @@ def solstice_instant(year: int, month: int) -> datetime:
     """The June (*month* 6) or December (12) solstice of *year*, as an aware UTC datetime.
 
     That is the instant the sun's apparent geocentric ecliptic longitude
-    reaches 90° or 270°, as the almanacs (USNO) define it. Neither astropy
-    nor astroplan has a function for it, so Newton's method finds it from
-    the 21st, with the sun's mean motion as the slope. The true motion is
-    within 3 % of it, so each step cuts the error about 30-fold: five steps
-    (about 10 ms each) reach 0.1 s. Cached: the website asks on every request.
+    reaches 90° or 270°, as the almanacs (USNO) define it. astropy has no
+    function for it, so Newton's method finds it from the 21st, with the
+    sun's mean motion as the slope. The true motion is within 3 % of it, so
+    each step cuts the error about 30-fold: five steps (about 10 ms each)
+    reach 0.1 s. Cached: the website asks on every request.
     """
     if month not in SOLSTICE_LONGITUDES:
         raise ValueError(f"a solstice month is 6 or 12, got {month!r}.")

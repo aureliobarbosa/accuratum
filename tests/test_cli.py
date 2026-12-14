@@ -8,8 +8,8 @@ import pytest
 from accuratum.cli import build_parser, parse_lat_long, parse_rect, resolve_location
 from accuratum.core.project_io import DATASET_FILE, PROJECT_FILE, load_project
 
-# Coarse grid args for end-to-end CLI tests — keep the astropy/astroplan work small.
-# Larger day steps reduce how many days astroplan's sun_rise_time is evaluated on.
+# Coarse grid args for end-to-end CLI tests — keep the astropy work small.
+# Larger day steps reduce how many days get a sunrise, a sunset and a dayline.
 FAST_GRID_ARGS = [
     "--line-points",
     "20",

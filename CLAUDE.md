@@ -2,7 +2,7 @@
 
 A Python library and CLI that draws an *Accuratum* sundial for any place on
 Earth. It computes the shadow of a vertical plumb (gnomon) on a horizontal
-surface with astropy/astroplan. A full year needs two solstice-to-solstice
+surface with astropy. A full year needs two solstice-to-solstice
 frames: Dec→Jun and Jun→Dec (`--period 0|1`). Creator: Paulo Eduardo de Brito.
 Maintainer: Marco Aurélio A. Barbosa, the sole developer.
 
@@ -158,8 +158,6 @@ recomputing.
 - **Mock the geocoder in tests** by patching `accuratum.location.Nominatim`
   with `pytest-mock`. Nominatim allows 1 request per second and times out at
   random.
-- **astroplan returns `datetime64[ns]`;** the rest of the code expects `[s]`.
-  Cast at the boundary.
 - **Changing dependencies means running `uv lock`.** A stale `uv.lock` breaks
   every other machine's `uv sync`.
 - **CI runs only on pull requests and `v*` tags.** A push to `main` is not

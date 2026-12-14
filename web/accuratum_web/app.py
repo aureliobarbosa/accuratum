@@ -126,7 +126,7 @@ def _request_from_form(form, uploads: dict[str, bytes | None]) -> SundialRequest
 
 def _warm_up() -> bool:
     # Runs in each worker: unpickling this function imports accuratum_web.app,
-    # and with it astropy, astroplan and matplotlib (seconds of imports).
+    # and with it astropy and matplotlib (seconds of imports).
     return True
 
 
