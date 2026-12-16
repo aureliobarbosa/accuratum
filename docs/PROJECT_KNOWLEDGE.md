@@ -2110,3 +2110,46 @@ direction).
   lacks) left the page with no view shown. Image setup now runs after
   `route()`; a test pins the order. No headless browser is available in
   the dev container, so check the details page by eye after changing it.
+
+## Mirror-image dial (issue #27 reopened, 2026-12-16)
+
+- **The bug.** The dial was a mirror image of the ground since v0.1:
+  `project` drew the shadow's east component as +x while +y was its south
+  component. With the N-up compass (before 0.4.0) the error showed
+  north–south; 0.4.0 turned the compass to S up (`rosa.png`, dbe361f),
+  which rotates the sheet by 180° and moves the error to east–west. No
+  rotation undoes a mirror image. Found in a field test at Planaltina
+  (owner): Precision Sundial's dial for the same place had the hour labels
+  on the opposite sides from ours. Its PDF is in the owner's untracked
+  `accuratum/fig/reference/`.
+- **The fix** (b446933): `x = +L·sin(az)`, so the drawing is the ground
+  seen from above turned 180°: S up, W right, as Precision Sundial draws
+  it and as Paulo chose. The compass does not change. N up would be one
+  more 180° turn plus an N-up compass (backlog).
+- **Day-line labels pick their side from geometry.** They assumed the
+  sunrise end was on the left; it is on the right now. Same rule as the
+  hour lines: `runs_right = xs[0] <= xs[-1]`.
+- **Tests from the physics**, not from v0.1's output: sun north → shadow
+  up, sun east → shadow right, and a handedness test (east × north must
+  turn counterclockwise) that fails on any mirror image whatever the
+  orientation. The old test had noticed the wrong sign in a comment and
+  then locked it "bit-for-bit" because the user had validated visually.
+  **Lesson:** a lock-down test of legacy output must not overrule a sign
+  it already doubts; check one point against the physics instead.
+- **Regenerated:** the gallery (bfcfbaa; the READMEs show its
+  `brasilia.png` from `main`) and both example projects (3306efc).
+  `example-projects/images/` holds old PNGs with no project folder
+  behind them, referenced nowhere; they stay as they are (also mirrored).
+- **Trap: saved project folders keep the mirrored geometry.** The spec is
+  unchanged, so the stale-spec check cannot see it and `--project` redraws
+  the old `polylines.npz`. Folders from ≤ 0.5.1 need `--regenerate`.
+- **Still to do:** field tests with the fixed dial, one in the northern
+  hemisphere by someone else, and photos for the tutorial (issue #15).
+
+## Release 0.5.2 (2026-12-16)
+
+- **Library and site together**, `v0.5.2` and `site-v0.5.2` (1a11907).
+  Patch bump: the mirror-image fix, no API change. The gallery PNGs were
+  committed before the bump (the #9 trap). The site release also carries
+  the site-only changes since 0.5.1 (#35, #36, the remove badge, the line
+  color pickers).

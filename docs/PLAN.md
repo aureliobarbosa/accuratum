@@ -1,8 +1,9 @@
 # Accuratum — what's left to do
 
-> **Status (2026-12-14):** Steps 0–5.5, 7 and 8 are closed. Version 0.5.0
+> **Status (2026-12-16):** Steps 0–5.5, 7 and 8 are closed. Version 0.5.0
 > (library and site): a sundial in seconds instead of half a minute
 > (issue #34). 0.5.1 fixes the hour lines joined across a gap (issue #28).
+> 0.5.2 fixes the dial drawn as a mirror image (issue #27).
 > 0.3.0 closed issues #5, #13, #18, #20, #21 and the gallery
 > page of #22. From now on new bugs and features go
 > through GitHub issues (#29 moves this file's backlog there).
@@ -202,6 +203,9 @@ start of the step. It accepts latitudes within ±`MAX_LATITUDE` (75°).
   [PROJECT_KNOWLEDGE.md § Gallery page](PROJECT_KNOWLEDGE.md#gallery-page-issue-22-2026-12-04).
 - **Left in Step 6:**
   - the one-line description (owner);
+  - the tutorial (issue #15), mainly how to find north and point the
+    dial. Needs more field tests with the fixed 0.5.2 dial, including
+    one in the northern hemisphere by someone else, and photos of them.
 - **Security requirements for `web/`** (the trust boundary):
   - no file paths from users: logo and compass uploads with size and type
     limits, re-encoded server-side; never load a user's project folder
@@ -262,6 +266,12 @@ See [PROJECT_KNOWLEDGE.md § Hosting](PROJECT_KNOWLEDGE.md#hosting-step-7).
 See [PROJECT_KNOWLEDGE.md § Speed: issue #34](PROJECT_KNOWLEDGE.md#speed-issue-34-2026-12-14).
 
 ## Backlog (not scheduled)
+
+- **Let the user choose north up or south up** (owner, 2026-12-16). Many
+  basic-education textbooks draw the compass with north up, so teachers
+  would recognise it. The dial stays a rotation of the ground (issue #27):
+  N up is the S-up drawing turned 180°, with an N-up compass image (the
+  owner has an untracked `fig/compass_N.png`).
 
 - **Sun map:** a plot of the sun's position (altitude, azimuth), comparing
   astropy against skyfield.
