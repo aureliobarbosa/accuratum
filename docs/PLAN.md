@@ -267,12 +267,20 @@ See [PROJECT_KNOWLEDGE.md § Speed: issue #34](PROJECT_KNOWLEDGE.md#speed-issue-
 
 ## Backlog (not scheduled)
 
+- **A strategy to market the project, online and in the real world**
+  (owner, 2026-12-16). There are no real users yet; the target is the
+  ~100 teachers a year above.
+- **Measure real use** (owner, 2026-12-16): whether people use the
+  website and download the wheel from PyPI. PyPI's download counts are
+  public (BigQuery dataset, pypistats.org), but mirrors and CI inflate
+  them. On the site, count generated sundials and PDF downloads,
+  preferably without cookies or personal data, so no consent banner is
+  needed (LGPD, GDPR). Firebase Analytics was left off at setup.
 - **Let the user choose north up or south up** (owner, 2026-12-16). Many
   basic-education textbooks draw the compass with north up, so teachers
   would recognise it. The dial stays a rotation of the ground (issue #27):
   N up is the S-up drawing turned 180°, with an N-up compass image (the
   owner has an untracked `fig/compass_N.png`).
-
 - **Sun map:** a plot of the sun's position (altitude, azimuth), comparing
   astropy against skyfield.
 - **Guard test** that `core/` never imports matplotlib.

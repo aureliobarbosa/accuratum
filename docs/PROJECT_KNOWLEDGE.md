@@ -2138,8 +2138,8 @@ direction).
   it already doubts; check one point against the physics instead.
 - **Regenerated:** the gallery (bfcfbaa; the READMEs show its
   `brasilia.png` from `main`) and both example projects (3306efc).
-  `example-projects/images/` holds old PNGs with no project folder
-  behind them, referenced nowhere; they stay as they are (also mirrored).
+  `example-projects/images/` held old PNGs with no project folder behind
+  them, referenced nowhere and also mirrored; deleted (owner).
 - **Trap: saved project folders keep the mirrored geometry.** The spec is
   unchanged, so the stale-spec check cannot see it and `--project` redraws
   the old `polylines.npz`. Folders from ≤ 0.5.1 need `--regenerate`.
