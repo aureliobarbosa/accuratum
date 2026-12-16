@@ -269,11 +269,12 @@ def place_labels(
     for poly, text in zip(polylines, dayline_labels):
         if text is None or poly.metadata.get("kind") != "dayline" or len(poly.xs) == 0:
             continue
+        runs_right = poly.xs[0] <= poly.xs[-1]
         _try_place(
             float(poly.xs[0]),
             float(poly.ys[0]),
             text,
-            ha="right",
+            ha="right" if runs_right else "left",
             va="center",
             kind="dayline",
             selector=_selector_for(poly, "start"),
@@ -285,7 +286,7 @@ def place_labels(
             float(poly.xs[-1]),
             float(poly.ys[-1]),
             text,
-            ha="left",
+            ha="left" if runs_right else "right",
             va="center",
             kind="dayline",
             selector=_selector_for(poly, "end"),

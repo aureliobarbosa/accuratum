@@ -5,8 +5,10 @@ No astropy, no datetimes, no spec types. This is the interface that
 future sundial types (vertical wall, equatorial, analemmatic) will
 parallel.
 
-Convention: +y points geographic north, -x points east
-(az=90° east → x = -sin(90°) = -1).
+Convention: the ground seen from above, turned 180° so that +y points
+geographic south and +x points west, as the default compass rose (S up)
+shows. The sun at az=90° (east) casts the shadow west, to x = +1. It must
+stay a rotation, never a mirror image (issue #27).
 """
 
 import numpy as np
@@ -25,4 +27,4 @@ def project(
     alt_rad = np.deg2rad(alt_deg)
     az_rad = np.deg2rad(az_deg)
     shadow_length = plumb_length / np.tan(alt_rad)
-    return -shadow_length * np.sin(az_rad), shadow_length * np.cos(az_rad)
+    return shadow_length * np.sin(az_rad), shadow_length * np.cos(az_rad)

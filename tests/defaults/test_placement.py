@@ -42,6 +42,15 @@ def test_dayline_label_at_both_endpoints_with_correct_alignment():
     assert right.selector == {"kind": "dayline", "date": "2026-01-15", "end": "end"}
 
 
+def test_dayline_running_right_to_left_keeps_its_labels_outside():
+    # Day lines start at sunrise; with south up the morning end is on the right.
+    polys = [_dayline("2026-01-15", xs=[5.0, 0.0, -5.0], ys=[2.0, 0.0, 0.5])]
+    labels = place_labels(polys, dayline_labels=["01/15"], hourline_labels=[None], data_extent=10.0)
+    start, end = labels
+    assert start.x >= 5.0 and start.ha == "left"
+    assert end.x <= -5.0 and end.ha == "right"
+
+
 def test_hourline_labels_point_outward_on_a_line_running_up():
     # Dec→Jun frame: the first sample is the lower end. Its label goes below
     # it (va="top"), the last one above (va="bottom").
