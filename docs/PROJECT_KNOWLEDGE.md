@@ -2919,7 +2919,8 @@ Commit 9c832a9; the contract is
   address under every drawing (#38), the cookie-free usage counters (#54).
   Before that tag: the owner approves the redrawn gallery and it is
   committed (the #9 trap). After the deploy: the one-time `gcloud` steps
-  of `web/docs/USAGE.md`.
+  of `web/docs/USAGE.md`. (No `site-v0.6.0` was tagged: these go out as
+  `site-v0.6.1`, see [§ Site release 0.6.1](#site-release-061-2026-12-19).)
 - **Checks before the tag (local):** 612 library and 340 website tests,
   ruff clean. The wheel was built from a `git archive` of HEAD, because
   `uv_build` packs every file under `accuratum/`, tracked or not: a build
