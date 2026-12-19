@@ -40,7 +40,7 @@ from accuratum.core.spec import (
 )
 from accuratum.defaults.labels import DEFAULT_LABEL_LANG, LABEL_LANGUAGES
 from accuratum.defaults.overlays import default_render_hints, resolve_image_path
-from accuratum.renderers.matplotlib_backend import render
+from accuratum.renderers.matplotlib_backend import render, save
 
 GRID = GridConfig()  # the CLI's defaults: about 10 s per half-year
 PAGES = 2  # the chosen half-year and the next one
@@ -50,6 +50,8 @@ MAX_IMAGE_BYTES = 2 * 1024 * 1024
 MAX_IMAGE_SIDE = 2000  # a larger upload is shrunk to this, not refused (issue #39)
 MAX_IMAGE_PIXELS = 4096 * 4096  # refused above this, before decoding: a few kB of PNG can hold gigapixels
 PNG_DPI = 150
+PAPERS = ("a4", "a3", "letter")  # the PDF's sheet (issue #37); the library knows more
+DEFAULT_PAPER = "a4"
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 
 
@@ -74,8 +76,11 @@ class SundialRequest:
     logo: bytes | None = None
     compass: bytes | None = None
     lang: str = DEFAULT_LABEL_LANG
+    paper: str = DEFAULT_PAPER  # the PDF's sheet, landscape; the PNGs and SVGs are cropped to the drawing
 
     def __post_init__(self) -> None:
+        if self.paper not in PAPERS:
+            raise ValueError(f"paper must be one of {', '.join(PAPERS)}, got {self.paper!r}.")
         if self.lang not in LABEL_LANGUAGES:
             raise ValueError(f"lang must be one of {', '.join(LABEL_LANGUAGES)}, got {self.lang!r}.")
         for name in ("dayline_color", "hourline_color"):
@@ -207,6 +212,7 @@ class PageJob:
     texts: PageTexts
     hints: RenderHints
     lang: str
+    paper: str = DEFAULT_PAPER
 
 
 @dataclass(frozen=True)
@@ -223,7 +229,7 @@ def page_jobs(request: SundialRequest, grid: GridConfig = GRID, image_dir: Path 
     """The two half-years' jobs, in page order. Rejects a bad upload before the slow part."""
     hints = _hints(request, image_dir)
     return [
-        PageJob(spec=spec, texts=texts, hints=hints, lang=request.lang)
+        PageJob(spec=spec, texts=texts, hints=hints, lang=request.lang, paper=request.paper)
         for spec, texts in zip(_specs(request, grid), request.pages)
     ]
 
@@ -235,12 +241,16 @@ def page_plot(job: PageJob) -> Plot:
 
 
 def make_page(job: PageJob) -> PageFiles:
-    """Compute and draw one half-year. Runs in a worker process on the site."""
+    """Compute and draw one half-year. Runs in a worker process on the site.
+
+    The PDF page is the visitor's sheet, so both pages print alike (issue #37);
+    the PNG preview and the SVG are cropped to the drawing."""
     fig, _ = render(page_plot(job), job.hints)
     files = {}
     for fmt in ("png", "svg", "pdf"):
         buf = io.BytesIO()
-        fig.savefig(buf, format=fmt, dpi=PNG_DPI if fmt == "png" else "figure", bbox_inches="tight")
+        dpi = PNG_DPI if fmt == "png" else "figure"
+        save(fig, buf, format=fmt, dpi=dpi, paper=job.paper if fmt == "pdf" else None)
         files[fmt] = buf.getvalue()
     return PageFiles(**files)
 

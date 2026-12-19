@@ -131,6 +131,20 @@ def test_the_form_carries_the_label_language():
     assert _request_from_form(FORM, no_uploads).lang == "pt-BR"  # an older page sends none
 
 
+def test_the_form_carries_the_pdf_paper():
+    from accuratum_web.app import _request_from_form
+
+    no_uploads = {"logo": None, "compass": None}
+    assert _request_from_form({**FORM, "paper": "letter"}, no_uploads).paper == "letter"
+    assert _request_from_form(FORM, no_uploads).paper == "a4"  # an older page sends none
+
+
+def test_unknown_paper_is_a_422(client):
+    response = client.post("/api/sundial", data={**FORM, "paper": "../../etc"})
+    assert response.status_code == 422
+    assert "paper" in response.json()["detail"]
+
+
 def test_bad_upload_is_a_422(client):
     response = client.post("/api/sundial", data=FORM, files={"compass": ("x.svg", b"<svg/>", "image/svg+xml")})
     assert response.status_code == 422

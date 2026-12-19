@@ -167,7 +167,7 @@ PAPER_SIZES_MM: dict[str, tuple[float, float]] = {
 """Sheets a figure can be saved on, as (width, height) in mm: always landscape,
 since the drawing and its header are wider than tall."""
 PAPER_MARGIN_MM = 10.0  # kept free on every side of the sheet
-DEFAULT_DPI = 200  # PNG resolution; vector formats ignore it
+DEFAULT_DPI = 200  # PNG resolution, and that of the images embedded in a PDF or SVG
 
 
 def _check_paper(paper: str) -> tuple[float, float]:
@@ -228,7 +228,7 @@ def save(
     fname: str | PathLike | IO[bytes],
     *,
     paper: str | None = None,
-    dpi: float = DEFAULT_DPI,
+    dpi: float | str = DEFAULT_DPI,
     format: str | None = None,
 ) -> None:
     """Save *fig*; the extension of *fname*, or *format*, picks PNG, PDF or SVG.

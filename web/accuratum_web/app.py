@@ -27,6 +27,7 @@ from accuratum.core.spec import GridConfig
 from accuratum.defaults.labels import DEFAULT_LABEL_LANG
 from accuratum.defaults.overlays import ACCURATUM_LOGO, DEFAULT_OVERLAYS, resolve_image_path
 from accuratum_web.sundial import (
+    DEFAULT_PAPER,
     GRID,
     MAX_IMAGE_BYTES,
     PageTexts,
@@ -118,6 +119,7 @@ def _request_from_form(form, uploads: dict[str, bytes | None]) -> SundialRequest
             hourline_color=form["hourline_color"],
             pages=tuple(PageTexts(form.get(f"title{i}", ""), form.get(f"subtitle{i}", "")) for i in (0, 1)),
             lang=form.get("lang", DEFAULT_LABEL_LANG),
+            paper=form.get("paper", DEFAULT_PAPER),  # an older page sends none
             **uploads,
         )
     except KeyError as exc:

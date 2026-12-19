@@ -15,6 +15,7 @@ from accuratum_web.sundial import (
     MAX_IMAGE_PIXELS,
     MAX_IMAGE_SIDE,
     MAX_TEXT_LENGTH,
+    PNG_DPI,
     PageTexts,
     SundialRequest,
     build_pages,
@@ -156,6 +157,38 @@ def test_make_sundial_returns_two_pngs_and_a_two_page_pdf():
     assert all(png.startswith(b"\x89PNG") for png in result.pngs)
     assert result.pdf.startswith(b"%PDF")
     assert len(re.findall(rb"/Type\s*/Page\b", result.pdf)) == 2
+
+
+PT_PER_MM = 72 / 25.4
+
+
+def _page_sizes(pdf: bytes) -> list[tuple[float, float]]:
+    pages = PdfReader(io.BytesIO(pdf)).pages
+    return [(round(float(page.mediabox.width), 2), round(float(page.mediabox.height), 2)) for page in pages]
+
+
+@pytest.mark.parametrize("lat, lon", [(-15.78, -47.92), (51.5, -0.12)])
+def test_both_pdf_pages_are_one_a4_sheet_by_default(lat, lon):
+    # Issue #37: each page was cropped to its own drawing, so the sizes differed.
+    sizes = _page_sizes(make_sundial(_request(lat=lat, lon=lon), grid=FAST_GRID).pdf)
+    assert sizes == [(round(297 * PT_PER_MM, 2), round(210 * PT_PER_MM, 2))] * 2
+
+
+def test_the_visitor_picks_the_pdf_paper():
+    sizes = _page_sizes(make_sundial(_request(paper="letter"), grid=FAST_GRID).pdf)
+    assert sizes == [(round(279.4 * PT_PER_MM, 2), round(215.9 * PT_PER_MM, 2))] * 2
+
+
+@pytest.mark.parametrize("paper", ["b5", "A4", "", None, 4])
+def test_paper_must_be_one_the_site_offers(paper):
+    with pytest.raises(ValueError, match="paper"):
+        _request(paper=paper)
+
+
+def test_the_png_preview_stays_cropped_to_the_drawing():
+    """Only the PDF goes on paper: the previews show the drawing, not a sheet's margins."""
+    with Image.open(io.BytesIO(make_sundial(_request(), grid=FAST_GRID).pngs[0])) as img:
+        assert img.width < 297 / 25.4 * PNG_DPI * 0.9
 
 
 def test_make_sundial_zips_one_svg_per_half_year_named_by_its_months():
