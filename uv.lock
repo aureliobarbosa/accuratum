@@ -46,7 +46,7 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "accuratum-web"
-version = "0.6.0"
+version = "0.6.1"
 source = { editable = "web" }
 dependencies = [
     { name = "accuratum" },
