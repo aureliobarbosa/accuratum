@@ -22,7 +22,15 @@ from timezonefinder import timezone_at
 
 from accuratum import cli
 from accuratum.core.project_io import PROJECT_FILE
-from accuratum.core.spec import DAY_STEP_RANGE, MAX_LATITUDE, MAX_YEAR, MIN_YEAR, GridConfig, half_year_on
+from accuratum.core.spec import (
+    DAY_STEP_RANGE,
+    HORIZON_DEGREES_RANGE,
+    MAX_LATITUDE,
+    MAX_YEAR,
+    MIN_YEAR,
+    GridConfig,
+    half_year_on,
+)
 from accuratum.defaults.labels import DEFAULT_LABEL_LANG, LABEL_LANGUAGES
 from accuratum.location import find_place
 from accuratum.renderers.matplotlib_backend import PAPER_SIZES_MM
@@ -193,7 +201,7 @@ def _ask_options(ask: Ask, say: Say, place: _Place) -> tuple[list[str], str, lis
     title = ask(f"Title above the drawing [{place.name or 'the coordinates'}]: ").strip()
     if title:
         after += [f"--title={title}"] if title.startswith("-") else ["--title", title]
-    if _yes(ask, say, "Advanced options (label language, day-line spacing)?", False):
+    if _yes(ask, say, "Advanced options (label language, day-line spacing, lowest sun altitude)?", False):
         lang = _pick(ask, say, "Language of the date labels", LABEL_LANGUAGES, DEFAULT_LABEL_LANG)
         if lang != DEFAULT_LABEL_LANG:
             after += ["--label-lang", lang]
@@ -201,6 +209,12 @@ def _ask_options(ask: Ask, say: Say, place: _Place) -> tuple[list[str], str, lis
         days = _int(ask, say, "Days between day lines", default_days, *DAY_STEP_RANGE)
         if days != default_days:
             after += ["--dayline-spacing", str(days)]
+        default_cut = round(GridConfig().horizon_degrees)
+        low, high = (round(d) for d in HORIZON_DEGREES_RANGE)
+        say("A higher lowest sun altitude gives shorter shadows (a smaller dial) but fewer early and late hours.")
+        cut = _int(ask, say, "Lowest sun altitude drawn, in degrees", default_cut, low, high)
+        if cut != default_cut:
+            after += ["--min-sun-altitude", str(cut)]
     return flags, kind, after
 
 

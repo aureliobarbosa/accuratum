@@ -94,6 +94,7 @@ def test_coordinates_both_half_years_and_every_option():
             "y",  # advanced
             "en",
             "14",
+            "20",  # lowest sun altitude (issue #40)
             "",  # run now
         ]
     )
@@ -102,6 +103,7 @@ def test_coordinates_both_half_years_and_every_option():
 
     common = ["--orientation", "north-up", "--hourline-spacing", "60"]
     tail = ["--paper", "a4", "--title", "My dial", "--label-lang", "en", "--dayline-spacing", "14"]
+    tail += ["--min-sun-altitude", "20"]
     assert s.runs == [
         ["--lat-long=-15.78,-47.92", "--year", "2027", "--period", "0", *common]
         + ["-o", "lat-15.78_lon-47.92_2027_p0/accuratum.pdf", *tail],
