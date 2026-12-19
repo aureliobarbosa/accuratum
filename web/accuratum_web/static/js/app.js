@@ -14,7 +14,8 @@ const state = {
   resultPages: null, // the two half-years of the result
   halfYears: null, // [{year, period, start, end}] at the place, from api/half-years
   seconds: null, // how long the last sundial took, request to response
-  images: { logo: null, compass: null }, // File, or null for the default
+  images: { logo: null, compass: null }, // the visitor's File for each, kept while another choice is shown
+  thumbs: { logo: null, compass: null }, // their data: URIs, for the thumbnails
   downloadUrls: [], // blob: URLs of the PDF and the SVG ZIP, revoked on the next result
 };
 
@@ -154,22 +155,14 @@ async function search(event) {
 }
 
 // --- details -----------------------------------------------------------------
+// Four fieldsets (issue #50): the half-years and paper, then Design, Images and
+// Texts, each sent as names the server turns into colors, images and texts.
 
 const form = () => $("#details-form");
-const edited = new Set(); // title/subtitle fields the visitor has typed in
+const IMAGES = ["logo", "compass"]; // the images a visitor may upload
+let titleEdited = false; // the visitor typed a title of their own
 
-let halfYearsFor = null; // "lat,lon" of the half-years loaded or on their way
-
-function formatDate(iso) {
-  // An ISO date (yyyy-mm-dd) written the language's usual way (details.dateFormat, e.g. dd/mm/yyyy).
-  const [year, month, day] = iso.split("-");
-  return I18N.t("details.dateFormat").replace("dd", day).replace("mm", month).replace("yyyy", year);
-}
-
-function subtitleFor(half) {
-  // The exact solstices' local dates, from the server, written the visitor's way (issue #19).
-  return `${formatDate(half.start)} → ${formatDate(half.end)}`;
-}
+let halfYearsFor = null; // "lat,lon,lang" of the half-years loaded or on their way
 
 function halfYearName(half) {
   const years = { from: half.start.slice(0, 4), to: half.end.slice(0, 4) };
@@ -184,17 +177,19 @@ function forgetHalfYears() {
 
 async function loadHalfYears() {
   // The half-year in progress at the place and the ones after it (issue #5),
-  // with their solstices' local dates. The server knows the place's timezone.
+  // with their solstices' local dates and each kind of subtitle in the page's
+  // language (issue #50). The server knows the place's timezone.
   const { lat, lon } = state.place;
-  const key = `${lat},${lon}`;
+  const params = { lat, lon, lang: I18N.lang };
+  const key = `${lat},${lon},${params.lang}`;
   if (halfYearsFor === key) return;
   halfYearsFor = key;
   const status = $("#details-status");
   try {
-    const response = await fetch(`api/half-years?${new URLSearchParams({ lat, lon })}`);
+    const response = await fetch(`api/half-years?${new URLSearchParams(params)}`);
     if (!response.ok) throw new Error(`${response.status}`);
     const body = await response.json();
-    if (halfYearsFor !== key) return; // another place was chosen meanwhile
+    if (halfYearsFor !== key) return; // another place or language was chosen meanwhile
     state.halfYears = body.half_years;
     if (status.textContent === I18N.t("details.network")) status.textContent = "";
     fillHalfYears();
@@ -207,11 +202,13 @@ async function loadHalfYears() {
 
 function fillHalfYears() {
   // Each half-year followed by another in the list can start the two pages.
-  // The first one, the default, is the half-year in progress.
+  // The first one, the default, is the half-year in progress; a reload for a
+  // new language keeps the visitor's choice.
   const select = form().first_half_year;
+  const kept = select.value;
   const choices = state.halfYears.slice(0, -1);
   select.replaceChildren(...choices.map((half, i) => new Option(halfYearName(half), String(i))));
-  select.value = "0";
+  select.value = kept && Number(kept) < choices.length ? kept : "0";
   resetTitles();
 }
 
@@ -223,14 +220,12 @@ function chosenPages() {
 }
 
 function labelPages() {
-  // Names follow the language; the headings follow the pages' order.
+  // Names follow the language; the result's captions follow the pages' order.
   if (state.halfYears) {
     for (const option of form().first_half_year.options) {
       option.textContent = halfYearName(state.halfYears[Number(option.value)]);
     }
   }
-  const pages = chosenPages();
-  [0, 1].forEach((i) => ($(`#page-label${i}`).textContent = pages ? halfYearName(pages[i]) : ""));
   if (state.resultPages) {
     [0, 1].forEach((i) => ($(`#preview-label${i}`).textContent = halfYearName(state.resultPages[i])));
   }
@@ -242,21 +237,38 @@ function fillDetails() {
 }
 
 function resetTitles() {
-  const f = form();
-  const pages = chosenPages();
-  for (const i of [0, 1]) {
-    if (state.place && !edited.has(`title${i}`)) f[`title${i}`].value = placeLabel();
-    if (pages && !edited.has(`subtitle${i}`)) f[`subtitle${i}`].value = subtitleFor(pages[i]);
-  }
+  // The title is the place until the visitor writes their own; the subtitles come from the server.
+  if (state.place && !titleEdited) form().elements.title.value = placeLabel(); // elements: a form's own .title is its tooltip
   labelPages();
+}
+
+function checked(name) {
+  return form().querySelector(`input[name="${name}"]:checked`);
+}
+
+function showImage(box) {
+  // The thumbnail of the chosen image: the package's, the visitor's, or none.
+  const name = box.dataset.name;
+  const thumb = box.querySelector(".thumb");
+  const choice = checked(`${name}_choice`);
+  let src = null;
+  if (choice.value === "custom") src = state.thumbs[name];
+  else if (choice.value !== "none") {
+    const northUp = checked("orientation").value === "north_up";
+    src = northUp && choice.dataset.srcNorthUp ? choice.dataset.srcNorthUp : choice.dataset.src;
+  }
+  thumb.hidden = !src;
+  if (src) thumb.src = src;
+  box.querySelector(".thumb-box").classList.toggle("empty", !src);
 }
 
 function setupImageChoice(box) {
   const name = box.dataset.name;
-  const thumb = box.querySelector("img");
   const input = box.querySelector("input[type=file]");
-  const remove = box.querySelector(".remove"); // the red badge: shown only on a chosen image
-  const defaultSrc = thumb.src;
+  const custom = box.querySelector('input[value="custom"]');
+  box.addEventListener("change", (event) => {
+    if (event.target.type === "radio") showImage(box);
+  });
   input.addEventListener("change", () => {
     const file = input.files[0];
     const status = $("#details-status");
@@ -269,21 +281,17 @@ function setupImageChoice(box) {
     } else {
       state.images[name] = file;
       state.result = null;
+      custom.checked = true;
       const reader = new FileReader(); // a data: URI; the CSP allows no blob: images
       reader.onload = () => {
-        thumb.src = reader.result;
-        remove.hidden = false;
+        state.thumbs[name] = reader.result;
+        showImage(box);
       };
       reader.readAsDataURL(file);
     }
     input.value = "";
   });
-  remove.addEventListener("click", () => {
-    state.images[name] = null;
-    state.result = null;
-    thumb.src = defaultSrc;
-    remove.hidden = true;
-  });
+  showImage(box);
 }
 
 function errorMessage(status, body) {
@@ -302,16 +310,24 @@ async function generate(event) {
     status.textContent = I18N.t("details.network"); // the half-years never arrived
     return;
   }
+  for (const name of IMAGES) {
+    if (checked(`${name}_choice`).value === "custom" && !state.images[name]) {
+      status.textContent = I18N.t(name === "logo" ? "images.needLogo" : "images.needCompass");
+      return;
+    }
+  }
   const data = new FormData();
   data.set("lat", state.place.lat);
   data.set("lon", state.place.lon);
   data.set("year", pages[0].year); // the first page; the server adds the next half-year
   data.set("period", pages[0].period);
-  for (const name of ["paper", "dayline_color", "hourline_color", "title0", "subtitle0", "title1", "subtitle1"]) {
-    data.set(name, f[name].value);
+  for (const name of ["paper", "title", "subtitle_kind", "design", "orientation", "logo_choice", "compass_choice"]) {
+    data.set(name, f.elements[name].value); // a radio group's value is its checked one
   }
-  data.set("lang", I18N.lang); // the date labels follow the page's language
-  for (const [name, file] of Object.entries(state.images)) if (file) data.set(name, file);
+  data.set("lang", I18N.lang); // the date labels and subtitles follow the page's language
+  for (const name of IMAGES) {
+    if (checked(`${name}_choice`).value === "custom") data.set(name, state.images[name]);
+  }
 
   button.disabled = true;
   button.classList.add("busy");
@@ -332,7 +348,7 @@ async function generate(event) {
     }
     status.textContent = "";
     state.seconds = (performance.now() - started) / 1000;
-    showResult(body, f.title0.value, pages);
+    showResult(body, f.elements.title.value, pages);
   } catch {
     status.textContent = I18N.t("details.network");
   } finally {
@@ -340,6 +356,126 @@ async function generate(event) {
     button.disabled = false;
     button.classList.remove("busy");
   }
+}
+
+// --- settings panels (issue #50) ----------------------------------------------
+// Each fieldset's badge opens one modal dialog listing every setting the
+// fieldset applies, read from the form and the markup, so it says what is drawn.
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function swatch(color, style) {
+  // A short sample of a line: the color and the dashes, as on the drawing.
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "swatch");
+  svg.setAttribute("viewBox", "0 0 32 8");
+  svg.setAttribute("width", "32");
+  svg.setAttribute("height", "8");
+  svg.setAttribute("aria-hidden", "true");
+  const line = document.createElementNS(SVG_NS, "line");
+  for (const [k, v] of Object.entries({ x1: 0, y1: 4, x2: 32, y2: 4, stroke: color, "stroke-width": 2 })) {
+    line.setAttribute(k, v);
+  }
+  if (style === "dashed") line.setAttribute("stroke-dasharray", "6 4");
+  svg.append(line);
+  return svg;
+}
+
+function lineRow(key, color, style) {
+  const value = document.createElement("span");
+  value.append(swatch(color, style), ` ${color}, ${I18N.t(`config.${style}`)}`);
+  return [I18N.t(key), value];
+}
+
+function designRows() {
+  const choice = checked("design");
+  const d = choice.dataset;
+  const width = form().querySelector('[data-section="design"]').dataset.lineWidth;
+  return [
+    [I18N.t("design.legend"), I18N.t(`design.${choice.value}`)],
+    lineRow("config.dayLines", d.daylineColor, d.daylineStyle),
+    lineRow("config.hourLines", d.hourlineColor, "solid"),
+    [I18N.t("config.labels"), I18N.t(d.labelColorFromLine === "true" ? "config.labelsInLineColor" : "config.labelsBlack")],
+    [I18N.t("config.lineWidth"), I18N.t("config.points", { size: width })],
+  ];
+}
+
+function imageValue(name) {
+  const choice = checked(`${name}_choice`);
+  if (choice.value === "custom") {
+    return state.images[name] ? I18N.t("config.yourFile", { file: state.images[name].name }) : I18N.t("config.noFile");
+  }
+  return choice.closest("label").textContent.trim();
+}
+
+function imageRows() {
+  const boxes = (name) => form().querySelector(`.image-choice[data-name="${name}"]`);
+  const orientation = checked("orientation").value === "north_up" ? "config.northUp" : "config.southUp";
+  const compass = checked("compass_choice").value === "standard"
+    ? `${imageValue("compass")} (${I18N.t(checked("orientation").value === "north_up" ? "images.northUp" : "images.southUp")})`
+    : imageValue("compass");
+  return [
+    [I18N.t("details.logo"), imageValue("logo")],
+    [I18N.t("config.position"), I18N.t("config.logoPlace", { size: boxes("logo").dataset.size })],
+    [I18N.t("images.orientation"), I18N.t(orientation)],
+    [I18N.t("details.compass"), compass],
+    [I18N.t("config.position"), I18N.t("config.compassPlace", { size: boxes("compass").dataset.size })],
+    [I18N.t("config.uploads"), I18N.t("config.uploadRules")],
+  ];
+}
+
+function textRows() {
+  const f = form();
+  const sizes = f.querySelector('[data-section="texts"]').dataset;
+  const kind = f.subtitle_kind;
+  const rows = [
+    [I18N.t("details.title"), f.elements.title.value.trim() ? f.elements.title.value : I18N.t("config.noTitle")],
+    [I18N.t("details.subtitle"), kind.options[kind.selectedIndex].textContent],
+  ];
+  const pages = chosenPages();
+  if (pages) {
+    for (const half of pages) {
+      rows.push([I18N.t("config.subtitleOf", { page: halfYearName(half) }), half.subtitles[kind.value]]);
+    }
+  }
+  rows.push([I18N.t("config.fontSizes"), I18N.t("config.fontSizesValue", { title: sizes.titleSize, subtitle: sizes.subtitleSize })]);
+  return rows;
+}
+
+const CONFIG_ROWS = { design: designRows, images: imageRows, texts: textRows };
+
+function openConfig(section, badge) {
+  const dialog = $("#config-dialog");
+  dialog.dataset.section = section;
+  $("#config-heading").textContent = I18N.t(`config.${section}`);
+  const items = CONFIG_ROWS[section]().flatMap(([term, value]) => {
+    const dt = document.createElement("dt");
+    dt.textContent = term;
+    const dd = document.createElement("dd");
+    dd.append(value);
+    return [dt, dd];
+  });
+  $("#config-list").replaceChildren(...items);
+  dialog.opener = badge;
+  if (!dialog.open) dialog.showModal();
+}
+
+function setupConfig() {
+  const dialog = $("#config-dialog");
+  document.querySelectorAll(".config-badge").forEach((badge) =>
+    badge.addEventListener("click", () => openConfig(badge.dataset.config, badge)),
+  );
+  $("#config-close").addEventListener("click", () => dialog.close());
+  // A click on the backdrop, outside the dialog's box, closes it too.
+  dialog.addEventListener("click", (event) => {
+    const box = dialog.getBoundingClientRect();
+    const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+    if (event.target === dialog && !inside) dialog.close();
+  });
+  dialog.addEventListener("close", () => dialog.opener && dialog.opener.focus());
+  document.addEventListener("languagechange", () => {
+    if (dialog.open) openConfig(dialog.dataset.section, dialog.opener);
+  });
 }
 
 // --- result ------------------------------------------------------------------
@@ -506,7 +642,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!$("#view-location").hidden) showMap();
     showElapsed();
     showVersions();
-    resetTitles(); // untouched subtitles follow the language's date format; half-year names too
+    if (state.place) loadHalfYears(); // the subtitles, in the new language
+    resetTitles(); // the half-year names follow the language
   });
 
   $("#search-form").addEventListener("submit", search);
@@ -516,14 +653,19 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#download-svg").addEventListener("click", () => countDownload("svg"));
   form().addEventListener("input", (event) => {
     const name = event.target.name || "";
-    if (/^(sub)?title[01]$/.test(name)) edited.add(name);
+    if (name === "title") titleEdited = true;
     if (name === "first_half_year") resetTitles();
     if (name) state.result = null;
+  });
+  form().addEventListener("change", (event) => {
+    // The standard compass turns with the drawing.
+    if (event.target.name === "orientation") showImage($('.image-choice[data-name="compass"]'));
   });
   window.addEventListener("hashchange", route);
   route();
   // After routing: a broken image choice (say, a stale cached file) must not leave a blank page.
-  document.querySelectorAll(".image-choice").forEach(setupImageChoice);
+  document.querySelectorAll(".image-choice[data-name]").forEach(setupImageChoice);
+  setupConfig();
   setupGallery();
   loadVersions();
 });

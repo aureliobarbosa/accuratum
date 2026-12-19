@@ -67,7 +67,7 @@ a { color: var(--accent); }
 .github { display: inline-flex; color: var(--text); }
 .github:hover { color: var(--accent); }
 
-select, input:not([type="color"]):not([type="file"]) {
+select, input:not([type="radio"]):not([type="file"]) {
   font: inherit;
   color: var(--text);
   background: var(--surface);
@@ -75,15 +75,6 @@ select, input:not([type="color"]):not([type="file"]) {
   border-radius: var(--radius);
   padding: 0.45rem 0.6rem;
 }
-input[type="color"] {
-  width: 3.5rem;
-  height: 2.25rem;
-  padding: 2px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
 /* --- views --- */
 .view { max-width: 1000px; margin: 0 auto; padding: 1.5rem var(--gutter) 3rem; }
 .view[hidden], [hidden] { display: none !important; }
@@ -194,61 +185,89 @@ fieldset {
 legend { padding: 0 0.5rem; font-weight: 600; }
 #details-form label { display: block; margin-top: 0.75rem; }
 #details-form label > span { display: block; margin-bottom: 0.25rem; color: var(--muted); font-size: 0.9rem; }
-#details-form input:not([type="color"]):not([type="file"]) { width: 100%; }
-.periods { display: grid; gap: 0; grid-template-columns: 1fr; }
-
-.color-choice { margin-top: 0.75rem; }
-.color-choice > span { display: block; color: var(--muted); font-size: 0.9rem; }
-.color-pickers { display: flex; gap: 1.5rem; margin-top: 0.5rem; }
-#details-form .color-pickers label {
-  display: flex;
-  flex-direction: column;
+#details-form input:not([type="radio"]):not([type="file"]) { width: 100%; }
+/* Design, Images and Texts (issue #50): each fieldset has a settings badge at its top right. */
+fieldset.configurable { position: relative; padding-right: 3rem; }
+.config-badge {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.5rem;
+  width: 2rem; /* above WCAG 2.2's 24 px minimum target */
+  height: 2rem;
+  padding: 0;
+  display: inline-flex;
   align-items: center;
-  margin-top: 0;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--accent);
+  cursor: pointer;
 }
-#details-form .color-pickers label > span { margin: 0.25rem 0 0; }
+.config-badge:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+
+.design-list { display: grid; gap: 0.5rem; grid-template-columns: 1fr; margin-top: 0.5rem; }
+#details-form label.design-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+#details-form label.design-option:has(input:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+.design-option input { margin: 0; flex: 0 0 auto; }
+.design-sample { flex: 0 0 auto; }
+.design-name { display: flex; flex-direction: column; }
+.design-name small { color: var(--muted); }
 
 .image-choice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1.5rem; /* a wide column gap keeps the remove badge clear of Customize */
+  gap: 0.5rem 1rem;
   margin-top: 0.75rem;
 }
-.image-choice > span { flex: 0 0 100%; color: var(--muted); font-size: 0.9rem; }
-#details-form .image-choice label.button { display: inline-flex; margin-top: 0; }
-#details-form .image-choice label.button > span { display: inline; margin: 0; color: inherit; font-size: inherit; }
+.image-choice .choice-label { flex: 0 0 100%; color: var(--muted); font-size: 0.9rem; }
+.choices { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.25rem; }
+#details-form .choices label { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; }
+#details-form .choices label > span { display: inline; margin: 0; color: inherit; font-size: inherit; }
+.custom-choice { display: inline-flex; align-items: center; gap: 0.5rem; }
+#details-form .custom-choice label.button { min-height: 2rem; padding: 0.2rem 0.75rem; }
 .thumb-box {
-  /* one fixed, invisible box, so the buttons beside the thumbnails line up: a 96x64
-     picture area plus, at the top and right, the corner the remove badge sticks out into */
-  width: 108px;
-  height: 76px;
-  padding: 12px 12px 0 0;
+  /* one fixed box, so the choices beside the thumbnails line up */
+  width: 96px;
+  height: 64px;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.thumb-frame { position: relative; display: inline-block; } /* the picture's own size */
+.thumb-box.empty { border: 1px dashed var(--border); border-radius: var(--radius); }
 .thumb { display: block; max-width: 96px; max-height: 64px; }
-.thumb-frame .remove {
-  /* a "close badge": a red circle with an x on the picture's top right corner */
-  position: absolute;
-  top: -12px;
-  right: -12px;
-  width: 24px; /* WCAG 2.2's minimum target size */
-  height: 24px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid var(--surface);
-  border-radius: 50%;
-  background: #d93025;
-  color: #ffffff;
-  font: 700 15px/1 system-ui, sans-serif;
-  cursor: pointer;
+
+/* The settings of a fieldset, in a modal dialog. */
+.config-dialog {
+  width: min(34rem, calc(100vw - 2rem));
+  padding: 1.25rem 1.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.2);
 }
-.thumb-frame .remove:hover { background: #b3261e; }
+.config-dialog::backdrop { background: rgb(0 0 0 / 0.35); }
+.config-dialog h3 { margin: 0 0 0.75rem; font-size: 1.15rem; }
+.config-dialog .actions { margin-top: 1rem; justify-content: flex-end; }
+.config-list { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1rem; margin: 0; }
+.config-list dt { color: var(--muted); }
+.config-list dd { margin: 0; overflow-wrap: anywhere; }
+.swatch { vertical-align: middle; }
 
 /* --- submit spinner --- */
 .spinner { display: none; }
@@ -276,6 +295,6 @@ legend { padding: 0 0.5rem; font-weight: 600; }
   .view { padding-top: 2rem; }
   .hero-logo { width: 340px; }
   .hero { padding: 3rem 0; }
-  .periods { grid-template-columns: 1fr 1fr; gap: 1rem; }
-  .image-choice > span { flex: 0 0 8rem; }
+  .design-list { grid-template-columns: 1fr 1fr; }
+  .image-choice .choice-label { flex: 0 0 8rem; }
 }

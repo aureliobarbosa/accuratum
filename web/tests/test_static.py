@@ -75,58 +75,8 @@ def test_the_brand_is_the_only_home_link_in_the_top_bar():
 CSS = (STATIC / "css" / "site.css").read_text(encoding="utf-8")
 
 
-def _image_choice(name: str) -> str:
-    # From the opening tag to the closing tag of the image's whole block.
-    return re.search(rf'<div class="image-choice" data-name="{name}">.*?</label>\s*</div>', HTML, re.S).group(0)
-
-
 def _css_rule(selector: str) -> str:
     return re.search(rf"(?m)^{re.escape(selector)} \{{(.*?)\}}", CSS, re.S).group(1)
-
-
-@pytest.mark.parametrize("name", ["logo", "compass"])
-def test_each_image_button_just_says_customize(name):
-    # Issue #35: the image beside it already names it, so the button says no more.
-    assert 'data-i18n="details.customize"' in _image_choice(name)
-    assert LOCALES["en"]["details.customize"] == "Customize"
-
-
-def test_the_image_thumbnails_share_one_box_so_the_buttons_line_up():
-    # Issue #35: thumbnails of different widths pushed the Customize buttons out of line.
-    box = _css_rule(".thumb-box")
-    assert re.search(r"(?<!-)width:\s*\d", box)
-    assert re.search(r"(?<!-)height:\s*\d", box)
-    # ...and the box itself is invisible: no background, no border.
-    assert "background" not in box
-    assert "border" not in box
-
-
-@pytest.mark.parametrize("name", ["logo", "compass"])
-def test_a_remove_badge_on_the_image_replaces_the_use_default_button(name):
-    # A custom image gets a red round "x" on its top right corner that brings the default back.
-    choice = _image_choice(name)
-    assert "details.useDefault" not in choice and "reset" not in choice
-    assert all("details.useDefault" not in table for table in LOCALES.values())
-    # The badge sits in a frame the size of the picture itself, inside the fixed box.
-    frame = re.search(r'<div class="thumb-box">\s*<div class="thumb-frame">(.*?)</div>\s*</div>', choice, re.S)
-    assert '<img class="thumb"' in frame.group(1)
-    badge = re.search(r"<button[^>]*>.*?</button>", frame.group(1), re.S).group(0)
-    assert 'type="button"' in badge and 'class="remove"' in badge
-    assert " hidden" in badge  # shown only once an image is chosen
-    assert 'data-i18n-title="details.removeImage"' in badge  # its tooltip and its accessible name
-    assert '<span aria-hidden="true">×</span>' in badge
-
-
-def test_the_remove_badge_is_a_red_circle_on_the_pictures_top_right_corner():
-    assert "position: relative" in _css_rule(".thumb-frame")
-    assert "display: inline-block" in _css_rule(".thumb-frame")  # shrinks to the picture
-    thumb = _css_rule(".thumb")
-    assert "max-width" in thumb and "max-height" in thumb and "display: block" in thumb
-    badge = _css_rule(".thumb-frame .remove")
-    assert "position: absolute" in badge
-    assert re.search(r"top: -\d", badge) and re.search(r"right: -\d", badge)
-    assert "border-radius: 50%" in badge
-    assert re.search(r"background: #[c-f][0-9a-f][0-4][0-9a-f][0-4][0-9a-f];", badge)  # a red
 
 
 def _px(value: str) -> float:
@@ -138,30 +88,201 @@ def _declaration(rule: str, name: str) -> str:
     return re.search(rf"(?<![-\w]){name}:\s*([^;]+);", rule).group(1)
 
 
-def test_the_remove_badge_is_big_enough_and_keeps_clear_of_the_customize_button():
-    badge = _css_rule(".thumb-frame .remove")
-    # WCAG 2.2, 2.5.8 Target Size (Minimum): at least 24 by 24 CSS pixels.
-    assert _px(_declaration(badge, "width")) >= 24 and _px(_declaration(badge, "height")) >= 24
-    # The box reserves the corner the badge sticks out into, so it never reaches the gap...
+DETAILS = re.search(r'<section id="view-details".*?</section>', HTML, re.S).group(0)
+
+
+def _fieldset(section: str) -> str:
+    return re.search(rf'<fieldset class="configurable" data-section="{section}".*?</fieldset>', DETAILS, re.S).group(0)
+
+
+def _radios(name: str) -> list[str]:
+    return re.findall(rf'<input type="radio" name="{name}" value="([^"]+)"', DETAILS)
+
+
+def _checked(name: str) -> str:
+    (value,) = re.findall(rf'<input type="radio" name="{name}" value="([^"]+)" checked', DETAILS)
+    return value
+
+
+def _function(name: str) -> str:
+    return re.search(rf"(?:async )?function {name}\(.*?\n}}", JS, re.S).group(0)
+
+
+# --- the details form (issue #50): Design, Images and Texts ---------------------
+
+
+def test_the_details_form_has_the_design_images_and_texts_fieldsets_in_that_order():
+    sections = re.findall(r'<fieldset class="configurable" data-section="(\w+)"', DETAILS)
+    assert sections == ["design", "images", "texts"]
+    for section in sections:
+        assert f'<legend data-i18n="{section}.legend"></legend>' in _fieldset(section)
+    assert [LOCALES["en"][f"{s}.legend"] for s in sections] == ["Design", "Images", "Texts"]
+
+
+def test_the_designs_are_the_servers_with_their_exact_colors_classic_checked():
+    from accuratum_web.sundial import DEFAULT_DESIGN, DESIGNS
+
+    assert _radios("design") == list(DESIGNS)
+    assert _checked("design") == DEFAULT_DESIGN
+    for name, design in DESIGNS.items():
+        tag = re.search(rf'<input type="radio" name="design" value="{name}"[^>]*>', DETAILS, re.S).group(0)
+        assert f'data-dayline-color="{design.dayline_color}"' in tag
+        assert f'data-hourline-color="{design.hourline_color}"' in tag
+        assert f'data-dayline-style="{design.dayline_style}"' in tag
+        assert f'data-label-color-from-line="{str(design.label_color_from_line).lower()}"' in tag
+
+
+def test_each_design_shows_a_sample_of_its_two_lines():
+    from accuratum_web.sundial import DESIGNS
+
+    options = re.findall(r'<label class="design-option">(.*?)</label>', _fieldset("design"), re.S)
+    assert len(options) == len(DESIGNS)
+    for option, (name, design) in zip(options, DESIGNS.items()):
+        sample = re.search(r'<svg class="design-sample"[^>]*aria-hidden="true">(.*?)</svg>', option, re.S).group(1)
+        day, hour = re.findall(r"<line [^>]*/>", sample)
+        assert f'stroke="{design.dayline_color}"' in day and "stroke-dasharray" in day
+        assert f'stroke="{design.hourline_color}"' in hour and "stroke-dasharray" not in hour
+        assert f'data-i18n="design.{name}"' in option and f'data-i18n="design.{name}Note"' in option
+
+
+def test_no_free_color_pickers_are_left():
+    assert 'type="color"' not in HTML
+    assert "dayline_color" not in JS and "hourline_color" not in JS
+
+
+def test_the_design_settings_name_the_librarys_line_width():
+    from accuratum.core.hints import RenderHints
+
+    assert f'data-line-width="{RenderHints().line_width:g}"' in _fieldset("design")
+
+
+def test_the_logo_is_unb_accuratum_custom_or_none_unb_checked():
+    from accuratum_web.sundial import DEFAULT_LOGO, LOGOS
+
+    assert _radios("logo_choice") == list(LOGOS)
+    assert _checked("logo_choice") == DEFAULT_LOGO
+
+
+def test_the_compass_is_standard_custom_or_none_with_an_orientation_south_up_first():
+    from accuratum.core.spec import DEFAULT_ORIENTATION, ORIENTATIONS
+    from accuratum_web.sundial import COMPASSES, DEFAULT_COMPASS
+
+    assert _radios("compass_choice") == list(COMPASSES)
+    assert _checked("compass_choice") == DEFAULT_COMPASS
+    assert _radios("orientation") == list(ORIENTATIONS)
+    assert _checked("orientation") == DEFAULT_ORIENTATION
+    # The standard compass follows the orientation, as the library's does (ADR-0013).
+    assert 'data-src="api/image/compass" data-src-north-up="api/image/compass_north_up"' in _fieldset("images")
+
+
+@pytest.mark.parametrize("name", ["logo", "compass"])
+def test_a_custom_image_has_its_own_choose_button_beside_its_choice(name):
+    block = re.search(rf'<div class="image-choice" data-name="{name}".*?</div>\s*</div>', DETAILS, re.S).group(0)
+    custom = re.search(r'<span class="custom-choice">(.*?)</span>\s*<label>', block, re.S).group(1)
+    assert f'name="{name}_choice" value="custom"' in custom
+    assert 'type="file" accept="image/png,image/jpeg"' in custom
+    assert 'data-i18n="images.choose"' in custom
+    assert '<img class="thumb"' in block
+
+
+def test_the_image_sizes_shown_are_the_librarys():
+    from accuratum.defaults.overlays import DEFAULT_OVERLAYS
+
+    for name in ("logo", "compass"):
+        size = round(DEFAULT_OVERLAYS[name].rect[2] * 100)
+        assert f'data-name="{name}" data-size="{size}"' in _fieldset("images")
+
+
+def test_the_image_thumbnails_share_one_box_so_the_choices_line_up():
+    # Issue #35: thumbnails of different widths pushed the buttons out of line.
     box = _css_rule(".thumb-box")
-    top, right, *_ = (_px(v) for v in _declaration(box, "padding").split())
-    assert -_px(_declaration(badge, "top")) <= top and -_px(_declaration(badge, "right")) <= right
-    # ...and a wide gap keeps "remove" away from "Customize".
-    row_gap, column_gap = (_px(v) for v in _declaration(_css_rule(".image-choice"), "gap").split())
-    assert column_gap >= 24
+    assert re.search(r"(?<!-)width:\s*\d", box)
+    assert re.search(r"(?<!-)height:\s*\d", box)
 
 
-def test_the_remove_badge_shows_only_for_a_chosen_image_and_restores_the_default():
-    setup = JS[JS.index("function setupImageChoice") : JS.index("function errorMessage")]
-    assert 'box.querySelector(".reset")' not in setup
-    assert "remove.hidden = false" in setup  # an image was chosen
-    assert "remove.hidden = true" in setup  # back to the default
-    assert "thumb.src = defaultSrc" in setup
+def test_choosing_a_file_picks_the_custom_choice_and_shows_it():
+    setup = _function("setupImageChoice")
+    assert "custom.checked = true" in setup
+    assert "readAsDataURL" in setup  # a data: URI; the CSP allows no blob: images
 
 
 def test_a_broken_image_widget_cannot_stop_the_page_from_showing():
     # The page routes before it wires the image choices, so an error there leaves a working page.
-    assert JS.index("  route();") < JS.index('querySelectorAll(".image-choice").forEach(setupImageChoice)')
+    assert JS.index("  route();") < JS.index('querySelectorAll(".image-choice[data-name]").forEach(setupImageChoice)')
+
+
+def test_one_title_and_a_subtitle_kind_for_both_pages():
+    from accuratum.defaults.titles import DEFAULT_SUBTITLE_KIND, SUBTITLE_KINDS
+
+    texts = _fieldset("texts")
+    assert re.findall(r'<input name="(\w+)"', texts) == ["title"]
+    assert 'maxlength="80"' in texts
+    select = re.search(r'<select name="subtitle_kind">(.*?)</select>', texts, re.S).group(1)
+    assert re.findall(r'<option value="(\w+)"', select) == list(SUBTITLE_KINDS)
+    assert re.search(r'<option value="(\w+)" selected', select).group(1) == DEFAULT_SUBTITLE_KIND
+    assert not re.search(r'name="(sub)?title[01]"', HTML)
+
+
+def test_the_text_settings_name_the_librarys_font_sizes():
+    from accuratum.core.hints import RenderHints
+
+    hints = RenderHints()
+    assert f'data-title-size="{hints.title_fontsize:g}" data-subtitle-size="{hints.subtitle_fontsize:g}"' in (
+        _fieldset("texts")
+    )
+
+
+def test_the_page_writes_no_subtitle_of_its_own():
+    # The server sends each kind's text with the half-years, in the page's language.
+    assert "lang: I18N.lang" in _function("loadHalfYears")
+    assert ".subtitles[" in JS
+    assert "dateFormat" not in JS and all("details.dateFormat" not in table for table in LOCALES.values())
+
+
+def test_a_language_change_reloads_the_subtitles():
+    handlers = re.findall(r'addEventListener\("languagechange", \(\) => \{.*?\}\);', JS, re.S)
+    assert any("loadHalfYears()" in handler for handler in handlers)
+
+
+@pytest.mark.parametrize("section", ["design", "images", "texts"])
+def test_each_fieldset_has_a_badge_that_opens_its_settings(section):
+    fieldset = _fieldset(section)
+    badge = re.search(r'<button type="button" class="config-badge"[^>]*>.*?</button>', fieldset, re.S).group(0)
+    assert f'data-config="{section}"' in badge
+    assert 'aria-haspopup="dialog"' in badge and 'aria-controls="config-dialog"' in badge
+    assert f'<span class="visually-hidden" data-i18n="config.{section}"></span>' in badge  # its accessible name
+
+
+def test_the_settings_open_in_a_modal_dialog_closed_by_esc_or_its_button():
+    dialog = re.search(r'<dialog id="config-dialog"[^>]*>.*?</dialog>', HTML, re.S).group(0)
+    assert 'aria-labelledby="config-heading"' in dialog and 'id="config-heading"' in dialog
+    assert 'data-i18n="config.close"' in dialog
+    opener = _function("openConfig")
+    assert ".showModal()" in opener  # modal: the page behind is inert, Esc closes it
+    assert "focus()" in JS[JS.index("function setupConfig") :]  # focus goes back to the badge
+
+
+def test_the_badge_is_big_enough_to_tap():
+    badge = _css_rule(".config-badge")
+    # WCAG 2.2, 2.5.8 Target Size (Minimum): at least 24 by 24 CSS pixels.
+    assert _px(_declaration(badge, "width")) >= 24 and _px(_declaration(badge, "height")) >= 24
+
+
+def test_every_design_and_line_style_has_its_words_in_every_language():
+    from accuratum_web.sundial import DESIGNS
+
+    for lang in LANGUAGES:
+        for name, design in DESIGNS.items():
+            assert f"design.{name}" in LOCALES[lang] and f"design.{name}Note" in LOCALES[lang], (lang, name)
+            assert f"config.{design.dayline_style}" in LOCALES[lang], lang
+        assert "config.solid" in LOCALES[lang]
+
+
+def test_the_sundial_request_sends_every_choice_by_name():
+    body = _function("generate")
+    names = re.search(r"for \(const name of \[(.*?)\]\)", body).group(1)
+    for name in ("paper", "title", "subtitle_kind", "design", "orientation", "logo_choice", "compass_choice"):
+        assert f'"{name}"' in names, name
 
 
 def test_the_last_details_button_says_generate():
@@ -313,28 +434,6 @@ def test_the_about_view_loads_its_long_text():
     assert "locales/${name}/${lang}.html" in JS
 
 
-@pytest.mark.parametrize(
-    ("lang", "pattern"),
-    [("pt-BR", "dd/mm/yyyy"), ("en", "mm/dd/yyyy"), ("es", "dd/mm/yyyy"), ("fr", "dd/mm/yyyy")],
-)
-def test_the_default_subtitle_writes_dates_the_local_way(lang, pattern):
-    # Issue #19: each language's usual numeric date (fr and es put the day first, like pt-BR).
-    assert LOCALES[lang]["details.dateFormat"] == pattern
-    assert 'I18N.t("details.dateFormat")' in JS
-
-
-def test_the_default_subtitle_joins_its_dates_with_an_arrow():
-    # Issue #19: "21/06/2026 → 21/12/2026", not "2026-06-21 / 2026-12-21".
-    body = re.search(r"function subtitleFor\(.*?\n}", JS, re.S).group(0)
-    assert " → " in body
-    assert " / " not in body
-
-
-def test_a_language_change_rewrites_the_untouched_subtitles():
-    handler = re.search(r'addEventListener\("languagechange", \(\) => \{.*?\}\);', JS, re.S).group(0)
-    assert "resetTitles()" in handler
-
-
 def test_the_site_languages_are_the_label_languages():
     # Issue #18: the page sends its language and the library must know it.
     from accuratum.defaults.labels import LABEL_LANGUAGES
@@ -383,7 +482,6 @@ def test_the_page_headings_follow_the_order_of_the_pages():
     # The first page may be June → December, so no heading is fixed in the markup.
     assert "details.period" not in HTML + JS
     for i in (0, 1):
-        assert f'id="page-label{i}"' in HTML
         assert f'id="preview-label{i}"' in HTML
     assert 'I18N.t("details.halfYear0"' in JS and 'I18N.t("details.halfYear1"' in JS
 
@@ -393,13 +491,6 @@ def test_half_year_names_carry_both_years(lang):
     for key in ("details.halfYear0", "details.halfYear1"):
         assert set(re.findall(r"\{\w+\}", LOCALES[lang][key])) == {"{from}", "{to}"}, (lang, key)
         assert " → " in LOCALES[lang][key]
-
-
-def test_the_default_subtitles_use_the_servers_exact_dates():
-    # Issue #21: the solstices' local dates come from api/half-years, not the 21st.
-    body = re.search(r"function subtitleFor\(.*?\n}", JS, re.S).group(0)
-    assert "21" not in body
-    assert ".start" in body and ".end" in body
 
 
 def test_the_request_names_the_first_half_year():

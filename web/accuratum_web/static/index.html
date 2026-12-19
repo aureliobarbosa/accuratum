@@ -86,52 +86,106 @@
               <option value="a3" data-i18n="details.paperA3"></option>
               <option value="letter" data-i18n="details.paperLetter"></option>
             </select></label>
-          <div class="color-choice" role="group" aria-labelledby="line-colors-label">
-            <span id="line-colors-label" data-i18n="details.lineColors"></span>
-            <div class="color-pickers">
-              <label><input name="dayline_color" type="color" value="#d55e00"><span data-i18n="details.daylineColor"></span></label>
-              <label><input name="hourline_color" type="color" value="#0072b2"><span data-i18n="details.hourlineColor"></span></label>
-            </div>
-          </div>
-          <div class="image-choice" data-name="logo">
-            <span data-i18n="details.logo"></span>
-            <div class="thumb-box">
-              <div class="thumb-frame">
-                <img class="thumb" alt="" src="api/image/logo">
-                <button type="button" class="remove" hidden data-i18n-title="details.removeImage"><span aria-hidden="true">×</span></button>
-              </div>
-            </div>
-            <label class="button"><span data-i18n="details.customize"></span>
-              <input type="file" accept="image/png,image/jpeg" class="visually-hidden"></label>
-          </div>
-          <div class="image-choice" data-name="compass">
-            <span data-i18n="details.compass"></span>
-            <div class="thumb-box">
-              <div class="thumb-frame">
-                <img class="thumb" alt="" src="api/image/compass">
-                <button type="button" class="remove" hidden data-i18n-title="details.removeImage"><span aria-hidden="true">×</span></button>
-              </div>
-            </div>
-            <label class="button"><span data-i18n="details.customize"></span>
-              <input type="file" accept="image/png,image/jpeg" class="visually-hidden"></label>
+        </fieldset>
+        <fieldset class="configurable" data-section="design" data-line-width="0.5">
+          <legend data-i18n="design.legend"></legend>
+          <button type="button" class="config-badge" data-config="design" aria-haspopup="dialog" aria-controls="config-dialog" data-i18n-title="config.design">
+            <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 3a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm1.25 8h-2.5v-1h.75V8h-.75V7h1.75v4h.75v1Z"/></svg><span class="visually-hidden" data-i18n="config.design"></span></button>
+          <div class="design-list">
+            <label class="design-option">
+              <input type="radio" name="design" value="classic" checked
+                data-dayline-color="#d55e00" data-hourline-color="#0072b2" data-dayline-style="dashed" data-label-color-from-line="true">
+              <svg class="design-sample" viewBox="0 0 64 28" width="64" height="28" aria-hidden="true">
+                <line x1="2" y1="8" x2="62" y2="8" stroke="#d55e00" stroke-width="2" stroke-dasharray="6 4"/>
+                <line x1="2" y1="20" x2="62" y2="20" stroke="#0072b2" stroke-width="2"/>
+              </svg>
+              <span class="design-name"><strong data-i18n="design.classic"></strong>
+                <small data-i18n="design.classicNote"></small></span>
+            </label>
+            <label class="design-option">
+              <input type="radio" name="design" value="earth"
+                data-dayline-color="#a6611a" data-hourline-color="#018571" data-dayline-style="dashed" data-label-color-from-line="true">
+              <svg class="design-sample" viewBox="0 0 64 28" width="64" height="28" aria-hidden="true">
+                <line x1="2" y1="8" x2="62" y2="8" stroke="#a6611a" stroke-width="2" stroke-dasharray="6 4"/>
+                <line x1="2" y1="20" x2="62" y2="20" stroke="#018571" stroke-width="2"/>
+              </svg>
+              <span class="design-name"><strong data-i18n="design.earth"></strong>
+                <small data-i18n="design.earthNote"></small></span>
+            </label>
+            <label class="design-option">
+              <input type="radio" name="design" value="grey"
+                data-dayline-color="#666666" data-hourline-color="#000000" data-dayline-style="dashed" data-label-color-from-line="true">
+              <svg class="design-sample" viewBox="0 0 64 28" width="64" height="28" aria-hidden="true">
+                <line x1="2" y1="8" x2="62" y2="8" stroke="#666666" stroke-width="2" stroke-dasharray="6 4"/>
+                <line x1="2" y1="20" x2="62" y2="20" stroke="#000000" stroke-width="2"/>
+              </svg>
+              <span class="design-name"><strong data-i18n="design.grey"></strong>
+                <small data-i18n="design.greyNote"></small></span>
+            </label>
+            <label class="design-option">
+              <input type="radio" name="design" value="black"
+                data-dayline-color="#000000" data-hourline-color="#000000" data-dayline-style="dashed" data-label-color-from-line="true">
+              <svg class="design-sample" viewBox="0 0 64 28" width="64" height="28" aria-hidden="true">
+                <line x1="2" y1="8" x2="62" y2="8" stroke="#000000" stroke-width="2" stroke-dasharray="6 4"/>
+                <line x1="2" y1="20" x2="62" y2="20" stroke="#000000" stroke-width="2"/>
+              </svg>
+              <span class="design-name"><strong data-i18n="design.black"></strong>
+                <small data-i18n="design.blackNote"></small></span>
+            </label>
           </div>
         </fieldset>
-        <div class="periods">
-          <fieldset data-page="0">
-            <legend id="page-label0"></legend>
-            <label><span data-i18n="details.title"></span>
-              <input name="title0" maxlength="80"></label>
-            <label><span data-i18n="details.subtitle"></span>
-              <input name="subtitle0" maxlength="80"></label>
-          </fieldset>
-          <fieldset data-page="1">
-            <legend id="page-label1"></legend>
-            <label><span data-i18n="details.title"></span>
-              <input name="title1" maxlength="80"></label>
-            <label><span data-i18n="details.subtitle"></span>
-              <input name="subtitle1" maxlength="80"></label>
-          </fieldset>
-        </div>
+        <fieldset class="configurable" data-section="images">
+          <legend data-i18n="images.legend"></legend>
+          <button type="button" class="config-badge" data-config="images" aria-haspopup="dialog" aria-controls="config-dialog" data-i18n-title="config.images">
+            <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 3a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm1.25 8h-2.5v-1h.75V8h-.75V7h1.75v4h.75v1Z"/></svg><span class="visually-hidden" data-i18n="config.images"></span></button>
+          <div class="image-choice" data-name="logo" data-size="12" role="radiogroup" aria-labelledby="logo-label">
+            <span class="choice-label" id="logo-label" data-i18n="details.logo"></span>
+            <div class="thumb-box"><img class="thumb" alt="" src="api/image/logo"></div>
+            <div class="choices">
+              <label><input type="radio" name="logo_choice" value="unb" checked data-src="api/image/logo"><span data-i18n="images.unb"></span></label>
+              <label><input type="radio" name="logo_choice" value="accuratum" data-src="api/image/accuratum"><span data-i18n="images.accuratum"></span></label>
+              <span class="custom-choice">
+                <label><input type="radio" name="logo_choice" value="custom"><span data-i18n="images.custom"></span></label>
+                <label class="button"><span data-i18n="images.choose"></span>
+                  <input type="file" accept="image/png,image/jpeg" class="visually-hidden"></label>
+              </span>
+              <label><input type="radio" name="logo_choice" value="none"><span data-i18n="images.none"></span></label>
+            </div>
+          </div>
+          <div class="image-choice" role="radiogroup" aria-labelledby="orientation-label">
+            <span class="choice-label" id="orientation-label" data-i18n="images.orientation"></span>
+            <div class="choices">
+              <label><input type="radio" name="orientation" value="south_up" checked><span data-i18n="images.southUp"></span></label>
+              <label><input type="radio" name="orientation" value="north_up"><span data-i18n="images.northUp"></span></label>
+            </div>
+          </div>
+          <div class="image-choice" data-name="compass" data-size="12" role="radiogroup" aria-labelledby="compass-label">
+            <span class="choice-label" id="compass-label" data-i18n="details.compass"></span>
+            <div class="thumb-box"><img class="thumb" alt="" src="api/image/compass"></div>
+            <div class="choices">
+              <label><input type="radio" name="compass_choice" value="standard" checked data-src="api/image/compass" data-src-north-up="api/image/compass_north_up"><span data-i18n="images.standard"></span></label>
+              <span class="custom-choice">
+                <label><input type="radio" name="compass_choice" value="custom"><span data-i18n="images.custom"></span></label>
+                <label class="button"><span data-i18n="images.choose"></span>
+                  <input type="file" accept="image/png,image/jpeg" class="visually-hidden"></label>
+              </span>
+              <label><input type="radio" name="compass_choice" value="none"><span data-i18n="images.none"></span></label>
+            </div>
+          </div>
+        </fieldset>
+        <fieldset class="configurable" data-section="texts" data-title-size="14" data-subtitle-size="10">
+          <legend data-i18n="texts.legend"></legend>
+          <button type="button" class="config-badge" data-config="texts" aria-haspopup="dialog" aria-controls="config-dialog" data-i18n-title="config.texts">
+            <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 3a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm1.25 8h-2.5v-1h.75V8h-.75V7h1.75v4h.75v1Z"/></svg><span class="visually-hidden" data-i18n="config.texts"></span></button>
+          <label><span data-i18n="details.title"></span>
+            <input name="title" maxlength="80"></label>
+          <label><span data-i18n="details.subtitle"></span>
+            <select name="subtitle_kind">
+              <option value="location" data-i18n="texts.location"></option>
+              <option value="months" data-i18n="texts.months"></option>
+              <option value="solstices" selected data-i18n="texts.solstices"></option>
+            </select></label>
+        </fieldset>
         <p id="details-status" class="status" role="alert"></p>
         <div class="actions">
           <a class="button" href="#/location" data-i18n="common.back"></a>
@@ -141,6 +195,14 @@
           </button>
         </div>
       </form>
+      <!-- The settings a fieldset applies (issue #50): opened by its badge, filled by app.js. -->
+      <dialog id="config-dialog" class="config-dialog" aria-labelledby="config-heading">
+        <h3 id="config-heading"></h3>
+        <dl id="config-list" class="config-list"></dl>
+        <div class="actions">
+          <button type="button" class="button primary" id="config-close" data-i18n="config.close"></button>
+        </div>
+      </dialog>
     </section>
 
     <!-- 4. Result -->
