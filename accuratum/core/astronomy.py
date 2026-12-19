@@ -4,6 +4,9 @@ This is the bottom of the core stack. It knows about astropy,
 but nothing about sundial types, grids, or rendering.
 """
 
+import warnings
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 
@@ -22,6 +25,8 @@ from astropy.coordinates.erfa_astrom import ErfaAstrom, ErfaAstromInterpolator, 
 from astropy.time import Time
 from astropy.units import day, deg
 from astropy.utils import iers
+from astropy.utils.exceptions import AstropyWarning
+from erfa import ErfaWarning
 
 # Use the IERS and leap-second tables bundled with astropy (astropy-iers-data,
 # pinned by uv.lock) instead of downloading fresh ones at run time. A server
@@ -29,6 +34,39 @@ from astropy.utils import iers
 # cost is up to ~0.9 s of UT1-UTC error, invisible on a sundial.
 iers.conf.auto_download = False
 iers.conf.auto_max_age = None
+
+# The warnings astropy gives for years the spec allows (1901-2100), none of
+# which matters on a sundial: (category, regex matched at the message's start).
+EXPECTED_WARNINGS = (
+    # Before 1960 (no UTC yet) or past the leap-second table: the count of
+    # leap seconds is taken as constant, an error of seconds at most.
+    (ErfaWarning, r'ERFA function "\w+" yielded \d+ of "dubious year'),
+    # 2100 is at the edge of the Earth ephemeris' range (J2000 ± 100 years).
+    (ErfaWarning, r'ERFA function "epv00" yielded \d+ of "warning: date outside'),
+    # Before or past the bundled IERS tables: mean polar motion is used, at
+    # most 0.06 mm of shadow with a 1 m plumb.
+    (AstropyWarning, r"Tried to get polar motions for times (before|after) IERS data is valid"),
+)
+
+
+@contextmanager
+def silence_expected_warnings() -> Iterator[None]:
+    """Hide the :data:`EXPECTED_WARNINGS` inside the block; every other warning shows.
+
+    Each filter matches a category *and* a message, so a new warning from
+    astropy or erfa still reaches the user. Also usable as a decorator.
+    The public functions of this module run under it: the CLI printed a
+    screenful of "dubious year" for any year past the leap-second table.
+
+    ``warnings.catch_warnings`` swaps the process-wide filters, so threads
+    that enter it at once may leak or lose one of these filters. Both are
+    harmless: the filters only hide warnings that don't matter.
+    """
+    with warnings.catch_warnings():
+        for category, message in EXPECTED_WARNINGS:
+            warnings.filterwarnings("ignore", message=message, category=category)
+        yield
+
 
 # The sun's apparent ecliptic longitude at each solstice, and its mean motion.
 SOLSTICE_LONGITUDES = {6: 90.0, 12: 270.0}
@@ -48,6 +86,7 @@ def build_altaz_frame(lat: float, lon: float) -> AltAz:
     return AltAz(location=location, pressure=0)
 
 
+@silence_expected_warnings()
 def utc_time(times: np.ndarray) -> Time:
     """``Time(times, scale="utc")`` for a ``datetime64`` array, without strings.
 
@@ -72,6 +111,7 @@ def utc_time(times: np.ndarray) -> Time:
     return Time(fields, format="ymdhms", scale="utc")
 
 
+@silence_expected_warnings()
 def get_sun_altaz(times: np.ndarray, frame: AltAz) -> tuple[np.ndarray, np.ndarray]:
     """Solar ``(alt_deg, az_deg)`` for each UTC ``datetime64`` in *times*.
 
@@ -119,6 +159,7 @@ def local_mean_midnights(dates: np.ndarray, lon: float) -> np.ndarray:
     return dates.astype("datetime64[D]").astype("datetime64[s]") - np.timedelta64(round(lon * 4), "m")
 
 
+@silence_expected_warnings()
 def get_sunrises_and_sunsets(
     dates: np.ndarray,
     lat: float,
@@ -181,6 +222,7 @@ def get_sunrises_and_sunsets(
 
 
 @lru_cache(maxsize=None)
+@silence_expected_warnings()
 def solstice_instant(year: int, month: int) -> datetime:
     """The June (*month* 6) or December (12) solstice of *year*, as an aware UTC datetime.
 

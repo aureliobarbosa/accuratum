@@ -38,6 +38,7 @@ keywords = [
 ]
 dependencies = [
     "astropy>=8.0",
+    "pyerfa>=2.0.1.3",  # imported directly for ErfaWarning (core/astronomy.py)
     "geopy>=2.5",
     "numpy>=2.5.2",
     "matplotlib>=3.11.2",

@@ -1,14 +1,17 @@
+import warnings
 from datetime import datetime, timezone
 
 import numpy as np
 import pytest
 from astropy.coordinates import AltAz
 from astropy.time import Time
+from erfa import ErfaWarning
 
 from accuratum.core.astronomy import (
     build_altaz_frame,
     get_sun_altaz,
     get_sunrises_and_sunsets,
+    silence_expected_warnings,
     solstice_instant,
     utc_time,
 )
@@ -219,3 +222,32 @@ solstice_instant(2026, 12)
     env["HOME"] = str(tmp_path)  # astropy's cache lives in ~/.astropy
     result = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr[-2000:]
+
+
+# Years at both ends of the spec's range: 1901 is before UTC (1960) and the
+# IERS tables, 2100 is past the leap-second table, the IERS tables and
+# epv00's range. astropy warns about each, and none matters on a sundial.
+FAR_YEARS = [1901, 2100]
+
+
+@pytest.mark.parametrize("year", FAR_YEARS)
+def test_far_years_raise_none_of_the_expected_warnings(year):
+    times = np.array([f"{year}-06-21T15:00:00", f"{year}-12-21T15:00:00"], dtype="datetime64[s]")
+    dates = np.array([f"{year}-06-21", f"{year}-12-21"], dtype="datetime64[D]")
+    solstice_instant.cache_clear()  # cached: a warning would only show on the first call
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        solstice_instant(year, 6)
+        solstice_instant(year, 12)
+        get_sun_altaz(times, build_altaz_frame(LAT, LON))
+        get_sunrises_and_sunsets(dates, LAT, LON, horizon_deg=10.0)
+        utc_time(times)
+
+
+def test_expected_warnings_are_silenced_by_message_only():
+    with silence_expected_warnings():
+        warnings.warn('ERFA function "taiutc" yielded 1 of "dubious year (Note 4)"', ErfaWarning)
+        with pytest.warns(ErfaWarning, match="something else"):
+            warnings.warn('ERFA function "taiutc" yielded 1 of "something else"', ErfaWarning)
+        with pytest.warns(UserWarning, match="dubious year"):
+            warnings.warn("dubious year", UserWarning)
