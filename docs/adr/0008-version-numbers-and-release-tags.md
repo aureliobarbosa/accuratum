@@ -27,7 +27,10 @@ a site runs from one number. A PyPI version can never be reused.
 - CI checks `v*` tags against `pyproject.toml`; `deploy.yml` doesn't check
   `site-v*`, and the Docker build syncs `--frozen`, so a stale lock goes
   unnoticed there.
-- A library release may ship before its site release (0.4.0 did).
+- A library release may ship before its site release (0.4.0 and 0.6.0
+  did). Once, for 0.6.1, the library was even bumped alone and the site
+  caught up in a later commit (e5e9eee); both files carry one number
+  again.
 
 ## Alternatives considered
 
@@ -38,4 +41,6 @@ a site runs from one number. A PyPI version can never be reused.
 
 - Commit f21beab (0.3.0); traps in a9b2620 and 80a1786 (0.4.0).
 - [PROJECT_KNOWLEDGE.md § Release 0.3.0](../PROJECT_KNOWLEDGE.md#release-030-one-version-number-for-library-and-site-2026-12-04)
-  and [§ Release 0.4.0](../PROJECT_KNOWLEDGE.md#release-040-library-first-site-later-2026-12-10).
+  and [§ Release 0.4.0](../PROJECT_KNOWLEDGE.md#release-040-library-first-site-later-2026-12-10);
+  the 0.6.1 split in [§ Release 0.6.1](../PROJECT_KNOWLEDGE.md#release-061-2026-12-19)
+  and [§ Site release 0.6.1](../PROJECT_KNOWLEDGE.md#site-release-061-2026-12-19).

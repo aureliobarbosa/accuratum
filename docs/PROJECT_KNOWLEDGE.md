@@ -2803,7 +2803,9 @@ as the place or the period, and the dates without the year.
 
 ## Expected astropy warnings (issue #65, 2026-12-19)
 
-Commits 27081be (library), 4fd1efa (anyio).
+Commits 27081be (library), 4fd1efa (anyio). The decision is
+[ADR-0019](adr/0019-library-silences-only-the-expected-astropy-warnings.md),
+recorded afterwards in the docs audit of 2026-12-19.
 
 - **Users saw them too, not only the tests.** `accuratum --year 2030`
   printed ERFA "dubious year" warnings (`taiutc`, `d2dtf`, `dtf2d`,
