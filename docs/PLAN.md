@@ -1,26 +1,18 @@
 # Accuratum — what's left to do
 
-> **Status (2026-12-19):** Steps 0–5.5, 7 and 8 are closed. The
-> library/CLI phase is done (#37 #39 #40 #41 #46 #47 #48 #49 #51 #52 #60
-> #65 #67 #68) and released as `v0.6.0`
-> ([PROJECT_KNOWLEDGE.md § Release 0.6.0](PROJECT_KNOWLEDGE.md#release-060-2026-12-19)).
-> The library is bumped to 0.6.1 for `v0.6.1` (the #60 follow-ups and
-> `accuratum --version`, #74;
-> [§ Release 0.6.1](PROJECT_KNOWLEDGE.md#release-061-2026-12-19)), still
-> to be tagged; `web/pyproject.toml` stays 0.6.0 until the owner bumps
-> the site. The live site is still `site-v0.5.2`; the next site release
-> follows the gallery approval below. The website redesign
-> #50 is done (form, paper at the download step, A2; see
-> [PROJECT_KNOWLEDGE.md § Website redesign](PROJECT_KNOWLEDGE.md#website-redesign-issue-50-2026-12-19)).
-> **Left from it:** the gallery was regenerated and committed with a
-> random style per place, Brasília fixed in black and grey (#75,
-> [ADR-0018](adr/0018-gallery-in-random-styles-brasilia-fixed.md)); the
-> owner approves the images (`agent-out/gallery-sheet.png`) before the
-> next site release. **Next:** the collaborators' meeting
-> and the paper (goal 5). #38 (the site address under every drawing) is done. #54 (usage
-> counters) is done in code; the owner runs the one-time `gcloud` steps of
-> [web/docs/USAGE.md](../web/docs/USAGE.md) after the next site deploy. New work is a GitHub issue,
-> labelled as in CLAUDE.md.
+> **Status (2026-12-19):** Steps 0–5.5, 7 and 8 are closed; Step 6 has
+> only its field tests left (#63). The library/CLI phase is done and
+> released as `v0.6.0` and `v0.6.1`
+> ([PROJECT_KNOWLEDGE.md § Release 0.6.0](PROJECT_KNOWLEDGE.md#release-060-2026-12-19),
+> [§ Release 0.6.1](PROJECT_KNOWLEDGE.md#release-061-2026-12-19)).
+> The site is bumped to 0.6.1 too, for `site-v0.6.1`
+> ([§ Site release 0.6.1](PROJECT_KNOWLEDGE.md#site-release-061-2026-12-19)):
+> the redesign (#50), the paper picker (#37), the usage counters (#54),
+> the random-style gallery (#75) and the rest since the live
+> `site-v0.5.2`. **Left for the owner** is listed under
+> [Left to do](#left-to-do). **Next:** the collaborators' meeting and the
+> paper (goal 5, #66). New work is a GitHub issue, labelled as in
+> CLAUDE.md.
 
 This file holds only what is **still to do**. When a step closes, it shrinks
 here to one line per decision plus a pointer. In the same commit, its
@@ -46,8 +38,9 @@ before it.
 4. **A web system** for generating sundials, started only after 1–3 succeed.
 5. **A paper**, plus conferences on astronomy education and computer science,
    after the web system ships. A second sundial type was a prerequisite;
-   since 2026-09-29 comparing against other people's sundial software may
-   replace it (#58).
+   since 2026-09-29 comparing against other people's sundial software might
+   replace it. #58, which asked for either, was closed as not planned on
+   2026-12-19.
 
 **Audience target** (owner, 2026-12-14): about 100 teachers a year using
 the site, after the paper and its advertising in schools. Size hosting for
@@ -218,6 +211,11 @@ start of the step. It accepts latitudes within ±`MAX_LATITUDE` (75°).
   [PROJECT_KNOWLEDGE.md § Gallery page](PROJECT_KNOWLEDGE.md#gallery-page-issue-22-2026-12-04).
 - **Landing phrase and Draw buttons** (#62), see
   [PROJECT_KNOWLEDGE.md § Landing phrase](PROJECT_KNOWLEDGE.md#landing-phrase-and-draw-buttons-issue-62-2026-12-19).
+- **Done for `site-v0.6.1`** (2026-12-19): the redesign with the paper
+  chosen at the download step (#50), both PDF pages on one sheet (#37),
+  large uploads shrunk (#39), the site address under the drawing (#38),
+  cookie-free usage counters (#54), the gallery in random styles (#75).
+  See [PROJECT_KNOWLEDGE.md § Site release 0.6.1](PROJECT_KNOWLEDGE.md#site-release-061-2026-12-19).
 - **Left in Step 6:** field tests of the 0.5.2 dial (#63). The tutorial (#15) was closed as not planned.
 - **Security requirements for `web/`** (the trust boundary):
   - no file paths from users: logo and compass uploads with size and type
@@ -278,10 +276,37 @@ See [PROJECT_KNOWLEDGE.md § Hosting](PROJECT_KNOWLEDGE.md#hosting-step-7).
 
 See [PROJECT_KNOWLEDGE.md § Speed: issue #34](PROJECT_KNOWLEDGE.md#speed-issue-34-2026-12-14).
 
-## Backlog
+## Left to do
 
-Moved to [GitHub issues](https://github.com/aureliobarbosa/accuratum/issues)
-(#43): #53–#63. North up or south up (#51) is done in the library and CLI
-([ADR-0013](adr/0013-north-up-is-south-up-turned-180.md)); the site
-exposes it in #50. The CLI wizard (#49) is done
-([ADR-0014](adr/0014-bare-run-on-a-terminal-starts-the-wizard.md)).
+The backlog is the [open GitHub issues](https://github.com/aureliobarbosa/accuratum/issues)
+(#43, [ADR-0009](adr/0009-github-issues-as-backlog.md)); this section
+only points at them, plus the owner's steps that have no issue.
+
+**The owner's steps, outside the code:**
+
+- Tag `site-v0.6.1` to deploy the site, once the random-style gallery is
+  approved (#75, [ADR-0018](adr/0018-gallery-in-random-styles-brasilia-fixed.md)).
+- After that deploy, run the one-time `gcloud` steps of
+  [web/docs/USAGE.md](../web/docs/USAGE.md); until then the usage events
+  of #54 are logged but not counted.
+- In `ci.yml`, switch the wheel smoke test from the deprecated
+  `--line-points`/`--time-step` to `--dayline-points`/`--hourline-spacing`
+  before the old names are removed
+  ([ADR-0011](adr/0011-cli-grid-flags-name-what-they-space.md)). Only the
+  owner edits workflows.
+- An approval gate for PyPI uploads (#61), also a workflow change.
+- The owner's feedback on the redesigned page (#50) is still to come; it
+  becomes new issues.
+
+**Open issues, by area:**
+
+- Library: hour labels of lines that start or end mid-drawing (#64); no
+  date label on the last day line when the horizon cut ends the dial
+  early (#69); `render()` and the default overlays' package paths (#70);
+  exact solstice dates (#71); field tests of the dial (#63).
+- CLI: keep label edits across `--regenerate` (#59).
+- Website: the GitHub badge at the bottom (#72); the coordinates subtitle
+  not localized (#73).
+- Process: the collaborators' meeting and the paper (#66); a strategy to
+  market the project (#53).
+- CI: the PyPI approval gate (#61); the devcontainer's GitHub CLI (#31).
