@@ -73,7 +73,10 @@ def utc_time(times: np.ndarray) -> Time:
 
 
 def get_sun_altaz(times: np.ndarray, frame: AltAz) -> tuple[np.ndarray, np.ndarray]:
-    """Solar (alt_deg, az_deg) for each ``datetime64`` in *times*.
+    """Solar ``(alt_deg, az_deg)`` for each UTC ``datetime64`` in *times*.
+
+    Azimuth is astropy's: degrees east of north. No refraction if *frame*
+    comes from :func:`build_altaz_frame`.
 
     Under an ``ErfaAstromInterpolator`` (see :mod:`astropy.coordinates.erfa_astrom`)
     the sun's geocentric position is interpolated on the same time grid.
@@ -89,8 +92,10 @@ def get_sun_altaz(times: np.ndarray, frame: AltAz) -> tuple[np.ndarray, np.ndarr
 
 
 def _interpolated_sun(obstime: Time, step_days: float) -> SkyCoord:
-    """``get_sun(obstime)``, computed at the multiples of *step_days* around
-    each instant and interpolated linearly in between.
+    """``get_sun(obstime)``, interpolated linearly between multiples of *step_days*.
+
+    The sun is computed exactly only at the multiples of *step_days* (in
+    days, on the MJD scale) either side of each instant.
 
     get_sun runs erfa's Earth ephemeris (``epv00``) and a TDB conversion per
     instant. Over an hour the sun's geocentric position bends from a

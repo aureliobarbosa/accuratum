@@ -4,9 +4,8 @@ A ``SundialSpec`` is pure data: location, timeframe and knobs. It
 contains no astropy or matplotlib objects. Only :func:`solstice_timeframe`
 and the half-year helpers ask astropy, for the solstice instants.
 
-JSON-roundtrip is provided by :func:`spec_to_dict` and :func:`spec_from_dict`.
-``json.dumps`` silently converts tuples to lists, so those helpers also
-re-tuplize on the way back and rebuild nested dataclasses.
+JSON-roundtrip is provided by :func:`spec_to_dict` and :func:`spec_from_dict`;
+the latter rebuilds the nested dataclasses, which re-check every bound.
 
 Rendering concerns (overlay images, canvas size, fonts) live in
 :mod:`accuratum.core.hints`, not here: they don't change the geometry, so
@@ -40,11 +39,13 @@ HORIZON_DEGREES_RANGE = (0.0, 45.0)
 
 
 def _check_int(name: str, value: Any, low: int, high: int) -> None:
+    """Raise ``ValueError`` unless *value* is an int (not a bool) in ``[low, high]``."""
     if not isinstance(value, int) or isinstance(value, bool) or not low <= value <= high:
         raise ValueError(f"{name} must be an integer from {low} to {high}, got {value!r}.")
 
 
 def _check_number(name: str, value: Any, low: float = -math.inf, high: float = math.inf) -> None:
+    """Raise ``ValueError`` unless *value* is a finite int or float (not a bool) in ``[low, high]``."""
     ok = isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
     if not ok or not low <= value <= high:
         raise ValueError(f"{name} must be a finite number from {low:g} to {high:g}, got {value!r}.")
@@ -52,12 +53,26 @@ def _check_number(name: str, value: Any, low: float = -math.inf, high: float = m
 
 @dataclass(frozen=True)
 class Location:
+    """Where the dial stands.
+
+    Attributes:
+        lat: Latitude in degrees, north positive, at most :data:`MAX_LATITUDE` from the equator.
+        lon: Longitude in degrees, east positive, in ``[-180, 180]``.
+        timezone: IANA time zone name (``America/Sao_Paulo``); the hour lines follow its
+            standard time.
+        name: Display name for the title. Left out of :func:`spec_hash`.
+
+    Raises:
+        ValueError: On construction, if a field is out of range or the zone is unknown.
+    """
+
     lat: float
     lon: float
     timezone: str
     name: str | None = None
 
     def __post_init__(self) -> None:
+        """Check the coordinates against their bounds and the zone against the IANA database."""
         _check_number("lat", self.lat)
         if abs(self.lat) > MAX_LATITUDE:
             raise ValueError(f"latitude {self.lat:g}° is outside the supported range ±{MAX_LATITUDE:g}°.")
@@ -70,12 +85,20 @@ class Location:
 
 @dataclass(frozen=True)
 class TimeFrame:
-    """Closed interval ``[start, end]`` as timezone-aware datetimes."""
+    """Closed interval ``[start, end]`` as timezone-aware datetimes.
+
+    The grids use only the local dates of both ends (see :mod:`accuratum.core.timegrid`).
+
+    Raises:
+        ValueError: On construction, if an end is naive, or *end* is not after *start*
+            by at most :data:`MAX_TIMEFRAME_DAYS` days.
+    """
 
     start: datetime
     end: datetime
 
     def __post_init__(self) -> None:
+        """Check that both ends are aware and the frame is at most :data:`MAX_TIMEFRAME_DAYS` days long."""
         if self.start.tzinfo is None or self.end.tzinfo is None:
             raise ValueError("TimeFrame.start and TimeFrame.end must be timezone-aware.")
         days = (self.end - self.start).total_seconds() / 86400
@@ -85,6 +108,20 @@ class TimeFrame:
 
 @dataclass(frozen=True)
 class GridConfig:
+    """How densely the day and hour lines are sampled, and where the horizon cut is.
+
+    Attributes:
+        dayline_day_step_days: Days between two day lines; the frame's last date always gets one.
+        line_points: Samples along each day line, sunrise to sunset.
+        hourline_day_step_days: Days between two samples along each hour line.
+        time_step_minutes: Minutes between two hour lines (20 gives three per hour).
+        horizon_degrees: Solar altitude, in degrees, below which nothing is drawn. Fixed at
+            10° by default; see ``docs/adr/0005-fixed-10-degree-horizon-cut.md``.
+
+    Raises:
+        ValueError: On construction, if a field is outside its ``*_RANGE`` bounds.
+    """
+
     dayline_day_step_days: int = 7
     line_points: int = 500
     hourline_day_step_days: int = 1
@@ -92,6 +129,7 @@ class GridConfig:
     horizon_degrees: float = 10.0
 
     def __post_init__(self) -> None:
+        """Check every field against its ``*_RANGE`` bounds."""
         _check_int("dayline_day_step_days", self.dayline_day_step_days, *DAY_STEP_RANGE)
         _check_int("line_points", self.line_points, *LINE_POINTS_RANGE)
         _check_int("hourline_day_step_days", self.hourline_day_step_days, *DAY_STEP_RANGE)
@@ -105,6 +143,20 @@ class SundialSpec:
 
     ``timeframe`` is what the computation uses. ``year`` and ``period`` are
     the CLI options that produced it (``None`` for a hand-built timeframe).
+
+    Attributes:
+        location: Where the dial stands.
+        timeframe: The dates the day lines cover.
+        plumb_length: Height of the plumb (gnomon); the drawing's coordinates are in the same
+            unit, so 1.0 gives coordinates in plumb lengths.
+        grid: Sampling and horizon settings.
+        sundial_type: Name of the projection; only ``"accuratum"`` exists.
+        year: The ``--year`` that produced *timeframe*, from :data:`MIN_YEAR` to :data:`MAX_YEAR`.
+        period: The ``--period`` (0: Dec→Jun, 1: Jun→Dec) that produced *timeframe*.
+
+    Raises:
+        ValueError: On construction, if *plumb_length* is not positive, *year* is out of
+            range or *period* is not 0, 1 or ``None``.
     """
 
     location: Location
@@ -116,6 +168,7 @@ class SundialSpec:
     period: int | None = None
 
     def __post_init__(self) -> None:
+        """Check the plumb length, year and period."""
         _check_number("plumb_length", self.plumb_length)
         if self.plumb_length <= 0:
             raise ValueError(f"plumb_length must be positive, got {self.plumb_length!r}.")
@@ -129,7 +182,8 @@ def solstice_date(year: int, month: int, tz: tzinfo) -> date:
     """The local date, in *tz*, of the June (*month* 6) or December (12) solstice of *year*.
 
     One solstice instant can fall on two dates: 22 Dec 2027 02:42 UTC is
-    still the 21st in Brasília."""
+    still the 21st in Brasília.
+    """
     return solstice_instant(year, month).astimezone(tz).date()
 
 
@@ -137,11 +191,16 @@ def solstice_timeframe(year: int, period: int, tz: tzinfo) -> TimeFrame:
     """The solstice-to-solstice frame: period 0 is Dec(year-1)→Jun(year), 1 is Jun→Dec(year).
 
     Each end is local midnight of the solstice's local date in *tz* (the
-    grids use only the dates), so both frames of a year share their June day."""
+    grids use only the dates), so both frames of a year share their June day.
+
+    Raises:
+        ValueError: If *period* is not 0 or 1.
+    """
     if period not in (0, 1):
         raise ValueError(f"period must be 0 or 1, got {period!r}.")
 
     def midnight(y: int, month: int) -> datetime:
+        """Local midnight, in *tz*, of the local date of solstice ``(y, month)``."""
         return datetime.combine(solstice_date(y, month, tz), time(), tzinfo=tz)
 
     if period == 0:
@@ -153,7 +212,8 @@ def half_year_on(day: date, tz: tzinfo) -> tuple[int, int]:
     """The ``(year, period)`` in progress on the local date *day* in *tz*.
 
     A solstice's own date starts the new half-year: on it, the dial to print
-    is the one that begins there."""
+    is the one that begins there.
+    """
     if day < solstice_date(day.year, 6, tz):
         return day.year, 0
     if day < solstice_date(day.year, 12, tz):
@@ -178,9 +238,13 @@ def spec_to_dict(spec: SundialSpec) -> dict[str, Any]:
 
 
 def spec_from_dict(data: dict[str, Any]) -> SundialSpec:
-    """Inverse of :func:`spec_to_dict`. Re-tuplizes and rebuilds frozen subobjects.
+    """Inverse of :func:`spec_to_dict`: rebuild the frozen subobjects and check every value.
 
-    Raises ``ValueError`` for any bad input, malformed or out of bounds."""
+    Missing optional keys take the dataclass defaults.
+
+    Raises:
+        ValueError: For any bad input, malformed or out of bounds.
+    """
     try:
         loc = Location(**data["location"])
         tf = TimeFrame(
@@ -202,9 +266,11 @@ def spec_from_dict(data: dict[str, Any]) -> SundialSpec:
 
 
 def spec_hash(spec: SundialSpec) -> str:
-    """SHA-256 of *spec*'s canonical JSON. ``location.name`` is left out: it
-    doesn't change the geometry, so renaming a place never invalidates a
-    saved dataset."""
+    """SHA-256 hex digest of *spec*'s canonical JSON.
+
+    ``location.name`` is left out: it doesn't change the geometry, so
+    renaming a place never invalidates a saved dataset.
+    """
     data = spec_to_dict(spec)
     data["location"].pop("name", None)
     blob = json.dumps(data, sort_keys=True, separators=(",", ":"))

@@ -13,11 +13,15 @@ from typing import Literal, TypedDict
 
 
 class DaylineMetadata(TypedDict):
+    """Identity of a day line: the local date it was computed for."""
+
     kind: Literal["dayline"]
     date: str  # "YYYY-MM-DD" in the spec's local timezone
 
 
 class HourlineMetadata(TypedDict):
+    """Identity of an hour line: the whole standard-time hour it is nearest to, and how far off."""
+
     kind: Literal["hourline"]
-    hour: int  # canonical target hour in 0..23, local timezone — stable identity
+    hour: int  # canonical target hour in 0..23, local *standard* time (DST removed) — stable identity
     minute_offset: int  # signed minutes between the sampled middle and ``hour:00``

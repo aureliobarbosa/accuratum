@@ -32,10 +32,25 @@ from accuratum.projections.accuratum import project as project_accuratum
 
 
 def build_plot(spec: SundialSpec, label_lang: str = DEFAULT_LABEL_LANG) -> Plot:
-    """Return a :class:`Plot` for *spec*, its date labels written in
-    *label_lang* (one of :data:`~accuratum.defaults.labels.LABEL_LANGUAGES`).
-    The language shapes the labels only, so it is not part of the spec.
-    Pure function (no I/O)."""
+    """Compute the day and hour lines of *spec* and lay out their default labels.
+
+    Pure function (no I/O). The plumb stands at the origin and coordinates
+    are in the unit of ``spec.plumb_length``.
+
+    Args:
+        spec: What to draw.
+        label_lang: Language of the date labels, one of
+            :data:`~accuratum.defaults.labels.LABEL_LANGUAGES`. It shapes the
+            labels only, so it is not part of the spec.
+
+    Returns:
+        The day lines then the hour lines, their placed labels (suppressed
+        ones ``hidden``), and the default title and subtitle.
+
+    Raises:
+        ValueError: If ``spec.sundial_type`` is not ``"accuratum"`` or
+            *label_lang* is unknown; checked before the slow part.
+    """
     if spec.sundial_type != "accuratum":
         raise ValueError(f"unsupported sundial_type: {spec.sundial_type!r}")
     check_label_lang(label_lang)  # before the slow part
@@ -76,9 +91,13 @@ ASTROM_INTERPOLATION = 1 * u.h
 
 
 def _polylines(spec: SundialSpec, interpolation: u.Quantity | None) -> list[Polyline]:
-    """The dial's day and hour lines, in that order. With *interpolation*
-    (a time step), erfa's astrometry of the drawn points is interpolated on
-    that grid; ``None`` computes it exactly at every point."""
+    """The dial's day and hour lines, in that order.
+
+    With *interpolation* (a time step), erfa's astrometry of the drawn
+    points is interpolated on that grid; ``None`` computes it exactly at
+    every point. Rows with no sun above the horizon cut are dropped, and a
+    gap inside a row becomes a NaN (see :func:`_breaks`).
+    """
     tz = ZoneInfo(spec.location.timezone)
     frame = build_altaz_frame(spec.location.lat, spec.location.lon)
     dl_grid = dayline_grid(spec.timeframe, spec.location, spec.grid)
@@ -109,9 +128,10 @@ def _polylines(spec: SundialSpec, interpolation: u.Quantity | None) -> list[Poly
 
 
 def _breaks(row: np.ndarray) -> np.ndarray:
-    """Where a run of NaT inside *row* was dropped, as positions in its kept
-    samples: a NaN goes there, so the line stops instead of joining its two
-    parts straight across the gap (issue #28).
+    """Where a run of NaT inside *row* was dropped, as positions in its kept samples.
+
+    A NaN goes there, so the line stops instead of joining its two parts
+    straight across the gap (issue #28).
 
     An hour line near sunrise or sunset can dip below the horizon cut for
     weeks in the middle of the frame and come back. Near the equator the
@@ -122,6 +142,7 @@ def _breaks(row: np.ndarray) -> np.ndarray:
 
 
 def _dayline(valid: np.ndarray, xs: np.ndarray, ys: np.ndarray, tz: ZoneInfo) -> Polyline:
+    """A day line, dated by the local civil date of its first lit instant in *valid*."""
     local = _utc_dt64_to_local_datetime(valid[0], tz)
     return Polyline(
         kind="dayline",
@@ -132,6 +153,7 @@ def _dayline(valid: np.ndarray, xs: np.ndarray, ys: np.ndarray, tz: ZoneInfo) ->
 
 
 def _hourline(valid: np.ndarray, xs: np.ndarray, ys: np.ndarray, tz: ZoneInfo) -> Polyline:
+    """An hour line, tagged with the standard-time hour nearest to its middle instant in *valid*."""
     local = _utc_dt64_to_standard_time(valid[valid.size // 2], tz)
     target_hour, minute_offset = _canonical_hour(local.hour, local.minute)
     return Polyline(
@@ -143,6 +165,7 @@ def _hourline(valid: np.ndarray, xs: np.ndarray, ys: np.ndarray, tz: ZoneInfo) -
 
 
 def _utc_dt64_to_local_datetime(dt64: np.datetime64, tz: ZoneInfo) -> datetime:
+    """The aware civil time in *tz* (DST included) of the UTC instant *dt64*."""
     utc_dt = dt64.astype("datetime64[s]").astype(datetime).replace(tzinfo=timezone.utc)
     return utc_dt.astimezone(tz)
 
@@ -160,7 +183,12 @@ def _utc_dt64_to_standard_time(dt64: np.datetime64, tz: ZoneInfo) -> datetime:
 
 
 def _canonical_hour(hour: int, minute: int) -> tuple[int, int]:
-    """Return ``(target_hour, signed_offset_min)`` snapping to the nearest hour."""
+    """Snap a clock reading to the nearest whole hour.
+
+    Returns:
+        ``(target_hour, signed_offset_min)``: 10:20 gives ``(10, 20)``,
+        10:40 gives ``(11, -20)``; half past stays with the hour before.
+    """
     if minute <= 30:
         return hour, minute
     return (hour + 1) % 24, minute - 60

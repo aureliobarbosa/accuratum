@@ -20,10 +20,12 @@ import numpy as np
 class Polyline:
     """One polyline (dayline or hourline) as a pair of 1-D arrays.
 
-    ``metadata`` follows the contract in :mod:`accuratum.core.metadata`:
-    daylines carry ``{"kind": "dayline", "date": "YYYY-MM-DD"}``,
-    hourlines carry ``{"kind": "hourline", "hour": int, "minute": int}``.
-    Overrides match polylines by querying this dict.
+    ``xs`` and ``ys`` are the shadow tip's coordinates, in the unit of the
+    plumb length, with the plumb at the origin. ``metadata`` follows the
+    contract in :mod:`accuratum.core.metadata`: daylines carry
+    ``{"kind": "dayline", "date": "YYYY-MM-DD"}``, hourlines carry
+    ``{"kind": "hourline", "hour": int, "minute_offset": int}``. A label's
+    ``selector`` names its line with the same dict.
 
     A NaN sample inside the arrays breaks the line (matplotlib lifts the
     pen there): an hour line whose sun dips below the horizon cut mid-frame
@@ -40,12 +42,14 @@ class Polyline:
 class Label:
     """A text label resolved to absolute data coordinates.
 
-    ``selector`` identifies the label: the polyline identity plus the
-    endpoint, e.g. ``{"kind": "hourline", "hour": 7, "end": "start"}``.
-    SVG output emits it as an ``id=`` attribute (enabling Inkscape nudges).
-    ``hidden`` labels were suppressed by the placement heuristic (or by
-    hand); they stay in the data so they can be restored, but renderers
-    skip them.
+    ``(x, y)`` is the anchor, and ``ha``/``va`` are matplotlib's horizontal
+    and vertical alignments of the text around it. ``kind`` is
+    ``"dayline"``, ``"hourline"`` or ``"custom"`` (added by hand).
+    ``selector`` identifies the label in ``project.json``: the polyline
+    identity plus the endpoint, e.g.
+    ``{"kind": "hourline", "hour": 7, "end": "start"}``. ``hidden`` labels
+    were suppressed by the placement heuristic (or by hand); they stay in
+    the data so they can be restored, but renderers skip them.
     """
 
     text: str
@@ -60,11 +64,17 @@ class Label:
 
 @dataclass(frozen=True)
 class Plot:
-    """What a renderer draws. ``title`` and ``subtitle`` are the exact texts
-    for the header band (``""`` for none); their placement is a render hint.
+    """What a renderer draws.
+
+    ``title`` and ``subtitle`` are the exact texts for the header band
+    (``""`` for none); their placement is a render hint. ``plumb_xy`` is
+    where the plumb stands, in data units. ``data_extent`` is the largest
+    side of the drawing's bounding box (see :func:`data_extent`); label
+    sizes are measured against it.
 
     ``plumb_length`` is the gnomon's height in data units: the length of the
-    scale bars that replace axis ticks, so a printed dial can be measured."""
+    scale bars that replace axis ticks, so a printed dial can be measured.
+    """
 
     polylines: list[Polyline]
     labels: list[Label]

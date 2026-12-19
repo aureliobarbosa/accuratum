@@ -53,7 +53,17 @@ def save_project(project: Project, directory: str | Path) -> None:
 
 
 def load_project(directory: str | Path) -> Project:
-    """Load the project in *directory*. See the module docstring for the rules."""
+    """Load the project in *directory*. See the module docstring for the rules.
+
+    May recompute and write ``polylines.npz`` if it is missing.
+
+    Raises:
+        StaleProjectError: If the spec was edited after its geometry was
+            computed, or the ``npz`` belongs to another spec.
+        ValueError: If the project declares a newer format version, or its
+            spec is malformed or out of bounds.
+        FileNotFoundError: If there is no ``project.json``.
+    """
     directory = Path(directory)
     data = json.loads((directory / PROJECT_FILE).read_text(encoding="utf-8"))
     version = data.get("version", PROJECT_VERSION)
@@ -96,17 +106,21 @@ def load_project(directory: str | Path) -> Project:
 
 
 def _save_dataset(project: Project, directory: Path) -> None:
+    """Write ``polylines.npz``: the flattened geometry, stamped with the spec's hash."""
     arrays = polylines_to_arrays(project.plot.polylines)
     np.savez_compressed(directory / DATASET_FILE, spec_hash=np.array(spec_hash(project.spec)), **arrays)
 
 
 def _format_project_json(data: dict[str, Any]) -> str:
-    """Pretty JSON that stays short to read and edit: one label per line, and
-    lists of numbers (rects, sizes) inline."""
+    """Pretty JSON that stays short to read and edit.
+
+    One label per line, and lists of numbers (rects, sizes) inline.
+    """
     return _pretty(data, 0) + "\n"
 
 
 def _pretty(value: Any, level: int) -> str:
+    """JSON for *value* at nesting *level*: dicts and lists of containers one item per line, the rest inline."""
     pad = "  " * (level + 1)
     if isinstance(value, dict) and value:
         items = [f"{pad}{json.dumps(k)}: {_pretty_item(k, v, level + 1)}" for k, v in value.items()]
@@ -117,6 +131,7 @@ def _pretty(value: Any, level: int) -> str:
 
 
 def _pretty_item(key: str, value: Any, level: int) -> str:
+    """Like :func:`_pretty`, except that the ``labels`` list keeps each label on one line."""
     if key == "labels" and value:
         pad = "  " * (level + 1)
         return "[\n" + ",\n".join(pad + json.dumps(lbl) for lbl in value) + "\n" + "  " * level + "]"

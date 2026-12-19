@@ -27,7 +27,10 @@ class Overlay:
 
 @dataclass
 class RenderHints:
-    """``axes_rect`` (figure coords) holds the drawing, pinned to its top edge.
+    """How a plot is drawn: figure layout, overlays, colors, line styles and fonts.
+
+    ``figsize`` is in inches. ``axes_rect`` (figure coords, ``(left,
+    bottom, width, height)``) holds the drawing, pinned to its top edge.
     The band above it is the header, where the default overlays sit; the
     drawing's shape changes with latitude and period, so overlays placed on
     top of it would cover lines somewhere.
@@ -47,7 +50,13 @@ class RenderHints:
     ``label_color_from_line`` is on (issue #20): far from the equator the
     two families run close together, and color tells which label belongs
     to which. Other labels (hand-added ones), the title, the subtitle and
-    the scale bars use ``label_color``."""
+    the scale bars use ``label_color``. Font sizes and ``line_width`` are
+    in points.
+
+    Raises:
+        ValueError: On construction, if ``dayline_style`` is not in
+            :data:`LINE_STYLES`.
+    """
 
     overlays: list[Overlay] = field(default_factory=list)
     figsize: tuple[float, float] = (8.0, 6.0)
@@ -65,5 +74,6 @@ class RenderHints:
     subtitle_fontsize: float = 10.0
 
     def __post_init__(self) -> None:
+        """Reject an unknown ``dayline_style``."""
         if self.dayline_style not in LINE_STYLES:
             raise ValueError(f"dayline_style must be one of {LINE_STYLES}, got {self.dayline_style!r}")

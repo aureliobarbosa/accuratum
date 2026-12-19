@@ -29,9 +29,15 @@ LABEL_DECIMALS = 4
 
 @dataclass
 class Project:
-    """``label_lang`` is the language the default labels were written in
-    (issue #18). It is saved next to the labels, outside the spec and its
-    hash, so ``--regenerate`` writes the new labels in the same language."""
+    """A sundial project: the spec, its computed plot, render settings and provenance.
+
+    ``provenance`` records what made the project (the accuratum and astropy
+    versions, the creation time) and is informational only. ``label_lang`` is the language
+    the default labels were written in (issue #18). It is saved next to the
+    labels, outside the spec and its hash, so ``--regenerate`` writes the
+    new labels in the same language. The on-disk format is
+    ``docs/adr/0003-project-folder-format.md``.
+    """
 
     spec: SundialSpec
     plot: Plot
@@ -59,8 +65,11 @@ def project_to_dict(project: Project) -> dict[str, Any]:
 def plot_from_parts(
     polylines: list[Polyline], labels: list[Label], title: str = "", subtitle: str = "", plumb_length: float = 1.0
 ) -> Plot:
-    """Rebuild a :class:`Plot`; ``data_extent`` is derived from the polylines,
-    ``plumb_length`` comes from the spec."""
+    """Rebuild a :class:`Plot` from loaded parts.
+
+    ``data_extent`` is derived from the polylines; ``plumb_length`` comes
+    from the spec.
+    """
     return Plot(
         polylines=polylines,
         labels=labels,
@@ -76,6 +85,7 @@ def plot_from_parts(
 
 
 def label_to_dict(label: Label) -> dict[str, Any]:
+    """One ``labels`` entry of ``project.json``, coordinates rounded to :data:`LABEL_DECIMALS`."""
     return {
         "text": label.text,
         "x": round(label.x, LABEL_DECIMALS),
@@ -89,7 +99,14 @@ def label_to_dict(label: Label) -> dict[str, Any]:
 
 
 def label_from_dict(data: dict[str, Any]) -> Label:
-    """Only ``text``, ``x`` and ``y`` are required, so a hand-added label can be short."""
+    """Inverse of :func:`label_to_dict`.
+
+    Only ``text``, ``x`` and ``y`` are required, so a hand-added label can
+    be short: it defaults to centred, visible, of kind ``"custom"``.
+
+    Raises:
+        KeyError: If ``text``, ``x`` or ``y`` is missing.
+    """
     return Label(
         text=data["text"],
         x=float(data["x"]),
@@ -109,7 +126,10 @@ _HINT_FIELDS = {f.name for f in fields(RenderHints)}
 
 
 def hints_from_dict(data: dict[str, Any]) -> RenderHints:
-    """Inverse of ``asdict(hints)``: rebuilds overlays and re-tuplizes sizes."""
+    """Inverse of ``asdict(hints)``: rebuild overlays and re-tuplize sizes.
+
+    Missing keys take the defaults; keys of removed settings are dropped.
+    """
     data = dict(data)
     data["overlays"] = [Overlay(**{**o, "rect": tuple(o["rect"])}) for o in data.get("overlays", [])]
     for key in ("figsize", "axes_rect", "title_xy", "subtitle_xy"):

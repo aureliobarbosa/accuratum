@@ -46,11 +46,12 @@ def _dayline_days(first: np.datetime64, last: np.datetime64, step: np.timedelta6
 
 
 def dayline_grid(timeframe: TimeFrame, location: Location, grid: GridConfig) -> np.ndarray:
-    """2-D ``datetime64[s]`` grid (rows = days, cols = within-day samples).
+    """2-D UTC ``datetime64[s]`` grid (rows = days, cols = within-day samples).
 
-    Each row spans that day's sun-up window bounded by
-    ``grid.horizon_degrees``, sampled at ``grid.line_points`` evenly-spaced
-    instants.
+    Rows are the dates from :func:`_dayline_days`. Each row spans that
+    day's sun-up window bounded by ``grid.horizon_degrees``, sampled at
+    ``grid.line_points`` evenly-spaced instants. A day when the sun never
+    clears the cut is a row of ``NaT``.
     """
     days = _dayline_days(*_frame_days(timeframe), np.timedelta64(grid.dayline_day_step_days, "D"))
 
@@ -62,7 +63,7 @@ def dayline_grid(timeframe: TimeFrame, location: Location, grid: GridConfig) -> 
 
 
 def hourline_grid(timeframe: TimeFrame, location: Location, grid: GridConfig) -> np.ndarray:
-    """2-D ``datetime64[s]`` grid (rows = times-of-day, cols = days).
+    """2-D UTC ``datetime64[s]`` grid (rows = times-of-day, cols = days).
 
     Rows sit at whole multiples of ``grid.time_step_minutes`` after midnight
     in the location's *standard* time (DST removed, see
