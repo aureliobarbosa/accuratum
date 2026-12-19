@@ -1,8 +1,8 @@
 # ADR-0005: The 10° horizon cut is fixed; latitudes stop at ±75°
 
-- **Status:** Accepted (2026-09-29; recorded 2026-12-19). **Questioned by
-  issue #40**, which asks for a parameter for this altitude: resolving #40
-  means superseding or amending this ADR.
+- **Status:** Superseded by 0015 (2026-12-19). The cut is now a parameter
+  from 10° to 30° ([ADR-0015](0015-horizon-cut-from-10-to-30-degrees.md));
+  the ±75° limit below still holds.
 - **Issue:** PLAN Step 5
 
 ## Context

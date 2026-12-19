@@ -101,8 +101,9 @@ See [PROJECT_KNOWLEDGE.md § DST hour labels](PROJECT_KNOWLEDGE.md#dst-hour-labe
 - `MAX_LATITUDE = 75` (target was ±62°; confirmed by the user): clean at
   every longitude tried; hour labels repeat from ~75.5°. Library and CLI
   reject the rest.
-- The 10° horizon cut stays fixed. Losing winter weeks at high latitudes is
-  accepted; no feature should lower the cut.
+- The horizon cut is a parameter from 10° (default) to 30°
+  (`--min-sun-altitude`, issue #40, [ADR-0015](adr/0015-horizon-cut-from-10-to-30-degrees.md));
+  it never goes under 10°. Losing winter weeks at high latitudes is accepted.
 
 See [PROJECT_KNOWLEDGE.md § Latitude range](PROJECT_KNOWLEDGE.md#latitude-range-step-5).
 

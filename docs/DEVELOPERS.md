@@ -43,8 +43,8 @@ that Enter accepts: a place name (geocoded, then confirmed by the name
 OpenStreetMap found) or latitude,longitude; the half-year (the one in
 progress, December → June, June → December, or both); south or north up;
 the hour-line spacing (15/20/30/60 min); png, pdf (with a paper size,
-A4 by default) or svg; the title; and, if asked, the label language and
-the day-line spacing. It prints the equivalent command, then runs it as
+A4 by default) or svg; the title; and, if asked, the label language,
+the day-line spacing and the lowest sun altitude drawn. It prints the equivalent command, then runs it as
 if typed. PDF and SVG files go into the project folder. A bare
 `accuratum` starts the wizard when stdin and stdout are a terminal; in a
 script or CI it still fails with "provide a location"
@@ -132,12 +132,21 @@ Latitudes from 75° S to 75° N are supported. Past about 56.5°, the winter
 sun stays below the 10° horizon cut for some weeks around the solstice, so
 the dial covers less of the year the closer it is to the poles.
 
+Nothing is drawn while the sun is lower than `--min-sun-altitude`
+(the horizon cut), 10° by default and up to 30°. A higher cut makes
+shorter shadows, so a smaller dial: the longest shadow is the plumb
+length divided by tan(cut), 5.7 plumbs at 10°, 2.7 at 20°, 1.7 at 30°.
+It also drops the early and late hours, and far from the equator more
+winter weeks: at London (51.5° N) a 20° cut loses about two months
+around the December solstice
+([ADR-0015](adr/0015-horizon-cut-from-10-to-30-degrees.md)).
+
 See `accuratum --help` for the full list of options (grid resolution,
 timezone override, plumb length, etc.). The grid flags are saved in the
 spec's `grid` under the library's names: `--dayline-spacing` →
 `dayline_day_step_days`, `--dayline-points` → `line_points`,
 `--hourline-spacing` → `time_step_minutes`, `--hourline-sampling` →
-`hourline_day_step_days` ([ADR-0011](adr/0011-cli-grid-flags-name-what-they-space.md)).
+`hourline_day_step_days`, `--min-sun-altitude` → `horizon_degrees` ([ADR-0011](adr/0011-cli-grid-flags-name-what-they-space.md)).
 `--hourline-spacing` takes a number of minutes that divides 60 (15, 20,
 30, 60, ...) or 120, 180, 240, so that a line falls on every labelled hour
 ([ADR-0012](adr/0012-hourline-spacing-divides-the-hour.md)).

@@ -12,8 +12,8 @@ re-litigate:
 
 - **architecture**: module boundaries, what may import what, plug-in points;
 - **contracts and data formats**: files on disk, public API, HTTP routes;
-- **behaviour that looks like a bug but is chosen**, such as the fixed 10°
-  horizon cut;
+- **behaviour that looks like a bug but is chosen**, such as the 10°
+  floor of the horizon cut;
 - **workflow rules**: releases, versions, issues, how docs are kept.
 
 Don't write one for a bug fix, a measurement or a trap. Those go to
@@ -43,7 +43,7 @@ Don't write one for a bug fix, a measurement or a trap. Those go to
 | [0002](0002-pure-data-pipeline.md) | Pure-data pipeline `SundialSpec → build_plot → Plot → renderer`; `core/` imports no matplotlib | Accepted |
 | [0003](0003-project-folder-format.md) | A run is a project folder: `project.json` + `polylines.npz`, refused when the spec is stale | Accepted |
 | [0004](0004-matplotlib-only-renderer.md) | matplotlib is the only renderer; no custom SVG writer, no cairo | Accepted |
-| [0005](0005-fixed-10-degree-horizon-cut.md) | The 10° horizon cut is fixed; latitudes limited to ±75° | Accepted (questioned by #40) |
+| [0005](0005-fixed-10-degree-horizon-cut.md) | The 10° horizon cut is fixed; latitudes limited to ±75° | Superseded by 0015 |
 | [0006](0006-dial-is-a-rotation-not-a-mirror.md) | The dial is the ground seen from above turned 180° (S up, W right), never a mirror | Accepted |
 | [0007](0007-website-workspace-and-trust-boundary.md) | The website is its own uv workspace project with one route and one trust boundary | Accepted |
 | [0008](0008-version-numbers-and-release-tags.md) | One version for library and site; `v*` and `site-v*` tags; `+a` for site-only releases | Accepted |
@@ -53,3 +53,4 @@ Don't write one for a bug fix, a measurement or a trap. Those go to
 | [0012](0012-hourline-spacing-divides-the-hour.md) | The hour-line spacing (`time_step_minutes`) divides 60 or is whole hours, so labels sit on the hour | Accepted |
 | [0013](0013-north-up-is-south-up-turned-180.md) | North up (`SundialSpec.orientation`) is the south-up drawing turned 180°, with an N-up compass | Accepted |
 | [0014](0014-bare-run-on-a-terminal-starts-the-wizard.md) | `--wizard`, or a bare run on a TTY, asks questions and runs the equivalent argv through `cli.main`; no TTY, no prompt | Accepted |
+| [0015](0015-horizon-cut-from-10-to-30-degrees.md) | The horizon cut is `GridConfig.horizon_degrees`, 10° to 30° (default 10°), `--min-sun-altitude`; ±75° stays | Accepted |

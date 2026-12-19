@@ -14,7 +14,7 @@ Heuristic ported from the ``labels`` branch (see ``docs/PROJECT_KNOWLEDGE.md``
 - The disk's radius is half a plumb length. The hour lines crowd the plumb
   on a scale set by the plumb itself (noon shadows end 0.14 and 0.82 plumb
   lengths from it at Brasília), not by the drawing, whose size comes from
-  the horizon cut (2·cot 10° ≈ 11.3 plumb lengths). A radius of 12 % of the
+  the horizon cut (2·cot 10° ≈ 11.3 plumb lengths at the default cut). A radius of 12 % of the
   drawing (1.36 plumb lengths) hid every mid-day label in the tropics
   (issue #13).
 - Labels collide only with labels on the same side (same kind and

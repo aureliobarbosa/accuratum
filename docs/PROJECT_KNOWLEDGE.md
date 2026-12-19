@@ -312,7 +312,9 @@ PLAN Step 5, 2026-09-29. Commits 77831fd, b113142, 1ce757f.
   double its north–south extent and shrink the part used all year. Long
   shadows also have blurry tips (the sun is ~0.5° wide), and a low sun is
   the first to be blocked by terrain and buildings. A panel you can build
-  beats a full year. Don't add features in that direction.
+  beats a full year. Don't add features in that direction. *(Issue #40
+  later made the cut a parameter, but only upward: 10° to 30°, ADR-0015,
+  § Horizon cut from 10° to 30°.)*
 - **Longitude wrap (b113142), found by the sweep.** `hourline_grid`
   measured each sunset from *its own* UTC date. Wherever the local day
   straddles 00 UTC (lon ±120°…±170°: US west coast, East Asia, Australia,
@@ -2450,3 +2452,43 @@ direction).
   every option grouped), long name first like `--output, -o`.
 - **Not done:** questions in Portuguese; arrow-key menus (would need a
   dependency, ADR-0014); colours, logo, subtitle and timezone stay flags.
+
+## Horizon cut from 10° to 30° (issue #40, 2026-12-19)
+
+- **Decision** in [ADR-0015](adr/0015-horizon-cut-from-10-to-30-degrees.md),
+  superseding ADR-0005's fixed cut: `GridConfig.horizon_degrees`, 10°
+  (default) to 30°; `--min-sun-altitude DEGREES` in "Geometry and grid";
+  the wizard's advanced step asks for it. Commits 4a8e7cc, ca7c11e, f1ede56.
+- **The parameter already existed.** `horizon_degrees` fed
+  `get_sunrises_and_sunsets` in both grids since the core rewrite, with a
+  0–45° range and no flag; only the range, the flag and the empty case were
+  missing. Nothing else read the 10°: the plumb-exclusion radius is in
+  plumb lengths (§ issue #13), not a fraction of the drawing, and label
+  placement works on whatever geometry it gets.
+- **Hash unchanged.** `spec_to_dict` always wrote `grid.horizon_degrees`,
+  so every saved spec hashes with `10.0` in it; omitting the default (as
+  #51 did for `orientation`) would have changed every hash. Keeping the
+  field as it was is the compatible choice.
+- **Why 30°:** at ±75° the solstice noon sun is 38.4° high; with a 30° cut
+  days with declination > 15° (about 1 May – 12 Aug in the north) remain,
+  and every solstice-to-solstice frame contains its summer solstice, so a
+  CLI or site spec can't come out empty
+  (`test_the_highest_cut_still_draws_both_half_years_at_the_latitude_limit`).
+- **Empty-plot crash (fixed).** A frame where the sun never clears the cut
+  (a hand-made polar-night frame; unreachable from the CLI) crashed in
+  `hourline_grid` with numpy's "zero-size array to reduction operation
+  minimum". The grid now has no rows, and `build_plot` raises a
+  `ValueError` naming the cut, which `--regenerate` turns into an
+  `error:` line.
+- **The longest shadow** is `plumb / tan(cut)` to within 0.1 %: the
+  sunrise/sunset search and astropy's altitude of the drawn samples differ
+  by a few arcseconds (5.6719 vs 5.6713 plumbs at 10°), so the test allows
+  1e-3.
+- **Checked visually** (Brasília 2026 p0, London 2026 p1, 10° and 20°):
+  at 20° Brasília loses about an hour at each end of the day (hour labels
+  8h–16h instead of 7h–17h) and the scale bar (one plumb) is twice as
+  long relative to the drawing; London's dial ends in
+  mid-November (noon sun under 20° from ~18 Nov to ~24 Jan), and its last
+  drawn day line carries no label, as at ±62° with 10° (labels go to month
+  starts and the frame's ends, and the frame's end is gone).
+- **Not done:** the website keeps 10° (no form field) until its redesign.
