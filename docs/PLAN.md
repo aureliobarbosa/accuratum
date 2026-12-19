@@ -285,9 +285,9 @@ only points at them, plus the owner's steps that have no issue.
 
 **The owner's steps, outside the code:**
 
-- Tag `site-v0.6.1` to deploy the site, once the random-style gallery is
-  approved (#75, [ADR-0018](adr/0018-gallery-in-random-styles-brasilia-fixed.md)).
-- After that deploy, run the one-time `gcloud` steps of
+- After the `site-v0.6.1` deploy (tagged 2026-12-19 at the owner's request,
+  with the random-style gallery of #75,
+  [ADR-0018](adr/0018-gallery-in-random-styles-brasilia-fixed.md)), run the one-time `gcloud` steps of
   [web/docs/USAGE.md](../web/docs/USAGE.md); until then the usage events
   of #54 are logged but not counted.
 - In `ci.yml`, switch the wheel smoke test from the deprecated
