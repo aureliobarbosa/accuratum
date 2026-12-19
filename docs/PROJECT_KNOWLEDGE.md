@@ -1504,7 +1504,9 @@ session for the owner, who approved the plan; all are reversible.
   whichever test first computes that solstice; per-test marks would
   depend on test order. The library suite still shows the same warnings
   (14, from the USNO checks in `test_astronomy.py` and two CLI tests;
-  filtering them is #65).
+  filtering them is #65) **Superseded by #65:** the library now
+  silences them itself and these filters are gone; see
+  [§ Expected astropy warnings](#expected-astropy-warnings-issue-65-2026-12-19).
 
 ## Python versions: floor 3.12, site on 3.15 (2026-12-08)
 
@@ -2784,3 +2786,40 @@ as the place or the period, and the dates without the year.
 - Site PNGs looked at: `agent-out/i50b/` (solstices pt-BR and en, none).
 - Commits: 1664c9a (no year), e6c6eb9 (`none`, the period group), and
   this docs commit.
+
+## Expected astropy warnings (issue #65, 2026-12-19)
+
+Commits 27081be (library), 4fd1efa (anyio).
+
+- **Users saw them too, not only the tests.** `accuratum --year 2030`
+  printed ERFA "dubious year" warnings (`taiutc`, `d2dtf`, `dtf2d`,
+  `utctai`) on stderr, so a pytest-only filter would have hidden the
+  symptom from the developer and left it to everyone else. The years the
+  spec allows (1901–2100) also raise epv00's "date outside the range
+  1900-2100 AD" (2100) and astropy's "Tried to get polar motions for
+  times before/after IERS data is valid" (1901, and past the bundled
+  IERS tables). None moves the shadow visibly.
+- **Silenced where the library calls astropy.** `core/astronomy.py` is
+  the only module that touches astropy time scales; its public functions
+  (`utc_time`, `get_sun_altaz`, `get_sunrises_and_sunsets`,
+  `solstice_instant`) run under `silence_expected_warnings()`, a
+  `catch_warnings` block with one ignore filter per entry of
+  `EXPECTED_WARNINGS` (category *and* message regex). Any other warning
+  still shows; a test checks that a different ErfaWarning message and a
+  `UserWarning` with the same words get through. The lru_cache trap of
+  per-test marks doesn't arise: the filter is inside the cached function.
+- **No module-level `warnings.filterwarnings`.** It would change the
+  filters of any program that imports the library, for the whole process.
+- **Thread safety.** `catch_warnings` swaps the process-wide filter list
+  (Python 3.15 here has `sys.flags.context_aware_warnings == 0`), so
+  concurrent threads could leak or drop one of these ignore filters. Both
+  are harmless, and the website computes in worker processes anyway.
+- **pyerfa is a declared dependency now**: the library imports
+  `erfa.ErfaWarning` (astropy's `astropy.utils.exceptions.ErfaWarning`
+  re-export is deprecated since astropy 6.1).
+- **The last warning was anyio's**, a `PytestRemovedIn10Warning` for
+  pytest's renamed `CallSpec2`; anyio 4.16.0 fixes it. Both suites now
+  end with **0 warnings** (593 and 340 tests).
+- **Warnings are not turned into errors** (`filterwarnings = ["error"]`):
+  a font or deprecation warning from a dependency upgrade would then fail
+  unrelated tests. With a clean summary, a new warning is easy to see.
