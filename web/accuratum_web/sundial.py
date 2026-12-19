@@ -47,7 +47,8 @@ PAGES = 2  # the chosen half-year and the next one
 HALF_YEARS_LISTED = 3  # the one in progress and two after it: two choices (issue #36), each with its next page
 MAX_TEXT_LENGTH = 80
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
-MAX_IMAGE_SIDE = 2000
+MAX_IMAGE_SIDE = 2000  # a larger upload is shrunk to this, not refused (issue #39)
+MAX_IMAGE_PIXELS = 4096 * 4096  # refused above this, before decoding: a few kB of PNG can hold gigapixels
 PNG_DPI = 150
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 
@@ -107,7 +108,8 @@ class SundialResult:
 
 
 def sanitize_image(data: bytes) -> bytes:
-    """Decode an uploaded PNG or JPEG and re-encode it as a fresh PNG.
+    """Decode an uploaded PNG or JPEG and re-encode it as a fresh PNG, at most
+    ``MAX_IMAGE_SIDE`` px wide and tall (larger ones are shrunk, keeping their shape).
 
     Raises ``ValueError`` for anything else, or anything too large."""
     if len(data) > MAX_IMAGE_BYTES:
@@ -116,9 +118,12 @@ def sanitize_image(data: bytes) -> bytes:
         with Image.open(io.BytesIO(data)) as img:
             if img.format not in ("PNG", "JPEG"):
                 raise ValueError(f"image must be PNG or JPEG, got {img.format}.")
-            if max(img.size) > MAX_IMAGE_SIDE:  # checked before decoding the pixels
-                raise ValueError(f"image is wider or taller than {MAX_IMAGE_SIDE} px.")
+            width, height = img.size
+            if width * height > MAX_IMAGE_PIXELS:  # checked before decoding the pixels
+                raise ValueError(f"image has more than {MAX_IMAGE_PIXELS // 1_000_000} million pixels.")
+            img.draft(None, (MAX_IMAGE_SIDE, MAX_IMAGE_SIDE))  # a JPEG decodes at a smaller scale
             clean = img.convert("RGBA")
+            clean.thumbnail((MAX_IMAGE_SIDE, MAX_IMAGE_SIDE))
     except (UnidentifiedImageError, OSError) as exc:
         raise ValueError("image could not be read as PNG or JPEG.") from exc
     out = io.BytesIO()

@@ -3,6 +3,7 @@ import io
 import zipfile
 from datetime import datetime
 from importlib.metadata import version
+from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
@@ -11,6 +12,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from accuratum.core.spec import GridConfig
+from accuratum.defaults.overlays import DEFAULT_OVERLAYS, resolve_image_path
 from accuratum_web.app import MAX_REQUEST_BYTES, app, create_app
 
 FAST_GRID = GridConfig(dayline_day_step_days=30, line_points=20, hourline_day_step_days=10, time_step_minutes=60)
@@ -133,6 +135,13 @@ def test_bad_upload_is_a_422(client):
     response = client.post("/api/sundial", data=FORM, files={"compass": ("x.svg", b"<svg/>", "image/svg+xml")})
     assert response.status_code == 422
     assert "image" in response.json()["detail"]
+
+
+def test_the_default_compass_can_be_uploaded_back(client):
+    # Issue #39: the site's own compass (3840 x 3876 px) was refused as too wide.
+    compass = Path(resolve_image_path(DEFAULT_OVERLAYS["compass"].image_path)).read_bytes()
+    response = client.post("/api/sundial", data=FORM, files={"compass": ("compass.png", compass, "image/png")})
+    assert response.status_code == 200, response.text
 
 
 def test_oversized_request_is_a_413(client):

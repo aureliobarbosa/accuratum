@@ -12,6 +12,7 @@ from pypdf import PdfReader
 from accuratum.core.spec import GridConfig
 from accuratum_web.sundial import (
     MAX_IMAGE_BYTES,
+    MAX_IMAGE_PIXELS,
     MAX_IMAGE_SIDE,
     MAX_TEXT_LENGTH,
     PageTexts,
@@ -27,9 +28,9 @@ from accuratum_web.sundial import (
 FAST_GRID = GridConfig(dayline_day_step_days=30, line_points=20, hourline_day_step_days=10, time_step_minutes=60)
 
 
-def _png(width: int = 40, height: int = 20, fmt: str = "PNG") -> bytes:
+def _png(width: int = 40, height: int = 20, fmt: str = "PNG", mode: str = "RGB") -> bytes:
     buf = io.BytesIO()
-    Image.new("RGB", (width, height), (200, 30, 30)).save(buf, format=fmt)
+    Image.new(mode, (width, height), (200, 30, 30) if mode == "RGB" else 0).save(buf, format=fmt)
     return buf.getvalue()
 
 
@@ -256,16 +257,24 @@ def test_png_and_jpeg_are_re_encoded_as_png(fmt):
     assert Image.open(io.BytesIO(out)).size == (40, 20)
 
 
+@pytest.mark.parametrize("fmt", ["PNG", "JPEG"])
+def test_a_large_image_is_shrunk_instead_of_rejected(fmt):
+    # Issue #39: a 3840 x 3876 compass (the size of the site's own default) was refused.
+    out = Image.open(io.BytesIO(sanitize_image(_png(3840, 3876, fmt=fmt))))
+    assert max(out.size) == MAX_IMAGE_SIDE
+    assert out.size[0] / out.size[1] == pytest.approx(3840 / 3876, rel=0.01)
+
+
 @pytest.mark.parametrize(
     "data",
     [
         b"not an image",
         b"<svg xmlns='http://www.w3.org/2000/svg'/>",
         _png(fmt="GIF"),
-        _png(MAX_IMAGE_SIDE + 1, 10),
+        _png(MAX_IMAGE_PIXELS // 10 + 1, 10, mode="1"),  # a few kB that would decode to a huge image
         b"\x89PNG" + b"0" * MAX_IMAGE_BYTES,
     ],
-    ids=["text", "svg", "gif", "too-wide", "too-big"],
+    ids=["text", "svg", "gif", "too-many-pixels", "too-big"],
 )
 def test_other_uploads_are_rejected(data):
     with pytest.raises(ValueError, match="image"):
