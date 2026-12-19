@@ -81,7 +81,18 @@ extend-exclude = [
 ]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I"]
+# D: every module, public function and class of the library has a docstring (issue #67).
+select = ["E", "F", "W", "I", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# Docstrings are required in the library only; web/ is its own project.
+"tests/**" = ["D"]
+"web/**" = ["D"]
+"notebooks/**" = ["D"]
+"scripts/**" = ["D"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["accuratum", "accuratum_web"]

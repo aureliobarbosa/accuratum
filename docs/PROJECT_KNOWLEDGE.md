@@ -2247,3 +2247,30 @@ direction).
   in the dev container): `agent-out/issue37-*.png`.
 - Commits 0439e9a (library), c9dddc7 (CLI), 5e5488b (site PDF),
   96a2bc6 (dropdown).
+
+## Docstrings enforced by ruff (issue #67, 2026-12-19)
+
+- **Convention: Google** (`[tool.ruff.lint.pydocstyle] convention =
+  "google"`, `D` in the root `select`). It was already the dominant
+  style (`Args:`/`Returns:` in `location.py`, noun-phrase summaries
+  elsewhere), and it turns off D401, so summaries like "The local date
+  of…" stay. `tests/**`, `web/**`, `notebooks/**` and `scripts/**` are
+  exempt through `per-file-ignores`. `web/pyproject.toml` has no ruff
+  section, so ruff run from `web/` also reads the root config, and the
+  `web/**` pattern still applies there.
+- **Scope:** ruff D asks only for public names and magic methods
+  (`__post_init__` included). Non-trivial private helpers got at least
+  one line anyway. 41 docstrings added, about 54 rewritten (one-line
+  summary plus body, Args/Returns/Raises where not obvious, units,
+  pointers to the ADRs).
+- **Stale text fixed on the way:** `Polyline`'s hourline metadata is
+  `minute_offset`, not `minute`; `Label.selector` is no longer written as
+  an SVG id (that backend is gone); `HourlineMetadata.hour` is standard
+  time; `project()` gives a finite wrong-side point for `alt < 0`, not
+  NaN; date labels are `21/12`/`Dec 21`, not `MM/DD`;
+  `docs/LESSONS_LABELS.md` lives on as § Label placement lessons; titles
+  are saved in `project.json`, not resolved at render time.
+- **Found, not fixed:** an unknown `--timezone` crashes with a traceback
+  (#68).
+- Commits 745ed69 (core), 199d7cc (projections, defaults), d58ce6a
+  (renderer, CLI, geocoder).

@@ -76,6 +76,10 @@ production code.
   label.
 - **Before each commit:** run `uv run pytest -q`, then
   `uv run ruff check --fix`, then `uv run ruff format`.
+- **Docstrings:** every module and public function and class in the
+  library (`accuratum/`) carries a Google-style docstring; ruff's `D`
+  rules enforce it (tests, `web/` and notebooks are exempt). Say what it
+  is for, units and what it raises; the *why* stays in `docs/`.
 - **One issue per Claude session is preferred.** Close a session once its
   issue is done and recorded in `docs/`, and start the next issue in a fresh
   session. The docs carry the context between sessions, not the
