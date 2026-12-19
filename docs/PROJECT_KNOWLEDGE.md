@@ -724,7 +724,8 @@ the wheel goes to PyPI from 0.2.2 on (Step 5.5).
 ## Generate button and timing (issue #6, 2026-11-25)
 
 - **The Details button says "Generate"** (`details.generate`: Gerar /
-  Generate / Generar / Générer), since it is the last step. The Location
+  Generate / Generar / Générer), since it is the last step. Renamed to
+  "Draw" by issue #62. The Location
   page keeps `common.next`.
 - **No fixed time in the wait message.** The old "about 15 seconds" was
   the 13–15 s measured on the dev machine; the deployed site takes about
@@ -2513,3 +2514,18 @@ direction).
   `project.json` names `compass_S.png` instead of the retired `rosa.png`
   and records `orientation`. The geometry was byte-identical; the PNGs
   differ only in the compass's letter.
+
+## Landing phrase and Draw buttons (issue #62, 2026-12-19)
+
+- **The owner's landing phrase** replaces the placeholder in
+  `home.tagline`: "Desenhe o seu Relógio de Sol!" / "Draw your sundial!";
+  es "¡Dibuja tu reloj de sol!" and fr "Dessinez votre cadran solaire !"
+  were written to match. The French space before "!" is a plain space,
+  like the rest of `fr.json`.
+- **Both buttons that start a sundial say "Draw"** (Desenhar / Draw /
+  Dibujar / Dessiner): the landing button (`home.generate`) and the
+  Details submit (`details.generate`). The keys keep their names, so the
+  HTML and JS are unchanged. `<title>` stays "Accuratum" (the page has
+  no meta description).
+- `test_the_landing_phrase_and_both_buttons_say_draw` pins the three
+  strings in every locale.

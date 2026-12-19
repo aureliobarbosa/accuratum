@@ -169,7 +169,23 @@ def test_the_last_details_button_says_generate():
     button = re.search(r'<button id="generate".*?</button>', HTML, re.S).group(0)
     assert 'data-i18n="details.generate"' in button
     assert "common.next" not in button
-    assert LOCALES["en"]["details.generate"] == "Generate"
+
+
+# Issue #62: the owner's landing phrase, and "Draw" on both buttons that start a sundial.
+LANDING = {
+    "pt-BR": ("Desenhe o seu Relógio de Sol!", "Desenhar"),
+    "en": ("Draw your sundial!", "Draw"),
+    "es": ("¡Dibuja tu reloj de sol!", "Dibujar"),
+    "fr": ("Dessinez votre cadran solaire !", "Dessiner"),
+}
+
+
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_the_landing_phrase_and_both_buttons_say_draw(lang):
+    phrase, draw = LANDING[lang]
+    assert LOCALES[lang]["home.tagline"] == phrase
+    assert LOCALES[lang]["home.generate"] == draw
+    assert LOCALES[lang]["details.generate"] == draw
 
 
 @pytest.mark.parametrize("lang", LANGUAGES)

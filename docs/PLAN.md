@@ -201,8 +201,9 @@ start of the step. It accepts latitudes within ±`MAX_LATITUDE` (75°).
   [PROJECT_KNOWLEDGE.md § Contact page](PROJECT_KNOWLEDGE.md#contact-page-issue-2-2026-12-09).
   The Gallery page (issue #22), see
   [PROJECT_KNOWLEDGE.md § Gallery page](PROJECT_KNOWLEDGE.md#gallery-page-issue-22-2026-12-04).
-- **Left in Step 6:** the one-line description (#62) and field tests of
-  the 0.5.2 dial (#63). The tutorial (#15) was closed as not planned.
+- **Landing phrase and Draw buttons** (#62), see
+  [PROJECT_KNOWLEDGE.md § Landing phrase](PROJECT_KNOWLEDGE.md#landing-phrase-and-draw-buttons-issue-62-2026-12-19).
+- **Left in Step 6:** field tests of the 0.5.2 dial (#63). The tutorial (#15) was closed as not planned.
 - **Security requirements for `web/`** (the trust boundary):
   - no file paths from users: logo and compass uploads with size and type
     limits, re-encoded server-side; never load a user's project folder

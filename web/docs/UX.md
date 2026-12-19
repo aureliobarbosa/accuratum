@@ -35,8 +35,9 @@ empty.
 From top to bottom:
 
 1. the project logo (it doesn't exist yet and has to be created);
-2. a one-line description of Accuratum;
-3. a **Generate sundial** button;
+2. a one-line phrase, the owner's (#62): "Desenhe o seu Relógio de Sol!" /
+   "Draw your sundial!" (`home.tagline`);
+3. a **Draw** button (Desenhar / Draw / Dibujar / Dessiner);
 4. a rolling image carousel of **six sundials from the gallery** (below):
    **Brasília always, shown first**, then five picked at random from the
    rest on each page load, a fresh pick every time (issue #22; Brasília
@@ -149,7 +150,7 @@ button. The badge keeps the usual top-right place for "remove", is 24 px
 (WCAG 2.2's minimum target size) and stays 24 px clear of Customize, so
 the two aren't mistaken for each other.
 
-**Generate** is a button that spins while the sundial is computed, next
+**Draw** (the same word as the landing button, #62) is a button that spins while the sundial is computed, next
 to a live count of the seconds (no fixed time is promised: about a minute
 on the deployed site), then leads to step 4.
 
@@ -199,8 +200,8 @@ compass can go back to the default; no SVG download (reversed by issue
 are placeholders for now; a carousel of university sundials instead of a
 photo; a search box next to the map.
 
-1. **One-line description** of Accuratum for the landing page: the owner
-   supplies it (#62).
+1. ~~One-line description~~: answered by issue #62, "Desenhe o seu
+   Relógio de Sol!" / "Draw your sundial!".
 2. ~~Carousel universities~~: answered by issue #22, where the owner chose
    the gallery's places; each image shows the half-year in progress.
 3. ~~Where the search runs~~: in the visitor's browser (the request goes
