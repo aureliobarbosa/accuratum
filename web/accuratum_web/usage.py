@@ -14,13 +14,15 @@ from accuratum_web.sundial import SundialRequest
 
 # The only events and the only fields each may carry.
 EVENTS: dict[str, tuple[str, ...]] = {
-    # A sundial was drawn. lang: the page's language; paper: the PDF's sheet;
-    # hemisphere and lat_band: where in the world, to 15° (half of Brazil's span).
-    "sundial_generated": ("lang", "paper", "hemisphere", "lat_band"),
+    # A sundial was drawn. lang: the page's language; design and orientation:
+    # the visitor's choices by name (issue #50); hemisphere and lat_band: where
+    # in the world, to 15° (half of Brazil's span).
+    "sundial_generated": ("lang", "design", "orientation", "hemisphere", "lat_band"),
     # A sundial was refused. reason: "invalid" (422), "rate_limited" (429) or "busy" (504).
     "sundial_refused": ("reason",),
-    # A download link was clicked. format: "pdf" or "svg".
-    "download": ("format",),
+    # A download link was clicked. format: "pdf" or "svg"; paper: the PDF's
+    # sheet, chosen at the download step (issue #50); none from an older page.
+    "download": ("format", "paper"),
 }
 LAT_BAND_DEGREES = 15
 MAX_LAT_BAND = 60  # the site stops at ±75°, so 75° itself joins the last band
@@ -36,7 +38,8 @@ def sundial_fields(request: SundialRequest) -> dict[str, str]:
     """The ``sundial_generated`` fields of a request: nothing that points to a place or a person."""
     return {
         "lang": request.lang,
-        "paper": request.paper,
+        "design": request.design,
+        "orientation": request.orientation,
         "hemisphere": "N" if request.lat >= 0 else "S",
         "lat_band": lat_band(request.lat),
     }

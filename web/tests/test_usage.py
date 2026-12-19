@@ -16,7 +16,8 @@ REQUEST = SundialRequest(
     period=0,
     title="Casa da Ana",
     lang="pt-BR",
-    paper="a4",
+    design="earth",
+    orientation="north_up",
 )
 
 
@@ -25,8 +26,8 @@ def _lines(capsys) -> list[dict]:
 
 
 def test_an_event_is_one_json_line_cloud_logging_reads_as_info(capsys):
-    record("download", format="pdf")
-    assert _lines(capsys) == [{"severity": "INFO", "event": "download", "format": "pdf"}]
+    record("download", format="pdf", paper="a3")
+    assert _lines(capsys) == [{"severity": "INFO", "event": "download", "format": "pdf", "paper": "a3"}]
 
 
 def test_a_generated_sundial_logs_only_coarse_fields(capsys):
@@ -36,7 +37,8 @@ def test_a_generated_sundial_logs_only_coarse_fields(capsys):
         "severity": "INFO",
         "event": "sundial_generated",
         "lang": "pt-BR",
-        "paper": "a4",
+        "design": "earth",
+        "orientation": "north_up",
         "hemisphere": "S",
         "lat_band": "15-30",
     }
@@ -52,9 +54,9 @@ def test_nothing_personal_reaches_the_log(capsys):
 
 def test_every_event_has_a_fixed_set_of_fields():
     assert EVENTS == {
-        "sundial_generated": ("lang", "paper", "hemisphere", "lat_band"),
+        "sundial_generated": ("lang", "design", "orientation", "hemisphere", "lat_band"),
         "sundial_refused": ("reason",),
-        "download": ("format",),
+        "download": ("format", "paper"),
     }
 
 

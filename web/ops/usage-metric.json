@@ -19,9 +19,14 @@
         "description": "the page's language (sundial_generated)"
       },
       {
-        "key": "paper",
+        "key": "design",
         "valueType": "STRING",
-        "description": "the PDF's sheet (sundial_generated)"
+        "description": "classic, earth, grey or black (sundial_generated)"
+      },
+      {
+        "key": "orientation",
+        "valueType": "STRING",
+        "description": "south_up or north_up (sundial_generated)"
       },
       {
         "key": "hemisphere",
@@ -42,16 +47,23 @@
         "key": "format",
         "valueType": "STRING",
         "description": "pdf or svg (download)"
+      },
+      {
+        "key": "paper",
+        "valueType": "STRING",
+        "description": "the PDF's sheet: a4, a3, a2 or letter (download of a PDF)"
       }
     ]
   },
   "labelExtractors": {
     "event": "EXTRACT(jsonPayload.event)",
     "lang": "EXTRACT(jsonPayload.lang)",
-    "paper": "EXTRACT(jsonPayload.paper)",
+    "design": "EXTRACT(jsonPayload.design)",
+    "orientation": "EXTRACT(jsonPayload.orientation)",
     "hemisphere": "EXTRACT(jsonPayload.hemisphere)",
     "lat_band": "EXTRACT(jsonPayload.lat_band)",
     "reason": "EXTRACT(jsonPayload.reason)",
-    "format": "EXTRACT(jsonPayload.format)"
+    "format": "EXTRACT(jsonPayload.format)",
+    "paper": "EXTRACT(jsonPayload.paper)"
   }
 }

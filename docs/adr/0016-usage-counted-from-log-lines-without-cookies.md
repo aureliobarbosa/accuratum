@@ -1,6 +1,10 @@
 # ADR-0016: Site usage is counted from structured log lines, without cookies
 
 - **Status:** Accepted (2026-12-19)
+- **Amended 2026-12-19:** `sundial_generated` carries `design` and
+  `orientation` instead of `paper`; the paper is chosen at the download
+  step, so the beacon's body is `svg` or `pdf:<paper>` and `download`
+  carries `paper` (a bare `pdf` from an older page still counts) (#50).
 - **Issue:** #54
 
 ## Context

@@ -197,13 +197,13 @@
         "width": 24,
         "height": 16,
         "widget": {
-          "title": "Sundials by paper",
+          "title": "PDF downloads by paper",
           "xyChart": {
             "dataSets": [
               {
                 "timeSeriesQuery": {
                   "timeSeriesFilter": {
-                    "filter": "metric.type=\"logging.googleapis.com/user/accuratum_usage\" AND resource.type=\"cloud_run_revision\" AND metric.label.event=\"sundial_generated\"",
+                    "filter": "metric.type=\"logging.googleapis.com/user/accuratum_usage\" AND resource.type=\"cloud_run_revision\" AND metric.label.event=\"download\"",
                     "aggregation": {
                       "alignmentPeriod": "86400s",
                       "perSeriesAligner": "ALIGN_SUM",
@@ -279,6 +279,74 @@
                       "crossSeriesReducer": "REDUCE_SUM",
                       "groupByFields": [
                         "metric.label.reason"
+                      ]
+                    }
+                  }
+                },
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "86400s"
+              }
+            ],
+            "yAxis": {
+              "label": "per day",
+              "scale": "LINEAR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 61,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Sundials by design",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "metric.type=\"logging.googleapis.com/user/accuratum_usage\" AND resource.type=\"cloud_run_revision\" AND metric.label.event=\"sundial_generated\"",
+                    "aggregation": {
+                      "alignmentPeriod": "86400s",
+                      "perSeriesAligner": "ALIGN_SUM",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": [
+                        "metric.label.design"
+                      ]
+                    }
+                  }
+                },
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "86400s"
+              }
+            ],
+            "yAxis": {
+              "label": "per day",
+              "scale": "LINEAR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 61,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Sundials by orientation",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "metric.type=\"logging.googleapis.com/user/accuratum_usage\" AND resource.type=\"cloud_run_revision\" AND metric.label.event=\"sundial_generated\"",
+                    "aggregation": {
+                      "alignmentPeriod": "86400s",
+                      "perSeriesAligner": "ALIGN_SUM",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": [
+                        "metric.label.orientation"
                       ]
                     }
                   }

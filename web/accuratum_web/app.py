@@ -37,6 +37,7 @@ from accuratum_web.sundial import (
     DEFAULT_PAPER,
     GRID,
     MAX_IMAGE_BYTES,
+    PAPERS,
     SundialRequest,
     make_sundial,
     upcoming_half_years,
@@ -49,7 +50,7 @@ WORKERS = 2  # one process per half-year
 MAX_CONCURRENT = 1  # sundials computed at once per instance (~260 MB each)
 RATE_LIMIT = (6, 600.0)  # sundials per client per 10 minutes
 DOWNLOAD_RATE_LIMIT = (60, 600.0)  # download beacons per client per 10 minutes
-DOWNLOAD_FORMATS = ("pdf", "svg")  # the beacon's whole body: one of these, nothing else
+DOWNLOAD_FORMATS = ("pdf", "svg")  # the beacon's body: one of these, the PDF's with ":<paper>"
 MAX_BEACON_BYTES = 16
 STATIC_DIR = Path(__file__).parent / "static"
 # Package images the page shows: the form's logos (UnB's and the project's, also
@@ -146,6 +147,21 @@ def _request_from_form(form, uploads: dict[str, bytes | None]) -> SundialRequest
 
 
 DEFAULTS = {"logo": DEFAULT_LOGO, "compass": DEFAULT_COMPASS}
+
+
+def _download_fields(body: str) -> dict[str, str]:
+    """The ``download`` event's fields from a beacon's body: ``svg``, ``pdf:<paper>``,
+    or a bare ``pdf`` from a page cached before the paper moved to the download step.
+
+    Raises ``ValueError`` for anything else."""
+    fmt, colon, paper = body.partition(":")
+    if fmt not in DOWNLOAD_FORMATS:
+        raise ValueError(f"format must be one of {', '.join(DOWNLOAD_FORMATS)}.")
+    if not colon:
+        return {"format": fmt}
+    if fmt != "pdf" or paper not in PAPERS:
+        raise ValueError(f"only a PDF has a paper, one of {', '.join(PAPERS)}.")
+    return {"format": fmt, "paper": paper}
 
 
 def _warm_up() -> bool:
@@ -270,10 +286,11 @@ def create_app(
             return JSONResponse({"detail": "request too large."}, status_code=413)
         if not download_limiter.allow(_client(request)):
             return JSONResponse({"detail": "too many downloads counted."}, status_code=429)
-        fmt = (await request.body()).decode("utf-8", "replace")
-        if fmt not in DOWNLOAD_FORMATS:
-            return JSONResponse({"detail": f"format must be one of {', '.join(DOWNLOAD_FORMATS)}."}, status_code=422)
-        record("download", format=fmt)
+        try:
+            fields = _download_fields((await request.body()).decode("utf-8", "replace"))
+        except ValueError as exc:
+            return JSONResponse({"detail": str(exc)}, status_code=422)
+        record("download", **fields)
         return Response(status_code=204)
 
     app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")

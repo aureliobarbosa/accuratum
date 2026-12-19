@@ -19,11 +19,11 @@ zero loses nothing.
 
 | `event` | When | Fields, and why each is safe |
 |---|---|---|
-| `sundial_generated` | a *Draw* succeeded (one per request, both half-years) | `lang` (the page's language, 4 values), `paper` (`a4`/`a3`/`letter`), `hemisphere` (`N`/`S`), `lat_band` (`\|lat\|` in 15° bands: `0-15` … `60-75`). A 15° band is ~1,700 km wide: it tells the tropics from Europe, not a town. |
+| `sundial_generated` | a *Draw* succeeded (one per request, both half-years) | `lang` (the page's language, 4 values), `design` (`classic`/`earth`/`grey`/`black`), `orientation` (`south_up`/`north_up`), `hemisphere` (`N`/`S`), `lat_band` (`\|lat\|` in 15° bands: `0-15` … `60-75`). A 15° band is ~1,700 km wide: it tells the tropics from Europe, not a town. |
 | `sundial_refused` | a *Draw* failed | `reason`: `invalid` (422: bad input, often a stale page), `rate_limited` (429), `busy` (504: timeout or a full instance, worth watching for speed) |
-| `download` | a click on *Download PDF* or *SVG* | `format`: `pdf` or `svg` |
+| `download` | a click on *Download PDF* or *SVG* | `format`: `pdf` or `svg`; `paper` for a PDF: `a4`/`a3`/`a2`/`letter`, the sheet chosen at the download step (a page cached from before #50 sends none) |
 
-Example line: `{"severity": "INFO", "event": "sundial_generated", "lang": "pt-BR", "paper": "a4", "hemisphere": "S", "lat_band": "15-30"}`
+Example line: `{"severity": "INFO", "event": "sundial_generated", "lang": "pt-BR", "design": "classic", "orientation": "south_up", "hemisphere": "S", "lat_band": "15-30"}`
 
 **Never logged by the app:** cookies or any id (the site sets none;
 `localStorage` holds only the chosen language, on the visitor's machine),
@@ -74,7 +74,9 @@ first sundial.
   edit it in the console and copy its JSON back into the file.
 - **A new event or field** needs its label in `usage-metric.json` and a
   chart in `usage-dashboard.json`; `web/tests/test_ops.py` checks that the
-  two files agree with `usage.EVENTS`.
+  two files agree with `usage.EVENTS`. A log-based metric holds at most 10
+  labels; it has 9 (`event` and 8 fields). A label can be added to a
+  metric that exists, not removed or renamed.
 
 **Cost:** nothing at the site's scale. Log lines are ~150 bytes each,
 against a free 50 GiB of logs a month per project. The log-based metric

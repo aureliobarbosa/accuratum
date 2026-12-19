@@ -326,7 +326,8 @@ def test_a_drawn_sundial_is_counted_without_place_or_texts(client, capsys):
             "severity": "INFO",
             "event": "sundial_generated",
             "lang": "pt-BR",
-            "paper": "a4",
+            "design": "classic",
+            "orientation": "south_up",
             "hemisphere": "S",
             "lat_band": "15-30",
         }
@@ -357,15 +358,24 @@ def test_an_invalid_sundial_is_counted_without_the_message(client, capsys):
     assert "Casa da Ana" not in out
 
 
-@pytest.mark.parametrize("fmt", ["pdf", "svg"])
-def test_a_download_beacon_is_counted(client, capsys, fmt):
+@pytest.mark.parametrize(
+    "body, fields",
+    [
+        ("pdf:a4", {"format": "pdf", "paper": "a4"}),
+        ("pdf:a3", {"format": "pdf", "paper": "a3"}),
+        ("pdf:letter", {"format": "pdf", "paper": "letter"}),
+        ("svg", {"format": "svg"}),
+        ("pdf", {"format": "pdf"}),  # a page cached from before the paper moved to the download step
+    ],
+)
+def test_a_download_beacon_is_counted(client, capsys, body, fields):
     capsys.readouterr()
-    response = client.post("/api/download", content=fmt, headers={"content-type": "text/plain;charset=UTF-8"})
+    response = client.post("/api/download", content=body, headers={"content-type": "text/plain;charset=UTF-8"})
     assert response.status_code == 204
-    assert _events(capsys.readouterr().out) == [{"severity": "INFO", "event": "download", "format": fmt}]
+    assert _events(capsys.readouterr().out) == [{"severity": "INFO", "event": "download", **fields}]
 
 
-@pytest.mark.parametrize("body", ["exe", "", "pdf; ip=1", "PDF"])
+@pytest.mark.parametrize("body", ["exe", "", "pdf; ip=1", "PDF", "pdf:", "pdf:b5", "pdf:A4", "svg:a4", "pdf:a4:a3"])
 def test_a_download_beacon_takes_only_a_known_format(client, capsys, body):
     capsys.readouterr()
     assert client.post("/api/download", content=body).status_code == 422
