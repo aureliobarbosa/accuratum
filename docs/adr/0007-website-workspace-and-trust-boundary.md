@@ -6,6 +6,13 @@
 - **Amended 2026-12-19:** a second POST route, `POST /api/download`, is a
   beacon that counts downloads; its body is only `pdf` or `svg`
   ([ADR-0016](0016-usage-counted-from-log-lines-without-cookies.md), #54).
+- **Amended 2026-12-19:** every visitor choice is a name from a fixed
+  list, which `sundial.py` turns into colors, texts and images (#50):
+  `design` (replaces the `#rrggbb` fields), `subtitle_kind` (one shared
+  `title` replaces the four free texts), `orientation`, and
+  `logo_choice`/`compass_choice` (package image, `custom` upload or
+  `none`). `GET /api/half-years` takes `lang` and returns each kind's
+  subtitle. A page cached from before gets the defaults.
 - **Issue:** PLAN Step 6
 
 ## Context
@@ -25,7 +32,7 @@ parts. The site edits no labels.
   (`GridConfig()` defaults). The flow is fixed in
   [web/docs/UX.md](../../web/docs/UX.md).
 - **`web/accuratum_web/sundial.py` is the trust boundary:** colors only as
-  `#rrggbb`; titles ≤ 80 characters with `$` escaped; uploads PNG/JPEG ≤
+  `#rrggbb` (since #50, only the server's own designs, chosen by name); titles ≤ 80 characters with `$` escaped; uploads PNG/JPEG ≤
   2 MB and ≤ 16.8 M pixels, re-encoded server-side at ≤ 2000 px a side; no user file paths and no
   user project folders; the server picks file names and formats.
 - **`app.py` holds the limits:** request size, field and file counts, a

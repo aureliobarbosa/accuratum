@@ -107,7 +107,11 @@ year, so in December the default was a half-year already over.
 The page holds the remaining inputs, already filled with every value that
 can be worked out automatically.
 
-**Shared by both pages**, entered once:
+The form has four fieldsets (issue #50, redesigned by the owner). Every
+choice is a name the server turns into colors, images and texts itself
+(the trust boundary, ADR-0007); only the title is free text.
+
+**Both half-years**, entered once:
 
 - **first half-year**: a dropdown of two choices (issue #36): the
   half-year in progress at the place (the default) and the next one, named
@@ -116,39 +120,70 @@ can be worked out automatically.
   solstices;
 - **PDF paper**: a dropdown of A4 (the default), A3 and US Letter
   (issue #37). Both PDF pages are that sheet, landscape, with the drawing
-  scaled to fit; the PNG previews and SVGs stay cropped to the drawing;
-- **line colors**: a "Line colors" label over two `<input type="color">`
-  pickers side by side, each captioned below with what it colors, "Date
-  line" and "Hour line" (the `dayline_color` and `hourline_color` fields),
-  set to the library's defaults (`#d55e00`, `#0072b2`, chosen to
-  stay distinct for color-blind readers; see PROJECT_KNOWLEDGE.md § Line
-  colors);
-- the logo and compass (below).
+  scaled to fit; the PNG previews and SVGs stay cropped to the drawing.
+  (Part 2 of #50 moves it to the download step and adds A2.)
 
-**One form per page**, headed with its half-year in the pages' order, like
-the CLI's `--title` and `--subtitle` on each project:
+**Design**: a short list of chosen designs instead of free colors, each
+shown with a sample of its two lines and a one-line note (the `design`
+field; `DESIGNS` in `accuratum_web/sundial.py`). Date lines dashed, hour
+lines solid, labels in their line's color, in all four:
 
-- **title**: the place's name (default: the name, or the coordinates when
-  there is none; see `defaults/titles.py`);
-- **subtitle**: that half-year's solstice dates, written the language's
-  way and joined by an arrow (default: `dd/mm/yyyy → dd/mm/yyyy`;
-  `mm/dd/yyyy` in English). Changing the first half-year or the language
-  updates a subtitle the user hasn't edited.
+| Name | Date lines | Hour lines | For |
+|---|---|---|---|
+| `classic` (default) | `#d55e00` | `#0072b2` | the library's defaults, apart for color-blind readers (PROJECT_KNOWLEDGE.md § Line colors) |
+| `earth` | `#a6611a` | `#018571` | softer on paper, still apart for color-blind readers (ColorBrewer BrBG) |
+| `grey` | `#666666` | `#000000` | black-and-white laser printers |
+| `black` | `#000000` | `#000000` | one ink: engraving, cutting, photocopies; only the dashes tell them apart |
+
+**Images**:
+
+- **logo**: UnB's (the default), Accuratum's, **your image** or **no
+  image** (`logo_choice`: `unb`, `accuratum`, `custom`, `none`);
+- **drawing orientation**: south up (the default) or north up
+  (`orientation`, [ADR-0013](../../docs/adr/0013-north-up-is-south-up-turned-180.md));
+- **compass**: the **standard** rose, which follows the orientation (S up
+  or N up), **your image** or **no image** (`compass_choice`: `standard`,
+  `custom`, `none`). Orientation and compass are separate choices: a
+  visitor's own compass is drawn as given.
+
+Each image has a thumbnail of the chosen one in a fixed box, so the
+choices line up (issue #35); "no image" leaves an empty dashed box. "Your
+image" has a **Choose…** button beside it; choosing a file also picks
+"your image". Another choice keeps the file, so going back to "your
+image" needs no new upload. Drawing with "your image" and no file says
+so instead of sending. These radios replaced #35's Customize button and
+red remove badge.
+
+**Texts**:
+
+- **title**: one for both pages; the place's name (default: the name, or
+  the coordinates when there is none; see `defaults/titles.py`), until
+  the visitor types their own;
+- **subtitle**: a kind, not a text (`subtitle_kind`), one subtitle per
+  page written by the library (`subtitle_text` in `defaults/titles.py`)
+  in the page's language: **coordinates of the place**
+  (`15.78° S, 47.92° W`), **months of each half-year**
+  (`December → June`, then `June → December`) or **dates of both
+  solstices** (the default, as before #50: `21/12/2025 → 21/06/2026`,
+  `mm/dd/yyyy` in English). The server sends each kind's text with the
+  half-years (`GET /api/half-years?lang=`), and the page reloads them when
+  the language changes, so the page writes no date itself.
+
+**Settings badges**: Design, Images and Texts each have a round "i"
+badge at their top right (32 px, above WCAG 2.2's 24 px target). It opens
+a modal dialog (`<dialog>` with `showModal()`: the page behind is inert,
+Esc, the Close button or a click outside closes it, and focus goes back
+to the badge) that lists everything the fieldset applies: the design's
+exact colors, dashes, label colors and line width; each image's choice,
+place and size (12 % of the page) and the upload rules; the title, the
+subtitle kind, each page's exact subtitle and the font sizes. The values
+come from the markup, which tests check against `DESIGNS` and the
+library's defaults.
 
 The date and hour labels are not editable on the site (see below). The
 date labels are written in the page's language (issue #18): `21/12` in
 Portuguese, Spanish and French, `Dec 21` in English. The page sends its
 language with the request; there is no form field for it.
-
-Each image (the **logo** and the **compass**) sits beside a thumbnail of
-itself and a button that just says **Customize**, which picks a new image:
-the thumbnail already says which image it is (issue #35). Once a custom
-image is shown, a red round **remove badge** with an x sits on the
-picture's top right corner; clicking it puts the default back (the
-package's logo or compass) and hides the badge. There is no "Use default"
-button. The badge keeps the usual top-right place for "remove", is 24 px
-(WCAG 2.2's minimum target size) and stays 24 px clear of Customize, so
-the two aren't mistaken for each other.
 
 **Draw** (the same word as the landing button, #62) is a button that spins while the sundial is computed, next
 to a live count of the seconds (no fixed time is promised: about a minute
@@ -182,9 +217,9 @@ That is the end of the flow.
   don't show PDFs inline). The SVG is a download only, never shown on
   the page. The cost: no sharp zoom, and the page needs its own download
   buttons.
-- **The logo and compass are uploads**, from the visitor's disk. They need
-  size and type limits (PNG/JPEG only, decoded and re-encoded server-side),
-  and never a server file path.
+- **The logo and compass are package images, chosen by name, or uploads**
+  from the visitor's disk. Uploads need size and type limits (PNG/JPEG
+  only, decoded and re-encoded server-side), and never a server file path.
 - **The map** needs a tile source allowed by the CSP (Leaflet + OSM tiles).
   The click is limited to ±75° of latitude.
 - **The place name for the title** needs reverse geocoding (coordinates →

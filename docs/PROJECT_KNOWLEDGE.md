@@ -2610,3 +2610,66 @@ Setup and reading: [web/docs/USAGE.md](../web/docs/USAGE.md).
   for the owner's own wording.
 - Commits: 61d163f (`usage.py`), 0308990 (route, beacon, JS), a620cd3
   (no access log), b6e1e4f (metric, dashboard, USAGE.md).
+
+## Website redesign (issue #50, 2026-12-19)
+
+The owner's redesign of the details form. **Part 1** (the form) is done;
+**part 2** (the paper choice moves to the download step, A2, the gallery
+redrawn with the new compass) is still open, so the issue stays open.
+The flow is in [web/docs/UX.md § 3. Details](../web/docs/UX.md#3-details);
+the API change is an amendment of
+[ADR-0007](adr/0007-website-workspace-and-trust-boundary.md).
+
+### Part 1: Design, Images and Texts
+
+- **Names, not values, cross the trust boundary.** The server got
+  `design`, `subtitle_kind`, `orientation`, `logo_choice` and
+  `compass_choice`, each checked against a tuple (`_check_choice` in
+  `sundial.py`); free colors and the four free texts are gone, leaving
+  only the title (≤ 80 characters, `$` escaped). A `custom` choice
+  without its upload, or an upload without `custom`, is a 422.
+- **Designs live in the site** (`DESIGNS` in `sundial.py`), not the
+  library: only the site offers them. Classic `#d55e00`/`#0072b2`, Earth
+  `#a6611a`/`#018571` (ColorBrewer BrBG ends), Black and grey
+  `#666666`/`#000000`, Black only `#000000`/`#000000`; all with dashed
+  date lines and labels in their line's color. Only these four knobs
+  vary; `line_width` stays the library's 0.5 pt. No dark-background
+  design: `RenderHints` has no background color.
+- **Subtitle kinds live in the library** (`subtitle_text`,
+  `SUBTITLE_KINDS`, `MONTH_NAMES`, `DATE_FORMATS` in
+  `defaults/titles.py`), so the CLI can offer them later. "Location" is
+  the coordinates only: the spec may have no name and the title usually
+  is the name. "Solstices" is the site's old default subtitle (#19), so
+  it stays the default; the owner's "approximate dates" was read as these
+  local solstice dates.
+- **The page writes no subtitle or date.** `GET /api/half-years` takes
+  `lang` and returns each kind's text; the page reloads it on a language
+  change (keeping the chosen half-year), and the Texts panel shows the
+  exact subtitles. This removed `formatDate`, `subtitleFor` and
+  `details.dateFormat` from the page.
+- **No logo / no compass** is just a missing overlay: the renderer draws
+  the overlays it gets, and `_fit_between_overlays` then has more room
+  for the title.
+- **The standard compass follows the orientation** through
+  `default_render_hints(orientation)`; the thumbnail swaps between
+  `api/image/compass` and the new `api/image/compass_north_up`.
+- **Settings panels** are one native `<dialog>` opened with
+  `showModal()` (inert background, Esc, focus back to the badge), filled
+  from the form and the markup's `data-*` values. `test_static.py` ties
+  those values (design colors, line width, image size 12 %, font sizes
+  14/10 pt) to `DESIGNS` and the library defaults, so they can't drift.
+  Line samples are SVG `stroke` attributes, which the CSP allows (no
+  `style=`).
+- **Trap:** `form.title` is the form's input named `title` only thanks to
+  `[LegacyOverrideBuiltIns]`; `app.js` uses `form.elements.title` to be
+  plain about it.
+- **Old pages still work:** a cached page sends `dayline_color`,
+  `title0`… and uploads without a choice; `_request_from_form` maps that
+  to the classic design, `title0`, the default subtitle kind and `custom`
+  for an uploaded image.
+- **Not checked in a browser:** Playwright's Chromium can't start in the
+  dev container (no `libatk-1.0.so.0`). `app.js` was only parsed (QuickJS)
+  and the page's structure tested; the owner checks it on a local server.
+  Site PNGs of the designs and north up were rendered and looked at.
+- Commits: a7f4348 (library subtitle kinds), ae7f639 (server), e12aafa
+  (page), and this docs commit.
