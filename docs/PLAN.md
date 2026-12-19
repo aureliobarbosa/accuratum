@@ -2,7 +2,7 @@
 
 > **Status (2026-12-19):** Steps 0–5.5, 7 and 8 are closed; the live
 > release is 0.5.2. The library/CLI phase is done (#37 #39 #40 #41 #46
-> #47 #48 #49 #51 #52 #65 #67 #68), not yet released. The website redesign
+> #47 #48 #49 #51 #52 #60 #65 #67 #68), not yet released. The website redesign
 > #50 is done (form, paper at the download step, A2; see
 > [PROJECT_KNOWLEDGE.md § Website redesign](PROJECT_KNOWLEDGE.md#website-redesign-issue-50-2026-12-19)).
 > **Left from it:** the owner approves the redrawn gallery

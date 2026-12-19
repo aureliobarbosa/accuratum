@@ -208,8 +208,9 @@ The Planaltina example lives in `example-projects/fup_planaltina_2026_p0/`.
   for that run only; they are not written back. `Overlay` gained a `name`
   (`logo`, `compass`), so a flag replaces the right one.
 - **Image paths.** Package images are stored as `accuratum:fig/...` and
-  resolved at render time. User images are stored as absolute paths, which
-  isn't portable (issue #60).
+  resolved at render time. User images were stored as absolute paths, which
+  isn't portable; since #60 they are copied into the folder, see
+  [§ Portable project folders](#portable-project-folders-issue-60-2026-12-19).
 - **Precision.** Label `x`/`y` are rounded to 4 decimals on save. The data
   extent is about 11 units, so that is invisible.
 
@@ -2823,3 +2824,46 @@ Commits 27081be (library), 4fd1efa (anyio).
 - **Warnings are not turned into errors** (`filterwarnings = ["error"]`):
   a font or deprecation warning from a dependency upgrade would then fail
   unrelated tests. With a clean summary, a new warning is easy to see.
+
+## Portable project folders (issue #60, 2026-12-19)
+
+Commit 9c832a9; the contract is
+[ADR-0017](adr/0017-project-folders-hold-their-own-images.md).
+
+- **Layout.** `<folder>/project.json`, `polylines.npz`, and `images/` only
+  when a custom image is used: `images/logo.png`, `images/compass.jpg`
+  (the overlay's `name` plus the source's suffix, as given: `.PNG` stays
+  `.PNG`). `project.json` says `"image_path": "images/logo.png"`.
+- **Where.** `save_project` copies (`_images_saved_in`), `load_project`
+  joins and checks (`images_found_in`, public because `cli._regenerate`
+  reads `project.json` itself and must resolve the same way). Both are in
+  `core/project_io.py`. In memory, image paths are ordinary file paths,
+  so a project loaded from A and saved to B takes its images along.
+- **Python 3.12/3.13 path features weighed** (the floor is 3.12, so 3.13
+  ones were out anyway): `Path.relative_to(walk_up=True)` (3.12) writes
+  `../x.png`, which is what made folders fragile, so it is not used;
+  `Path.from_uri`/`as_uri` (3.13) give absolute `file:` URIs, the
+  opposite of portable; `Path.full_match` (3.13) is glob matching,
+  unrelated. What does the work predates them: `Path.resolve()` (not
+  `strict=True`, so a missing file gets our own message) plus
+  `is_relative_to` (3.9) for the containment check, the same pair
+  `resolve_image_path` uses for `accuratum:` paths, and `shutil.copyfile`.
+  `importlib.resources.files` keeps resolving bundled images, unchanged.
+- **Containment is checked on the resolved path**, so a symlink inside the
+  folder that points outside is refused too, not only `..`.
+- **Collisions.** A copy target that another overlay of the same project
+  still uses (say the logo is `images/compass.png`) becomes
+  `compass-2.png`. A stale `images/logo.jpg` left by an earlier `.png`
+  logo is not deleted; it is harmless.
+- **Old folders.** An absolute path still loads and renders; the next
+  save, `--regenerate`, copies it in. `--regenerate` now checks the
+  images before computing (`error: logo file not found: ...`), as
+  generate already did.
+- **Not changed.** `--project DIR --logo X` is for that run only and
+  copies nothing (ADR-0003). The website never saves a folder (ADR-0007).
+  `version` stays 2: an older build reading a new folder only fails with
+  "logo file not found: images/logo.png".
+- **Trap.** The test fixture `_project()` in `tests/core/test_project.py`
+  used a non-existent `logo.png`; save now copies custom images, so it
+  uses a bundled path.
+
