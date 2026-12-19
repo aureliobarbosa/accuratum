@@ -2,13 +2,18 @@
 
 Generated once, not per visit, and served as static files::
 
-    cd web && uv run python -m accuratum_web.gallery
+    cd web && uv run python -m accuratum_web.gallery            # into static/gallery/
+    cd web && uv run python -m accuratum_web.gallery OUT_DIR    # elsewhere, to look before replacing
 
-Each image shows the half-year in progress on the day it is generated, is
-titled with its place, and carries what the website draws for a visitor
-reading Portuguese: date labels in pt-BR and the subtitle
-``21/06/2026 → 21/12/2026``. The logo is the project's own, except at
-Brasília, which keeps the UnB logo (the package default). The Gallery page
+Each image is the first page of what the website draws for a visitor who
+reads Portuguese and changes no setting (issue #50): the half-year in
+progress on the day it is generated, titled with its place, the default
+design, subtitle (the solstices' dates, ``21/06/2026 → 21/12/2026``),
+compass and orientation, date labels in pt-BR and the site's address
+underneath (issue #38). It goes through the site's own
+:func:`~accuratum_web.sundial.page_jobs`, so a new default reaches the
+gallery when it is next generated. The logo is the project's own, except
+at Brasília, which keeps UnB's (the site's default). The Gallery page
 shows every image; the landing carousel picks six at random.
 """
 
@@ -16,17 +21,13 @@ import json
 import re
 import sys
 import unicodedata
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import date, timezone
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
-from timezonefinder import timezone_at
-
-from accuratum.core.builder import build_plot
-from accuratum.core.spec import GridConfig, Location, SundialSpec, TimeFrame, half_year_on, solstice_timeframe
-from accuratum.defaults.overlays import ACCURATUM_LOGO, DEFAULT_OVERLAYS, default_render_hints, resolve_image_path
-from accuratum.renderers.matplotlib_backend import render
+from accuratum.core.spec import GridConfig, half_year_on
+from accuratum.renderers.matplotlib_backend import render, save
+from accuratum_web.sundial import DEFAULT_LOGO, SundialRequest, page_jobs, page_plot
 
 GALLERY_DIR = Path(__file__).parent / "static" / "gallery"
 PNG_DPI = 120
@@ -78,13 +79,22 @@ def title_for(place: Place) -> str:
     return place.name
 
 
-def subtitle_for(frame: TimeFrame) -> str:
-    """The frame's dates as the website writes them for a pt-BR visitor (issue #19)."""
-    return f"{frame.start:%d/%m/%Y} → {frame.end:%d/%m/%Y}"
-
-
 def logo_for(place: Place) -> str:
-    return DEFAULT_OVERLAYS["logo"].image_path if place.name == "Brasília" else ACCURATUM_LOGO
+    """The logo's choice by name, as the site's form sends it (``sundial.LOGOS``)."""
+    return DEFAULT_LOGO if place.name == "Brasília" else "accuratum"
+
+
+def request_for(place: Place, year: int, period: int) -> SundialRequest:
+    """The site's request for *place*: its defaults, except the title, the language and the logo."""
+    return SundialRequest(
+        lat=place.lat,
+        lon=place.lon,
+        year=year,
+        period=period,
+        title=title_for(place),
+        lang=LABEL_LANG,
+        logo_choice=logo_for(place),
+    )
 
 
 def _slug(text: str) -> str:
@@ -99,22 +109,11 @@ def generate(out_dir: Path, today: date, grid: GridConfig = GridConfig(), places
     year, period = half_year(today)
     entries = []
     for place in places:
-        tz_name = timezone_at(lat=place.lat, lng=place.lon) or "UTC"
-        spec = SundialSpec(
-            location=Location(lat=place.lat, lon=place.lon, timezone=tz_name, name=title_for(place)),
-            timeframe=solstice_timeframe(year, period, ZoneInfo(tz_name)),
-            grid=grid,
-            year=year,
-            period=period,
-        )
-        # The default title is the location name: the place's.
-        plot = replace(build_plot(spec, label_lang=LABEL_LANG), subtitle=subtitle_for(spec.timeframe))
-        hints = default_render_hints()
-        overlays = [replace(o, image_path=logo_for(place)) if o.name == "logo" else o for o in hints.overlays]
-        hints = replace(hints, overlays=[replace(o, image_path=resolve_image_path(o.image_path)) for o in overlays])
-        fig, _ = render(plot, hints)
+        job = page_jobs(request_for(place, year, period), grid=grid)[0]  # the first page only
+        plot = page_plot(job)
+        fig, _ = render(plot, job.hints)
         image = f"{_slug(place.name)}.png"
-        fig.savefig(out_dir / image, dpi=PNG_DPI, bbox_inches="tight")
+        save(fig, out_dir / image, dpi=PNG_DPI)  # cropped to the drawing, as the site's previews
         entries.append({"name": place.name, "image": image, "subtitle": plot.subtitle})
         print(f"{place.name}: {image}", file=sys.stderr)
     (out_dir / "index.json").write_text(json.dumps(entries, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -122,4 +121,4 @@ def generate(out_dir: Path, today: date, grid: GridConfig = GridConfig(), places
 
 
 if __name__ == "__main__":
-    generate(GALLERY_DIR, date.today())
+    generate(Path(sys.argv[1]) if len(sys.argv) > 1 else GALLERY_DIR, date.today())

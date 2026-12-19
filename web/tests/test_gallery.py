@@ -1,15 +1,16 @@
 import json
 import re
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import pytest
 from timezonefinder import timezone_at
 
-from accuratum.core.spec import MAX_LATITUDE, GridConfig, solstice_timeframe
+from accuratum.core.spec import MAX_LATITUDE, GridConfig
 from accuratum_web import gallery
 from accuratum_web.gallery import GALLERY_DIR, PLACES, generate, half_year
+from accuratum_web.sundial import DEFAULT_LOGO, SITE_ADDRESS, SundialRequest, page_jobs
 
 FAST_GRID = GridConfig(dayline_day_step_days=30, line_points=20, hourline_day_step_days=10, time_step_minutes=60)
 
@@ -97,19 +98,32 @@ def test_each_place_lies_in_its_own_time_zone(name, zone):
 
 
 @pytest.mark.parametrize(
-    "zone, expected",
-    [("America/Sao_Paulo", "21/06/2027 → 21/12/2027"), ("Asia/Tokyo", "21/06/2027 → 22/12/2027")],
+    "name, expected",
+    [("Brasília", "21/06/2027 → 21/12/2027"), ("Tokyo", "21/06/2027 → 22/12/2027")],
 )
-def test_subtitles_are_written_the_way_the_website_writes_them_in_portuguese(zone, expected):
-    # Issue #19's dd/mm/yyyy → dd/mm/yyyy, with each place's own solstice dates (issue #21):
+def test_subtitles_are_written_the_way_the_website_writes_them_in_portuguese(name, expected):
+    # The site's default subtitle kind, its solstices, with each place's own dates (issue #21):
     # December 2027's solstice is on the 21st in Brasília and the 22nd in Tokyo.
-    assert gallery.subtitle_for(solstice_timeframe(2027, 1, ZoneInfo(zone))) == expected
+    place = next(p for p in PLACES if p.name == name)
+    (job, _) = page_jobs(gallery.request_for(place, 2027, 1))
+    assert job.texts.subtitle == expected
+
+
+def test_each_image_is_what_the_site_draws_by_default():
+    # Issue #50: the gallery shows what a visitor gets without changing a
+    # setting (design, subtitle kind, compass, orientation, footer), in Portuguese.
+    place = PLACES[1]
+    request = gallery.request_for(place, 2026, 1)
+    site_default = SundialRequest(lat=place.lat, lon=place.lon, year=2026, period=1)
+    assert request == replace(site_default, title=place.name, lang="pt-BR", logo_choice="accuratum")
 
 
 def test_generate_writes_one_image_per_place_and_an_index(tmp_path, monkeypatch):
-    drawn = []
+    drawn, hints_drawn = [], []
     render = gallery.render
-    monkeypatch.setattr(gallery, "render", lambda plot, hints: drawn.append(plot) or render(plot, hints))
+    monkeypatch.setattr(
+        gallery, "render", lambda plot, hints: drawn.append(plot) or hints_drawn.append(hints) or render(plot, hints)
+    )
 
     entries = generate(tmp_path, date(2026, 9, 30), grid=FAST_GRID, places=PLACES[:2])
 
@@ -123,6 +137,8 @@ def test_generate_writes_one_image_per_place_and_an_index(tmp_path, monkeypatch)
     # Date labels in Portuguese, like the subtitle: 21/9, not Sep 21.
     dates = [label.text for plot in drawn for label in plot.labels if "/" in label.text or " " in label.text]
     assert dates and all(re.fullmatch(r"\d{1,2}/\d{1,2}", text) for text in dates)
+    # The site's address under every drawing (issue #38), as on the site.
+    assert [hints.footer for hints in hints_drawn] == [SITE_ADDRESS] * 2
 
 
 def test_images_are_titled_with_the_place():
@@ -132,13 +148,12 @@ def test_images_are_titled_with_the_place():
 
 
 def test_the_accuratum_logo_except_at_brasilia():
-    # Brasília keeps the UnB logo (the package default), as when the gallery showed campuses.
-    from accuratum.defaults.overlays import ACCURATUM_LOGO, DEFAULT_OVERLAYS
+    # Brasília keeps the UnB logo (the site's default), as when the gallery showed campuses.
     from accuratum_web.gallery import logo_for
 
     logos = {p.name: logo_for(p) for p in PLACES}
-    assert logos.pop("Brasília") == DEFAULT_OVERLAYS["logo"].image_path
-    assert set(logos.values()) == {ACCURATUM_LOGO}
+    assert logos.pop("Brasília") == DEFAULT_LOGO == "unb"
+    assert set(logos.values()) == {"accuratum"}
 
 
 def test_the_published_gallery_is_complete():
