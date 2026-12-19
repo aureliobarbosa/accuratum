@@ -124,6 +124,29 @@ def test_edited_location_name_is_accepted(tmp_path):
     assert load_project(tmp_path).spec.location.name == "Planaltina, DF"
 
 
+def test_old_project_without_an_orientation_loads_as_south_up(tmp_path):
+    # Projects saved before issue #51 have no orientation and must not turn stale.
+    save_project(_project(), tmp_path)
+    path = tmp_path / PROJECT_FILE
+    data = json.loads(path.read_text())
+    del data["spec"]["orientation"]
+    path.write_text(json.dumps(data))
+    assert load_project(tmp_path).spec.orientation == "south_up"
+
+
+def test_north_up_round_trips_and_an_edited_orientation_is_stale(tmp_path):
+    project = _project()
+    project.spec.orientation = "north_up"
+    save_project(project, tmp_path)
+    assert load_project(tmp_path).spec.orientation == "north_up"
+    path = tmp_path / PROJECT_FILE
+    data = json.loads(path.read_text())
+    data["spec"]["orientation"] = "south_up"
+    path.write_text(json.dumps(data))
+    with pytest.raises(StaleProjectError):
+        load_project(tmp_path)
+
+
 def test_dataset_from_another_spec_is_rejected(tmp_path):
     save_project(_project(), tmp_path / "a")
     other = _project()

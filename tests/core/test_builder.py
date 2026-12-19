@@ -16,6 +16,7 @@ from accuratum.core.spec import (
 
 TZ_SP = ZoneInfo("America/Sao_Paulo")
 PLANALTINA = Location(lat=-15.6006489, lon=-47.6580608, timezone="America/Sao_Paulo")
+LONDON = Location(lat=51.5, lon=-0.13, timezone="Europe/London")
 
 # Coarse grid for fast tests
 FAST_GRID = GridConfig(
@@ -28,6 +29,11 @@ FAST_GRID = GridConfig(
 FAST_FRAME = TimeFrame(
     start=datetime(2025, 12, 21, tzinfo=TZ_SP),
     end=datetime(2026, 6, 21, tzinfo=TZ_SP),
+)
+
+LONDON_FRAME = TimeFrame(
+    start=datetime(2026, 6, 21, tzinfo=ZoneInfo("Europe/London")),
+    end=datetime(2026, 12, 21, tzinfo=ZoneInfo("Europe/London")),
 )
 
 
@@ -352,3 +358,54 @@ def test_labelled_hour_lines_sit_on_the_hour_for_each_spacing(minutes):
     on_the_hour = {f"{p.metadata['hour']}h" for p in hourlines if p.metadata["minute_offset"] == 0}
     assert labelled == on_the_hour
     assert len(hourlines) == len({(p.metadata["hour"], p.metadata["minute_offset"]) for p in hourlines})
+
+
+# --- north up (issue #51) ------------------------------------------------------
+# North up is the south-up drawing turned 180° about the plumb. The label
+# heuristic reads sides from the geometry (ADR-0006), so every label turns
+# with it: same text, same hidden flag, opposite anchor and alignment.
+
+FLIPPED = {"left": "right", "right": "left", "top": "bottom", "bottom": "top", "center": "center"}
+
+
+@pytest.fixture(scope="module", params=[(PLANALTINA, FAST_FRAME), (LONDON, LONDON_FRAME)], ids=["planaltina", "london"])
+def both_orientations(request):
+    location, frame = request.param
+    south = SundialSpec(location=location, timeframe=frame, grid=FAST_GRID)
+    north = SundialSpec(location=location, timeframe=frame, grid=FAST_GRID, orientation="north_up")
+    return build_plot(south), build_plot(north)
+
+
+def test_north_up_lines_are_the_south_up_lines_turned_180_degrees(both_orientations):
+    south, north = both_orientations
+    assert len(north.polylines) == len(south.polylines)
+    for s, n in zip(south.polylines, north.polylines, strict=True):
+        assert n.metadata == s.metadata
+        np.testing.assert_allclose(n.xs, -s.xs)
+        np.testing.assert_allclose(n.ys, -s.ys)
+    assert north.data_extent == pytest.approx(south.data_extent)
+    assert north.plumb_xy == south.plumb_xy == (0.0, 0.0)
+
+
+def _one_sample_line(plot, selector) -> bool:
+    """Whether the label *selector* names a line of one sample, which has no direction."""
+    key = {k: v for k, v in selector.items() if k != "end"}
+    return any(p.xs.size == 1 and all(p.metadata.get(k) == v for k, v in key.items()) for p in plot.polylines)
+
+
+def test_north_up_labels_turn_with_the_drawing(both_orientations):
+    south, north = both_orientations
+    assert len(north.labels) == len(south.labels)
+    for s, n in zip(south.labels, north.labels, strict=True):
+        assert (n.text, n.selector, n.hidden) == (s.text, s.selector, s.hidden)
+        if _one_sample_line(south, s.selector):
+            # A one-point line has no start or end side: its two labels go
+            # below and above the point either way, so only the pair turns.
+            continue
+        assert (n.x, n.y) == pytest.approx((-s.x, -s.y), abs=1e-9)
+        assert (n.ha, n.va) == (FLIPPED[s.ha], FLIPPED[s.va])
+
+
+def test_north_up_keeps_the_title_and_subtitle(both_orientations):
+    south, north = both_orientations
+    assert (north.title, north.subtitle) == (south.title, south.subtitle)

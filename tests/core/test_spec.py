@@ -6,6 +6,7 @@ import pytest
 
 from accuratum.core.spec import (
     MAX_LATITUDE,
+    ORIENTATIONS,
     TIME_STEP_MINUTES_CHOICES,
     GridConfig,
     Location,
@@ -85,6 +86,50 @@ def test_spec_hash_changes_with_any_geometry_input():
     c = spec_from_dict(spec_to_dict(a))
     c.grid = GridConfig(time_step_minutes=10)
     assert len({spec_hash(a), spec_hash(b), spec_hash(c)}) == 3
+
+
+# --- orientation (issue #51) --------------------------------------------------
+
+# _sample_spec()'s hash before the orientation field existed (0.5.2). A
+# south-up spec must keep it, so no saved project turns stale.
+SAMPLE_SPEC_HASH_0_5_2 = "5f97ec09d7184162d14d2225c2d4df0504321979b20cee96bdbda3adc37032c5"
+
+
+def test_orientations_are_south_up_then_north_up():
+    assert ORIENTATIONS == ("south_up", "north_up")
+    assert _sample_spec().orientation == "south_up"
+
+
+def test_south_up_spec_keeps_its_hash_from_before_the_orientation_field():
+    assert spec_hash(_sample_spec()) == SAMPLE_SPEC_HASH_0_5_2
+
+
+def test_spec_dict_without_orientation_loads_as_south_up_with_the_same_hash():
+    data = spec_to_dict(_sample_spec())
+    data.pop("orientation")
+    restored = spec_from_dict(data)
+    assert restored.orientation == "south_up"
+    assert spec_hash(restored) == SAMPLE_SPEC_HASH_0_5_2
+
+
+def test_orientation_is_written_and_round_trips():
+    spec = _sample_spec()
+    spec.orientation = "north_up"
+    data = spec_to_dict(spec)
+    assert data["orientation"] == "north_up"
+    assert spec_from_dict(json.loads(json.dumps(data))).orientation == "north_up"
+
+
+def test_north_up_changes_the_hash():
+    spec = _sample_spec()
+    spec.orientation = "north_up"
+    assert spec_hash(spec) != SAMPLE_SPEC_HASH_0_5_2
+
+
+@pytest.mark.parametrize("value", ["north", "NORTH_UP", "", None, 1])
+def test_unknown_orientation_is_rejected(value):
+    with pytest.raises(ValueError, match="orientation"):
+        spec_from_dict(_dict_with("orientation", value))
 
 
 @pytest.mark.parametrize("lat", [MAX_LATITUDE, -MAX_LATITUDE, 0.0])

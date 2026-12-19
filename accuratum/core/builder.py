@@ -108,7 +108,7 @@ def _polylines(spec: SundialSpec, interpolation: u.Quantity | None) -> list[Poly
     astrom = erfa_astrom.set(ErfaAstromInterpolator(interpolation)) if interpolation is not None else nullcontext()
     with astrom:
         alt, az = get_sun_altaz(np.concatenate(rows), frame)
-    xs, ys = project_accuratum(alt, az, spec.plumb_length)
+    xs, ys = project_accuratum(alt, az, spec.plumb_length, north_up=spec.orientation == "north_up")
     bounds = np.cumsum([row.size for row in rows])[:-1]
     breaks = [_breaks(row) for row in [*dl_grid, *hl_grid]]
     points = zip(rows, breaks, np.split(xs, bounds), np.split(ys, bounds), strict=True)

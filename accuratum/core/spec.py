@@ -40,6 +40,11 @@ LINE_POINTS_RANGE = (2, 10_000)
 TIME_STEP_MINUTES_CHOICES = (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60, 120, 180, 240)
 DAY_STEP_RANGE = (1, 183)
 HORIZON_DEGREES_RANGE = (0.0, 45.0)
+# Which way the drawing faces (issue #51). Both are the ground seen from
+# above, turned so that south or north is up; north up is south up turned
+# 180°, never a mirror (docs/adr/0013-north-up-is-south-up-turned-180.md).
+ORIENTATIONS = ("south_up", "north_up")
+DEFAULT_ORIENTATION = "south_up"
 
 
 def _check_int(name: str, value: Any, low: int, high: int) -> None:
@@ -172,10 +177,13 @@ class SundialSpec:
         sundial_type: Name of the projection; only ``"accuratum"`` exists.
         year: The ``--year`` that produced *timeframe*, from :data:`MIN_YEAR` to :data:`MAX_YEAR`.
         period: The ``--period`` (0: Dec→Jun, 1: Jun→Dec) that produced *timeframe*.
+        orientation: One of :data:`ORIENTATIONS`: ``"south_up"`` (south up, west right) or
+            ``"north_up"`` (the same drawing turned 180°: north up, east right). At its
+            default it is left out of :func:`spec_hash`, so older projects keep their hash.
 
     Raises:
         ValueError: On construction, if *plumb_length* is not positive, *year* is out of
-            range or *period* is not 0, 1 or ``None``.
+            range, *period* is not 0, 1 or ``None``, or *orientation* is unknown.
     """
 
     location: Location
@@ -185,9 +193,10 @@ class SundialSpec:
     sundial_type: str = "accuratum"
     year: int | None = None
     period: int | None = None
+    orientation: str = DEFAULT_ORIENTATION
 
     def __post_init__(self) -> None:
-        """Check the plumb length, year and period."""
+        """Check the plumb length, year, period and orientation."""
         _check_number("plumb_length", self.plumb_length)
         if self.plumb_length <= 0:
             raise ValueError(f"plumb_length must be positive, got {self.plumb_length!r}.")
@@ -195,6 +204,8 @@ class SundialSpec:
             _check_int("year", self.year, MIN_YEAR, MAX_YEAR)
         if self.period not in (None, 0, 1) or isinstance(self.period, bool):
             raise ValueError(f"period must be 0 or 1, got {self.period!r}.")
+        if not isinstance(self.orientation, str) or self.orientation not in ORIENTATIONS:
+            raise ValueError(f"orientation must be one of {', '.join(ORIENTATIONS)}, got {self.orientation!r}.")
 
 
 def solstice_date(year: int, month: int, tz: tzinfo) -> date:
@@ -279,6 +290,7 @@ def spec_from_dict(data: dict[str, Any]) -> SundialSpec:
             sundial_type=data.get("sundial_type", "accuratum"),
             year=data.get("year"),
             period=data.get("period"),
+            orientation=data.get("orientation", DEFAULT_ORIENTATION),
         )
     except (KeyError, TypeError, AttributeError) as exc:
         raise ValueError(f"malformed spec: {exc!r}") from exc
@@ -288,9 +300,14 @@ def spec_hash(spec: SundialSpec) -> str:
     """SHA-256 hex digest of *spec*'s canonical JSON.
 
     ``location.name`` is left out: it doesn't change the geometry, so
-    renaming a place never invalidates a saved dataset.
+    renaming a place never invalidates a saved dataset. So is the default
+    ``orientation`` (south up): the field came in 0.5.3 (issue #51), and a
+    south-up spec keeps the hash it had before, so no saved project turns
+    stale.
     """
     data = spec_to_dict(spec)
     data["location"].pop("name", None)
+    if data["orientation"] == DEFAULT_ORIENTATION:
+        del data["orientation"]
     blob = json.dumps(data, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
