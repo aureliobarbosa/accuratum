@@ -4,7 +4,7 @@
   "provenance": {
     "accuratum": "0.5.2",
     "astropy": "8.0.3",
-    "created": "2026-12-16T00:25:51+00:00"
+    "created": "2026-12-19T02:09:33+00:00"
   },
   "spec": {
     "location": {
@@ -27,7 +27,8 @@
     },
     "sundial_type": "accuratum",
     "year": 2026,
-    "period": 0
+    "period": 0,
+    "orientation": "south_up"
   },
   "spec_hash": "cd01835acb8bff9e93cc0254e51e5c532d679b217f568cefb29a914764403990",
   "render": {
@@ -38,7 +39,7 @@
         "name": "logo"
       },
       {
-        "image_path": "accuratum:fig/rosa.png",
+        "image_path": "accuratum:fig/compass_S.png",
         "rect": [0.78, 0.82, 0.12, 0.12],
         "name": "compass"
       }
