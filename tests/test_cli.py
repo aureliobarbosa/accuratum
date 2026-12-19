@@ -217,6 +217,57 @@ def test_every_option_has_help():
     assert missing == []
 
 
+OPTION_GROUPS = {
+    "Location and time": {"location", "--lat-long", "--year", "--period", "--timezone"},
+    "Output": {"--output", "--paper"},
+    "Project folders": {"--project-dir", "--force", "--project", "--regenerate"},
+    "Texts": {"--title", "--subtitle"},
+    "Design": {
+        "--dayline-color",
+        "--hourline-color",
+        "--dayline-style",
+        "--label-line-color",
+        "--label-fontsize",
+        "--label-lang",
+    },
+    "Images": {"--logo", "--logo-rect", "--compass", "--compass-rect"},
+    "Geometry and grid": {
+        "--plumb-length",
+        "--dayline-spacing",
+        "--dayline-points",
+        "--hourline-spacing",
+        "--hourline-sampling",
+    },
+}
+
+
+def test_options_are_grouped_by_topic():
+    """Issue #46: every argument but --help sits in a named group, in this order."""
+    import argparse
+
+    parser = build_parser()
+    named = [g for g in parser._action_groups if g.title in OPTION_GROUPS]
+    assert [g.title for g in named] == list(OPTION_GROUPS)
+    for group in named:
+        visible = {
+            (a.option_strings[0] if a.option_strings else a.dest)
+            for a in group._group_actions
+            if a.help is not argparse.SUPPRESS
+        }
+        assert visible == OPTION_GROUPS[group.title]
+    grouped = {id(a) for g in named for a in g._group_actions}
+    ungrouped = [a.dest for a in parser._actions if id(a) not in grouped and a.dest != "help"]
+    assert ungrouped == []
+
+
+def test_help_ends_with_examples():
+    help_text = build_parser().format_help()
+    examples = help_text[help_text.index("examples:") :]
+    assert 'accuratum "belem, brazil"' in examples
+    assert "accuratum --lat-long=-15.78,-47.92" in examples
+    assert "--project" in examples
+
+
 # --- resolve_location --------------------------------------------------------
 
 

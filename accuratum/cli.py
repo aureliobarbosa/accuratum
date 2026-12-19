@@ -165,22 +165,48 @@ def _rect_text(name: str) -> str:
     return ",".join(f"{v:g}" for v in DEFAULT_OVERLAYS[name].rect)
 
 
+_EXAMPLES = """\
+examples:
+  # the half-year in progress, at a place found by name
+  accuratum "belem, brazil"
+  # Brasília, June to December 2026, as a PDF on an A4 sheet
+  accuratum --lat-long=-15.78,-47.92 --year 2026 --period 1 -o brasilia.pdf --paper a4
+  # that saved project again, as an SVG, without recomputing
+  accuratum --project lat-15.78_lon-47.92_2026_p1 -o panel.svg
+"""
+
+
+class _HelpFormatter(argparse.HelpFormatter):
+    """Wraps text as usual, but keeps text that has its own line breaks (the examples) as written."""
+
+    def _fill_text(self, text: str, width: int, indent: str) -> str:
+        """Leave *text* as is if it holds a newline, else wrap it."""
+        if "\n" in text:
+            return "".join(indent + line for line in text.splitlines(keepends=True))
+        return super()._fill_text(text, width, indent)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The ``accuratum`` argument parser; cross-flag rules are checked in :func:`_parse_args`."""
     parser = argparse.ArgumentParser(
         prog="accuratum",
         description=(
-            "Generate an Accuratum sundial for a location and save it as a project folder "
+            "Generate an Accuratum sundial for a location and save it as a project folder\n"
             "(project.json + polylines.npz), or render a saved project with --project."
         ),
+        epilog=_EXAMPLES,
+        formatter_class=_HelpFormatter,
     )
-    parser.add_argument(
+    location_time = parser.add_argument_group(
+        "Location and time", "A place name or --lat-long, and the half-year to draw."
+    )
+    location_time.add_argument(
         "location",
         nargs="?",
         default=None,
         help='Place to geocode, e.g. "belem, brazil" (needs the network; Nominatim). Or give --lat-long.',
     )
-    parser.add_argument(
+    location_time.add_argument(
         "--lat-long",
         type=parse_lat_long,
         default=None,
@@ -188,14 +214,38 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"Coordinates in degrees, latitude within ±{MAX_LATITUDE:g}°. "
         "Negative values need '=': --lat-long=-15.78,-47.92.",
     )
-    parser.add_argument(
+    location_time.add_argument(
+        "--year",
+        type=int,
+        default=None,
+        help="Year the half-year ends in. Alone, it gives --period 0. "
+        "Without --year and --period: the half-year in progress at the location.",
+    )
+    location_time.add_argument(
+        "--period",
+        type=int,
+        choices=(0, 1),
+        default=None,
+        help="0 = Dec(year-1) -> Jun(year), 1 = Jun(year) -> Dec(year), between the exact solstices. "
+        "Alone, it takes the current year.",
+    )
+    location_time.add_argument(
+        "--timezone",
+        type=parse_timezone,
+        default=None,
+        metavar="ZONE",
+        help="IANA time zone of the hour lines, e.g. America/Sao_Paulo. "
+        "Default: the zone at the coordinates, else UTC.",
+    )
+    output = parser.add_argument_group("Output")
+    output.add_argument(
         "--output",
         "-o",
         default=None,
         metavar="FILE",
         help=f"Image to write (.png, .pdf, .svg). Defaults to {DEFAULT_OUTPUT_NAME} in the project folder.",
     )
-    parser.add_argument(
+    output.add_argument(
         "--paper",
         type=str.lower,
         choices=tuple(matplotlib_backend.PAPER_SIZES_MM),
@@ -205,154 +255,17 @@ def build_parser() -> argparse.ArgumentParser:
             "Default: the page is cropped to the drawing, so its size changes with the place."
         ),
     )
-    parser.add_argument(
-        "--plumb-length",
-        type=float,
-        default=1.0,
-        metavar="LENGTH",
-        help="Height of the plumb (gnomon); the drawing's coordinates are in the same unit. Default %(default)g.",
+    project = parser.add_argument_group(
+        "Project folders", "Each run saves a folder; --project renders it again without recomputing."
     )
-    parser.add_argument(
-        "--year",
-        type=int,
-        default=None,
-        help="Year the half-year ends in. Alone, it gives --period 0. "
-        "Without --year and --period: the half-year in progress at the location.",
-    )
-    parser.add_argument(
-        "--period",
-        type=int,
-        choices=(0, 1),
-        default=None,
-        help="0 = Dec(year-1) -> Jun(year), 1 = Jun(year) -> Dec(year), between the exact solstices. "
-        "Alone, it takes the current year.",
-    )
-    parser.add_argument(
-        "--timezone",
-        type=parse_timezone,
-        default=None,
-        metavar="ZONE",
-        help="IANA time zone of the hour lines, e.g. America/Sao_Paulo. "
-        "Default: the zone at the coordinates, else UTC.",
-    )
-    parser.add_argument(
-        "--dayline-spacing",
-        type=_GRID_TYPES["--dayline-spacing"],
-        default=_DEFAULT_GRID.dayline_day_step_days,
-        metavar="DAYS",
-        help="Days between two day lines; the last date always gets one. Default %(default)s.",
-    )
-    parser.add_argument(
-        "--dayline-points",
-        type=_GRID_TYPES["--dayline-points"],
-        default=_DEFAULT_GRID.line_points,
-        metavar="N",
-        help="Points along each day line, sunrise to sunset (its smoothness). Default %(default)s.",
-    )
-    parser.add_argument(
-        "--hourline-spacing",
-        type=_GRID_TYPES["--hourline-spacing"],
-        default=_DEFAULT_GRID.time_step_minutes,
-        metavar="MINUTES",
-        help="Minutes between two hour lines (20 draws three per hour). Default %(default)s.",
-    )
-    parser.add_argument(
-        "--hourline-sampling",
-        type=_GRID_TYPES["--hourline-sampling"],
-        default=_DEFAULT_GRID.hourline_day_step_days,
-        metavar="DAYS",
-        help="Days between two points along each hour line (its smoothness). Default %(default)s.",
-    )
-    for old, new in DEPRECATED_GRID_FLAGS.items():
-        parser.add_argument(
-            old,
-            dest=new.removeprefix("--").replace("-", "_"),
-            type=_GRID_TYPES[new],
-            action=_DeprecatedAlias,
-            default=argparse.SUPPRESS,
-            help=argparse.SUPPRESS,
-        )
-    parser.add_argument(
-        "--logo", default=None, metavar="PATH", help="Image drawn top left. Default: the bundled UnB logo."
-    )
-    parser.add_argument(
-        "--logo-rect",
-        type=parse_rect,
-        default=None,
-        metavar="LEFT,BOTTOM,WIDTH,HEIGHT",
-        help=f"Where the logo goes, in figure fractions (0-1). Default {_rect_text('logo')}.",
-    )
-    parser.add_argument(
-        "--compass", default=None, metavar="PATH", help="Image drawn top right. Default: the bundled compass rose."
-    )
-    parser.add_argument(
-        "--compass-rect",
-        type=parse_rect,
-        default=None,
-        metavar="LEFT,BOTTOM,WIDTH,HEIGHT",
-        help=f"Where the compass goes, in figure fractions (0-1). Default {_rect_text('compass')}.",
-    )
-    parser.add_argument(
-        "--label-fontsize",
-        type=float,
-        default=None,
-        metavar="PT",
-        help=f"Size of the date and hour labels, in points. Default {DEFAULT_LABEL_FONTSIZE:g}.",
-    )
-    parser.add_argument(
-        "--dayline-color",
-        type=parse_color,
-        default=None,
-        metavar="COLOR",
-        help=f"Color of the day lines: a name or #rrggbb. Default {RenderHints.dayline_color}.",
-    )
-    parser.add_argument(
-        "--hourline-color",
-        type=parse_color,
-        default=None,
-        metavar="COLOR",
-        help=f"Color of the hour lines: a name or #rrggbb. Default {RenderHints.hourline_color}.",
-    )
-    parser.add_argument(
-        "--dayline-style",
-        choices=LINE_STYLES,
-        default=None,
-        help=f"Line style of the day lines. Default {RenderHints.dayline_style}. Hour lines are always solid.",
-    )
-    parser.add_argument(
-        "--label-line-color",
-        action=argparse.BooleanOptionalAction,
-        default=None,
-        help="Date and hour labels in the color of their lines (default); --no-label-line-color draws them black.",
-    )
-    parser.add_argument(
-        "--label-lang",
-        choices=LABEL_LANGUAGES,
-        default=None,
-        help=(
-            f"Language of the date labels: 21/12 (pt-BR, es, fr) or Dec 21 (en). Default {DEFAULT_LABEL_LANG}. "
-            "Saved in the project; with --project it needs --regenerate."
-        ),
-    )
-    parser.add_argument(
-        "--title",
-        default=None,
-        help="Text above the drawing. Defaults to the location name, or its coordinates. "
-        "'' for none. With --project: this run only.",
-    )
-    parser.add_argument(
-        "--subtitle",
-        default=None,
-        help="Text under the title. Defaults to the timeframe's dates. '' for none. With --project: this run only.",
-    )
-    parser.add_argument(
+    project.add_argument(
         "--project-dir",
         default=None,
         metavar="DIR",
         help="Folder for a new project. Defaults to <location>_<year>_p<period> in the current directory.",
     )
-    parser.add_argument("--force", action="store_true", help="Overwrite an existing project folder.")
-    parser.add_argument(
+    project.add_argument("--force", action="store_true", help="Overwrite an existing project folder.")
+    project.add_argument(
         "--project",
         default=None,
         metavar="DIR",
@@ -361,7 +274,7 @@ def build_parser() -> argparse.ArgumentParser:
             "(--logo, --label-fontsize, ...) override its saved render settings for this run."
         ),
     )
-    parser.add_argument(
+    project.add_argument(
         "--regenerate",
         action="store_true",
         help=(
@@ -369,6 +282,135 @@ def build_parser() -> argparse.ArgumentParser:
             "(after editing it). The old project.json is kept as project.json.bak."
         ),
     )
+    texts = parser.add_argument_group("Texts")
+    texts.add_argument(
+        "--title",
+        default=None,
+        help="Text above the drawing. Defaults to the location name, or its coordinates. "
+        "'' for none. With --project: this run only.",
+    )
+    texts.add_argument(
+        "--subtitle",
+        default=None,
+        help="Text under the title. Defaults to the timeframe's dates. '' for none. With --project: this run only.",
+    )
+    design = parser.add_argument_group(
+        "Design", "Saved in a new project. With --project they apply to this run only, except --label-lang."
+    )
+    design.add_argument(
+        "--dayline-color",
+        type=parse_color,
+        default=None,
+        metavar="COLOR",
+        help=f"Color of the day lines: a name or #rrggbb. Default {RenderHints.dayline_color}.",
+    )
+    design.add_argument(
+        "--hourline-color",
+        type=parse_color,
+        default=None,
+        metavar="COLOR",
+        help=f"Color of the hour lines: a name or #rrggbb. Default {RenderHints.hourline_color}.",
+    )
+    design.add_argument(
+        "--dayline-style",
+        choices=LINE_STYLES,
+        default=None,
+        help=f"Line style of the day lines. Default {RenderHints.dayline_style}. Hour lines are always solid.",
+    )
+    design.add_argument(
+        "--label-line-color",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Date and hour labels in the color of their lines (default); --no-label-line-color draws them black.",
+    )
+    design.add_argument(
+        "--label-fontsize",
+        type=float,
+        default=None,
+        metavar="PT",
+        help=f"Size of the date and hour labels, in points. Default {DEFAULT_LABEL_FONTSIZE:g}.",
+    )
+    design.add_argument(
+        "--label-lang",
+        choices=LABEL_LANGUAGES,
+        default=None,
+        help=(
+            f"Language of the date labels: 21/12 (pt-BR, es, fr) or Dec 21 (en). Default {DEFAULT_LABEL_LANG}. "
+            "Saved in the project; with --project it needs --regenerate."
+        ),
+    )
+    images = parser.add_argument_group(
+        "Images", "The logo and compass in the header above the drawing. Saved like the design flags."
+    )
+    images.add_argument(
+        "--logo", default=None, metavar="PATH", help="Image drawn top left. Default: the bundled UnB logo."
+    )
+    images.add_argument(
+        "--logo-rect",
+        type=parse_rect,
+        default=None,
+        metavar="LEFT,BOTTOM,WIDTH,HEIGHT",
+        help=f"Where the logo goes, in figure fractions (0-1). Default {_rect_text('logo')}.",
+    )
+    images.add_argument(
+        "--compass", default=None, metavar="PATH", help="Image drawn top right. Default: the bundled compass rose."
+    )
+    images.add_argument(
+        "--compass-rect",
+        type=parse_rect,
+        default=None,
+        metavar="LEFT,BOTTOM,WIDTH,HEIGHT",
+        help=f"Where the compass goes, in figure fractions (0-1). Default {_rect_text('compass')}.",
+    )
+    grid = parser.add_argument_group(
+        "Geometry and grid",
+        "Saved in the project's spec; to change a saved project, edit project.json and use --regenerate. "
+        "Coarser values compute faster.",
+    )
+    grid.add_argument(
+        "--plumb-length",
+        type=float,
+        default=1.0,
+        metavar="LENGTH",
+        help="Height of the plumb (gnomon); the drawing's coordinates are in the same unit. Default %(default)g.",
+    )
+    grid.add_argument(
+        "--dayline-spacing",
+        type=_GRID_TYPES["--dayline-spacing"],
+        default=_DEFAULT_GRID.dayline_day_step_days,
+        metavar="DAYS",
+        help="Days between two day lines; the last date always gets one. Default %(default)s.",
+    )
+    grid.add_argument(
+        "--dayline-points",
+        type=_GRID_TYPES["--dayline-points"],
+        default=_DEFAULT_GRID.line_points,
+        metavar="N",
+        help="Points along each day line, sunrise to sunset (its smoothness). Default %(default)s.",
+    )
+    grid.add_argument(
+        "--hourline-spacing",
+        type=_GRID_TYPES["--hourline-spacing"],
+        default=_DEFAULT_GRID.time_step_minutes,
+        metavar="MINUTES",
+        help="Minutes between two hour lines (20 draws three per hour). Default %(default)s.",
+    )
+    grid.add_argument(
+        "--hourline-sampling",
+        type=_GRID_TYPES["--hourline-sampling"],
+        default=_DEFAULT_GRID.hourline_day_step_days,
+        metavar="DAYS",
+        help="Days between two points along each hour line (its smoothness). Default %(default)s.",
+    )
+    for old, new in DEPRECATED_GRID_FLAGS.items():
+        grid.add_argument(
+            old,
+            dest=new.removeprefix("--").replace("-", "_"),
+            type=_GRID_TYPES[new],
+            action=_DeprecatedAlias,
+            default=argparse.SUPPRESS,
+            help=argparse.SUPPRESS,
+        )
     return parser
 
 

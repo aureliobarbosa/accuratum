@@ -2317,3 +2317,22 @@ direction).
   `DEFAULT_LABEL_FONTSIZE`), never retyped, so `--help` can't drift.
 - `test_every_option_has_help` walks `build_parser()._actions` and fails
   on any non-suppressed action without help; a new flag needs one.
+
+## CLI options grouped by topic (issue #46, 2026-12-19)
+
+- `--help` shows seven `add_argument_group`s, in this order: Location and
+  time (with the positional `location`), Output (`--paper` sits here: it
+  is an output choice, not saved, [ADR-0010](adr/0010-paper-sizes-for-printed-pages.md)),
+  Project folders, Texts, Design, Images, Geometry and grid
+  (`--plumb-length` and the four grid flags, plus their hidden aliases).
+  Arguments are added in group order, so the usage line follows it too.
+  An epilog gives three examples.
+- **Trap:** `RawDescriptionHelpFormatter` would keep the examples' line
+  breaks but also stop wrapping the group descriptions. `_HelpFormatter`
+  keeps as written only text that contains a newline (the description and
+  the epilog) and wraps the rest.
+- `test_options_are_grouped_by_topic` pins the groups, their order and
+  their members; a new flag must join one.
+- **Found, not changed:** with `--project`, the Geometry and grid flags
+  are ignored without a word (the saved spec wins); the group's
+  description says so.
