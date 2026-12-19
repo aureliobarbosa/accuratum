@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from accuratum_web.sundial import PageTexts, SundialRequest
+from accuratum_web.sundial import SundialRequest
 from accuratum_web.usage import EVENTS, lat_band, record, sundial_fields
 
 REQUEST = SundialRequest(
@@ -14,9 +14,7 @@ REQUEST = SundialRequest(
     lon=-47.92,
     year=2026,
     period=0,
-    dayline_color="#d55e00",
-    hourline_color="#0072b2",
-    pages=(PageTexts("Casa da Ana", "Rua X"), PageTexts("Casa da Ana", "Rua X")),
+    title="Casa da Ana",
     lang="pt-BR",
     paper="a4",
 )

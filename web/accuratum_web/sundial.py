@@ -4,10 +4,13 @@ The visitor picks the first half-year (by default the one in progress, from
 :func:`upcoming_half_years`); the second page is the half-year after it.
 
 This is the trust boundary: everything here comes from a visitor. The grid
-is fixed (the spec bounds stop absurd values, not slow ones), colors are
-``#rrggbb`` only, the label language is one of the library's, texts are
-capped and can't trigger matplotlib's mathtext, and uploaded images are
-decoded and re-encoded before matplotlib reads them.
+is fixed (the spec bounds stop absurd values, not slow ones), every choice
+is a name from a fixed list (the design, the subtitle kind, the
+orientation, the logo and compass, the label language, the paper), the
+title is capped and can't trigger matplotlib's mathtext, and uploaded
+images are decoded and re-encoded before matplotlib reads them. The
+server turns each name into colors, texts and image paths itself
+(issue #50).
 """
 
 import io
@@ -29,8 +32,10 @@ from accuratum.core.builder import build_plot
 from accuratum.core.hints import RenderHints
 from accuratum.core.plot import Plot
 from accuratum.core.spec import (
+    DEFAULT_ORIENTATION,
     MAX_YEAR,
     MIN_YEAR,
+    ORIENTATIONS,
     GridConfig,
     Location,
     SundialSpec,
@@ -38,12 +43,12 @@ from accuratum.core.spec import (
     next_half_year,
     solstice_timeframe,
 )
-from accuratum.defaults.labels import DEFAULT_LABEL_LANG, LABEL_LANGUAGES
-from accuratum.defaults.overlays import default_render_hints, resolve_image_path
+from accuratum.defaults.labels import DEFAULT_LABEL_LANG, LABEL_LANGUAGES, check_label_lang
+from accuratum.defaults.overlays import ACCURATUM_LOGO, DEFAULT_OVERLAYS, default_render_hints, resolve_image_path
+from accuratum.defaults.titles import DEFAULT_SUBTITLE_KIND, SUBTITLE_KINDS, subtitle_text
 from accuratum.renderers.matplotlib_backend import render, save
 
 GRID = GridConfig()  # the CLI's defaults: about 10 s per half-year
-PAGES = 2  # the chosen half-year and the next one
 HALF_YEARS_LISTED = 3  # the one in progress and two after it: two choices (issue #36), each with its next page
 MAX_TEXT_LENGTH = 80
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
@@ -52,8 +57,40 @@ MAX_IMAGE_PIXELS = 4096 * 4096  # refused above this, before decoding: a few kB 
 PNG_DPI = 150
 PAPERS = ("a4", "a3", "letter")  # the PDF's sheet (issue #37); the library knows more
 DEFAULT_PAPER = "a4"
-COLOR = re.compile(r"#[0-9a-fA-F]{6}")
+COLOR = re.compile(r"#[0-9a-fA-F]{6}")  # what a design's colors must look like
 SITE_ADDRESS = "accuratum.web.app"  # every drawing's footer (issue #38); no https://, .app forces it
+
+
+@dataclass(frozen=True)
+class Design:
+    """How the lines look: one of the site's chosen designs (issue #50), set by name."""
+
+    dayline_color: str
+    hourline_color: str
+    dayline_style: str = "dashed"
+    label_color_from_line: bool = True  # date and hour labels in their line's color (issue #20)
+
+
+DESIGNS = {
+    # The library's default: Okabe-Ito vermillion and blue, apart under every color blindness (Step 5.4).
+    "classic": Design(dayline_color="#d55e00", hourline_color="#0072b2"),
+    # ColorBrewer's BrBG ends, brown and teal: also apart for color-blind readers, softer on paper.
+    "earth": Design(dayline_color="#a6611a", hourline_color="#018571"),
+    # A laser printer's: hour lines black, date lines dark grey, still told apart by the dashes.
+    "grey": Design(dayline_color="#666666", hourline_color="#000000"),
+    # One ink, for engraving, cutting or a photocopy: only the dashes tell the two families apart.
+    "black": Design(dayline_color="#000000", hourline_color="#000000"),
+}
+"""The site's designs by name, the first one the default. The page lists the same names."""
+DEFAULT_DESIGN = "classic"
+LOGOS = ("unb", "accuratum", "custom", "none")
+"""The logo: UnB's or the project's (both in the package), the visitor's upload, or none."""
+LOGO_IMAGES = {"unb": DEFAULT_OVERLAYS["logo"].image_path, "accuratum": ACCURATUM_LOGO}
+DEFAULT_LOGO = "unb"
+COMPASSES = ("standard", "custom", "none")
+"""The compass: the package's rose for the orientation (ADR-0013), the visitor's upload, or none."""
+DEFAULT_COMPASS = "standard"
+CUSTOM = "custom"
 
 
 @dataclass(frozen=True)
@@ -62,43 +99,57 @@ class PageTexts:
     subtitle: str
 
 
+def _check_choice(name: str, value: object, choices: Iterable[str]) -> None:
+    choices = tuple(choices)
+    if not isinstance(value, str) or value not in choices:
+        raise ValueError(f"{name} must be one of {', '.join(choices)}, got {value!r}.")
+
+
 @dataclass(frozen=True)
 class SundialRequest:
-    """What the visitor sends. ``logo``/``compass`` are raw uploads; ``None`` keeps the default.
-    ``lang`` is the page's language, in which the date labels are written."""
+    """What the visitor sends: the place, the first half-year, and names for everything else.
+
+    Both pages share ``title``; each gets its own subtitle of ``subtitle_kind``
+    (:data:`~accuratum.defaults.titles.SUBTITLE_KINDS`), written by the library
+    in ``lang``, the page's language, in which the date labels are written too.
+    ``logo``/``compass`` are raw uploads, sent only with the ``"custom"`` choice."""
 
     lat: float
     lon: float
     year: int  # the first page's half-year: period 0 is Dec(year-1)→Jun(year), 1 is Jun→Dec(year)
     period: int
-    dayline_color: str
-    hourline_color: str
-    pages: tuple[PageTexts, ...]
+    title: str = ""
+    subtitle_kind: str = DEFAULT_SUBTITLE_KIND
+    design: str = DEFAULT_DESIGN
+    orientation: str = DEFAULT_ORIENTATION
+    logo_choice: str = DEFAULT_LOGO
+    compass_choice: str = DEFAULT_COMPASS
     logo: bytes | None = None
     compass: bytes | None = None
     lang: str = DEFAULT_LABEL_LANG
     paper: str = DEFAULT_PAPER  # the PDF's sheet, landscape; the PNGs and SVGs are cropped to the drawing
 
     def __post_init__(self) -> None:
-        if self.paper not in PAPERS:
-            raise ValueError(f"paper must be one of {', '.join(PAPERS)}, got {self.paper!r}.")
-        if self.lang not in LABEL_LANGUAGES:
-            raise ValueError(f"lang must be one of {', '.join(LABEL_LANGUAGES)}, got {self.lang!r}.")
-        for name in ("dayline_color", "hourline_color"):
-            value = getattr(self, name)
-            if not isinstance(value, str) or not COLOR.fullmatch(value):
-                raise ValueError(f"{name} must be #rrggbb, got {value!r}.")
+        _check_choice("paper", self.paper, PAPERS)
+        _check_choice("lang", self.lang, LABEL_LANGUAGES)
+        _check_choice("design", self.design, DESIGNS)
+        _check_choice("subtitle_kind", self.subtitle_kind, SUBTITLE_KINDS)
+        _check_choice("orientation", self.orientation, ORIENTATIONS)
+        _check_choice("logo_choice", self.logo_choice, LOGOS)
+        _check_choice("compass_choice", self.compass_choice, COMPASSES)
+        for name in ("logo", "compass"):
+            custom = getattr(self, f"{name}_choice") == CUSTOM
+            if custom and getattr(self, name) is None:
+                raise ValueError(f"a custom {name} needs its image.")
+            if not custom and getattr(self, name) is not None:
+                raise ValueError(f"an image was sent, but the {name} is not custom.")
         if self.period not in (0, 1) or isinstance(self.period, bool):
             raise ValueError(f"period must be 0 or 1, got {self.period!r}.")
         year_ok = isinstance(self.year, int) and not isinstance(self.year, bool)
         if not year_ok or not all(MIN_YEAR <= y <= MAX_YEAR for y, _ in self.half_years):
             raise ValueError(f"both half-years must be within the years {MIN_YEAR} to {MAX_YEAR}.")
-        if len(self.pages) != PAGES:
-            raise ValueError("a request needs exactly two pages of texts, one per half-year.")
-        for page in self.pages:
-            for name in ("title", "subtitle"):
-                if len(getattr(page, name)) > MAX_TEXT_LENGTH:
-                    raise ValueError(f"{name} is longer than {MAX_TEXT_LENGTH} characters.")
+        if not isinstance(self.title, str) or len(self.title) > MAX_TEXT_LENGTH:
+            raise ValueError(f"title is longer than {MAX_TEXT_LENGTH} characters.")
 
     @property
     def half_years(self) -> tuple[tuple[int, int], tuple[int, int]]:
@@ -157,6 +208,7 @@ def _specs(request: SundialRequest, grid: GridConfig) -> list[SundialSpec]:
             grid=grid,
             year=year,
             period=period,
+            orientation=request.orientation,
         )
         for year, period in request.half_years
     ]
@@ -166,44 +218,58 @@ def _now(tz: ZoneInfo) -> datetime:
     return datetime.now(tz=tz)
 
 
-def upcoming_half_years(lat: float, lon: float, today: date | None = None) -> list[dict[str, int | str]]:
+def upcoming_half_years(
+    lat: float, lon: float, today: date | None = None, lang: str = DEFAULT_LABEL_LANG
+) -> list[dict[str, Any]]:
     """The half-year in progress at *(lat, lon)* and the ones after it, within the supported years.
 
-    Each is ``{"year", "period", "start", "end"}``, with the exact solstices'
-    local dates (ISO), so the page can write its default subtitles. The page
-    offers each one that has its successor in the list as the first page,
-    since the second page is that successor. *today* is the place's local
-    date (default: now). Raises ``ValueError`` for a place out of range."""
+    Each is ``{"year", "period", "start", "end", "subtitles"}``, with the
+    exact solstices' local dates (ISO) and the subtitle of each kind in *lang*
+    (``{"location": ..., "months": ..., "solstices": ...}``), so the page can
+    show what the server will write (issue #50). The page offers each one
+    that has its successor in the list as the first page, since the second
+    page is that successor. *today* is the place's local date (default:
+    now). Raises ``ValueError`` for a place out of range or an unknown *lang*."""
+    check_label_lang(lang)
     location = _location(lat, lon)
     tz = ZoneInfo(location.timezone)
     year, period = half_year_on(today or _now(tz).date(), tz)
-    half_years: list[dict[str, int | str]] = []
+    half_years: list[dict[str, Any]] = []
     while len(half_years) < HALF_YEARS_LISTED and year <= MAX_YEAR:
         frame = solstice_timeframe(year, period, tz)
         start, end = frame.start.date().isoformat(), frame.end.date().isoformat()
-        half_years.append({"year": year, "period": period, "start": start, "end": end})
+        spec = SundialSpec(location=location, timeframe=frame, year=year, period=period)
+        subtitles = {kind: subtitle_text(spec, kind, lang) for kind in SUBTITLE_KINDS}
+        half_years.append({"year": year, "period": period, "start": start, "end": end, "subtitles": subtitles})
         year, period = next_half_year(year, period)
     return half_years
 
 
 def _hints(request: SundialRequest, image_dir: Path | None) -> RenderHints:
+    """The library's hints for the orientation, with the request's design, images and the site's footer."""
+    design = DESIGNS[request.design]
     hints = replace(
-        default_render_hints(),
-        dayline_color=request.dayline_color,
-        hourline_color=request.hourline_color,
+        default_render_hints(request.orientation),  # its compass points the drawing's way (ADR-0013)
+        dayline_color=design.dayline_color,
+        hourline_color=design.hourline_color,
+        dayline_style=design.dayline_style,
+        label_color_from_line=design.label_color_from_line,
         footer=SITE_ADDRESS,
     )
     overlays = []
     for overlay in hints.overlays:
-        upload = getattr(request, overlay.name, None)
-        if upload is not None:
+        choice = getattr(request, f"{overlay.name}_choice")
+        if choice == "none":
+            continue
+        if choice == CUSTOM:
             if image_dir is None:
                 raise ValueError("an uploaded image needs a folder to be written to.")
             path = image_dir / f"{overlay.name}.png"
-            path.write_bytes(sanitize_image(upload))
+            path.write_bytes(sanitize_image(getattr(request, overlay.name)))
             overlays.append(replace(overlay, image_path=str(path)))
         else:
-            overlays.append(replace(overlay, image_path=resolve_image_path(overlay.image_path)))
+            image = LOGO_IMAGES.get(choice, overlay.image_path)  # a logo by name; the standard compass as is
+            overlays.append(replace(overlay, image_path=resolve_image_path(image)))
     return replace(hints, overlays=overlays)
 
 
@@ -232,11 +298,19 @@ MapFn = Callable[[Callable[[PageJob], Any], Iterable[PageJob]], Iterable[Any]]
 
 
 def page_jobs(request: SundialRequest, grid: GridConfig = GRID, image_dir: Path | None = None) -> list[PageJob]:
-    """The two half-years' jobs, in page order. Rejects a bad upload before the slow part."""
+    """The two half-years' jobs, in page order. Rejects a bad upload before the slow part.
+
+    Both pages get the request's title; each its own subtitle of the request's kind."""
     hints = _hints(request, image_dir)
     return [
-        PageJob(spec=spec, texts=texts, hints=hints, lang=request.lang, paper=request.paper)
-        for spec, texts in zip(_specs(request, grid), request.pages)
+        PageJob(
+            spec=spec,
+            texts=PageTexts(request.title, subtitle_text(spec, request.subtitle_kind, request.lang)),
+            hints=hints,
+            lang=request.lang,
+            paper=request.paper,
+        )
+        for spec in _specs(request, grid)
     ]
 
 

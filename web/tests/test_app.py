@@ -23,13 +23,14 @@ FORM = {
     "lon": "-47.92",
     "year": "2026",
     "period": "0",
-    "dayline_color": "#d55e00",
-    "hourline_color": "#0072b2",
-    "title0": "UnB",
-    "subtitle0": "dez–jun",
-    "title1": "UnB",
-    "subtitle1": "jun–dez",
+    "title": "UnB",
+    "subtitle_kind": "solstices",
+    "design": "classic",
+    "orientation": "south_up",
+    "logo_choice": "unb",
+    "compass_choice": "standard",
 }
+NO_UPLOADS = {"logo": None, "compass": None}
 
 
 @pytest.fixture(scope="module")
@@ -56,7 +57,8 @@ def test_health():
 
 
 def test_sundial_returns_two_pngs_a_pdf_and_a_zip_of_two_svgs(client):
-    response = client.post("/api/sundial", data=FORM, files={"logo": ("logo.png", _png(), "image/png")})
+    form = {**FORM, "logo_choice": "custom"}
+    response = client.post("/api/sundial", data=form, files={"logo": ("logo.png", _png(), "image/png")})
     assert response.status_code == 200, response.text
     body = response.json()
     assert [base64.b64decode(p)[:4] for p in body["pngs"]] == [b"\x89PNG", b"\x89PNG"]
@@ -68,13 +70,18 @@ def test_sundial_returns_two_pngs_a_pdf_and_a_zip_of_two_svgs(client):
 @pytest.mark.parametrize(
     "changes",
     [
-        {"dayline_color": "red"},
+        {"design": "red"},
+        {"subtitle_kind": "free text"},
+        {"orientation": "north-up"},
+        {"logo_choice": "/etc/passwd"},
+        {"compass_choice": "unb"},
+        {"logo_choice": "custom"},  # without its upload
         {"lat": "80"},
         {"lat": "nan"},
         {"year": "3000"},
         {"period": "2"},
         {"year": "2100", "period": "1"},  # the second page would be Dec 2100 → Jun 2101
-        {"title0": "x" * 81},
+        {"title": "x" * 81},
         {"lang": "de"},
     ],
 )
@@ -87,8 +94,44 @@ def test_invalid_input_is_a_422_with_a_message(client, changes):
 def test_the_form_names_the_first_half_year():
     from accuratum_web.app import _request_from_form
 
-    request = _request_from_form({**FORM, "year": "2026", "period": "1"}, {"logo": None, "compass": None})
+    request = _request_from_form({**FORM, "year": "2026", "period": "1"}, NO_UPLOADS)
     assert request.half_years == ((2026, 1), (2027, 0))
+
+
+def test_the_form_carries_the_design_texts_and_images():
+    from accuratum_web.app import _request_from_form
+
+    form = {
+        **FORM,
+        "design": "grey",
+        "title": "Escola",
+        "subtitle_kind": "months",
+        "orientation": "north_up",
+        "logo_choice": "accuratum",
+        "compass_choice": "custom",
+    }
+    request = _request_from_form(form, {"logo": None, "compass": _png()})
+    assert (request.design, request.title, request.subtitle_kind) == ("grey", "Escola", "months")
+    assert (request.orientation, request.logo_choice, request.compass_choice) == ("north_up", "accuratum", "custom")
+    assert request.compass == _png()
+
+
+def test_a_page_cached_from_before_the_redesign_still_gets_its_sundial():
+    # Issue #50: an older page sends colors and four texts, and its images only when custom.
+    from accuratum_web.app import _request_from_form
+
+    old = {
+        **{k: FORM[k] for k in ("lat", "lon", "year", "period")},
+        "dayline_color": "#123456",
+        "hourline_color": "#654321",
+        "title0": "UnB",
+        "subtitle0": "dez–jun",
+        "title1": "UnB",
+        "subtitle1": "jun–dez",
+    }
+    request = _request_from_form(old, {"logo": _png(), "compass": None})
+    assert (request.design, request.title, request.subtitle_kind) == ("classic", "UnB", "solstices")
+    assert (request.orientation, request.logo_choice, request.compass_choice) == ("south_up", "custom", "standard")
 
 
 def test_a_page_cached_from_before_the_period_field_gets_its_years_two_halves():
@@ -96,7 +139,7 @@ def test_a_page_cached_from_before_the_period_field_gets_its_years_two_halves():
     from accuratum_web.app import _request_from_form
 
     form = {k: v for k, v in FORM.items() if k != "period"}
-    assert _request_from_form(form, {"logo": None, "compass": None}).half_years == ((2026, 0), (2026, 1))
+    assert _request_from_form(form, NO_UPLOADS).half_years == ((2026, 0), (2026, 1))
 
 
 # --- the half-years to choose from ----------------------------------------------
@@ -108,11 +151,28 @@ def test_half_years_lists_the_one_in_progress_first(client):
         response = client.get("/api/half-years", params={"lat": "-15.78", "lon": "-47.92"})
     assert response.status_code == 200, response.text
     choices = response.json()["half_years"]
-    assert choices[0] == {"year": 2026, "period": 1, "start": "2026-06-21", "end": "2026-12-21"}
+    assert {k: choices[0][k] for k in ("year", "period", "start", "end")} == {
+        "year": 2026,
+        "period": 1,
+        "start": "2026-06-21",
+        "end": "2026-12-21",
+    }
     assert [(c["year"], c["period"]) for c in choices[1:3]] == [(2027, 0), (2027, 1)]
 
 
-@pytest.mark.parametrize("params", [{"lat": "80", "lon": "0"}, {"lat": "nan", "lon": "0"}, {"lat": "-15.78"}])
+def test_half_years_carry_the_subtitles_in_the_pages_language(client):
+    params = {"lat": "-15.78", "lon": "-47.92", "lang": "en"}
+    subtitles = client.get("/api/half-years", params=params).json()["half_years"][0]["subtitles"]
+    assert set(subtitles) == {"location", "months", "solstices"}
+    assert subtitles["location"] == "15.78° S, 47.92° W"
+    pt = client.get("/api/half-years", params={"lat": "-15.78", "lon": "-47.92"}).json()["half_years"][0]
+    assert pt["subtitles"]["months"] in ("Junho → dezembro", "Dezembro → junho")  # pt-BR by default
+
+
+@pytest.mark.parametrize(
+    "params",
+    [{"lat": "80", "lon": "0"}, {"lat": "nan", "lon": "0"}, {"lat": "-15.78"}, {"lat": "0", "lon": "0", "lang": "de"}],
+)
 def test_half_years_for_a_bad_place_is_a_422(client, params):
     response = client.get("/api/half-years", params=params)
     assert response.status_code == 422
@@ -127,17 +187,15 @@ def test_missing_field_is_a_422(client):
 def test_the_form_carries_the_label_language():
     from accuratum_web.app import _request_from_form
 
-    no_uploads = {"logo": None, "compass": None}
-    assert _request_from_form({**FORM, "lang": "en"}, no_uploads).lang == "en"
-    assert _request_from_form(FORM, no_uploads).lang == "pt-BR"  # an older page sends none
+    assert _request_from_form({**FORM, "lang": "en"}, NO_UPLOADS).lang == "en"
+    assert _request_from_form(FORM, NO_UPLOADS).lang == "pt-BR"  # an older page sends none
 
 
 def test_the_form_carries_the_pdf_paper():
     from accuratum_web.app import _request_from_form
 
-    no_uploads = {"logo": None, "compass": None}
-    assert _request_from_form({**FORM, "paper": "letter"}, no_uploads).paper == "letter"
-    assert _request_from_form(FORM, no_uploads).paper == "a4"  # an older page sends none
+    assert _request_from_form({**FORM, "paper": "letter"}, NO_UPLOADS).paper == "letter"
+    assert _request_from_form(FORM, NO_UPLOADS).paper == "a4"  # an older page sends none
 
 
 def test_unknown_paper_is_a_422(client):
@@ -147,7 +205,8 @@ def test_unknown_paper_is_a_422(client):
 
 
 def test_bad_upload_is_a_422(client):
-    response = client.post("/api/sundial", data=FORM, files={"compass": ("x.svg", b"<svg/>", "image/svg+xml")})
+    form = {**FORM, "compass_choice": "custom"}
+    response = client.post("/api/sundial", data=form, files={"compass": ("x.svg", b"<svg/>", "image/svg+xml")})
     assert response.status_code == 422
     assert "image" in response.json()["detail"]
 
@@ -155,7 +214,8 @@ def test_bad_upload_is_a_422(client):
 def test_the_default_compass_can_be_uploaded_back(client):
     # Issue #39: the site's own compass (3840 x 3876 px) was refused as too wide.
     compass = Path(resolve_image_path(DEFAULT_OVERLAYS["compass"].image_path)).read_bytes()
-    response = client.post("/api/sundial", data=FORM, files={"compass": ("compass.png", compass, "image/png")})
+    form = {**FORM, "compass_choice": "custom"}
+    response = client.post("/api/sundial", data=form, files={"compass": ("compass.png", compass, "image/png")})
     assert response.status_code == 200, response.text
 
 
@@ -234,7 +294,10 @@ def test_the_page_is_served_at_the_root(client):
     assert response.headers["content-type"].startswith("text/html")
 
 
-@pytest.mark.parametrize("name, magic", [("logo", b"\xff\xd8"), ("compass", b"\x89PNG"), ("accuratum", b"\x89PNG")])
+@pytest.mark.parametrize(
+    "name, magic",
+    [("logo", b"\xff\xd8"), ("compass", b"\x89PNG"), ("compass_north_up", b"\x89PNG"), ("accuratum", b"\x89PNG")],
+)
 def test_package_images_are_served(client, name, magic):
     response = client.get(f"/api/image/{name}")
     assert response.status_code == 200
@@ -268,7 +331,7 @@ def test_a_drawn_sundial_is_counted_without_place_or_texts(client, capsys):
             "lat_band": "15-30",
         }
     ]
-    for secret in (FORM["lat"], FORM["lon"], FORM["title0"], "testclient"):
+    for secret in (FORM["lat"], FORM["lon"], FORM["title"], "testclient"):
         assert secret not in out
 
 
@@ -288,7 +351,7 @@ def test_a_refused_sundial_is_counted_with_its_reason(make_app, reason, capsys):
 
 def test_an_invalid_sundial_is_counted_without_the_message(client, capsys):
     capsys.readouterr()
-    assert client.post("/api/sundial", data={**FORM, "title0": "Casa da Ana" * 10}).status_code == 422
+    assert client.post("/api/sundial", data={**FORM, "title": "Casa da Ana" * 10}).status_code == 422
     out = capsys.readouterr().out
     assert _events(out) == [{"severity": "INFO", "event": "sundial_refused", "reason": "invalid"}]
     assert "Casa da Ana" not in out

@@ -10,14 +10,18 @@ from PIL import Image
 from pypdf import PdfReader
 
 from accuratum.core.spec import GridConfig
+from accuratum.defaults.overlays import ACCURATUM_LOGO, COMPASS_IMAGES, DEFAULT_OVERLAYS, resolve_image_path
 from accuratum_web.sundial import (
+    COLOR,
+    COMPASSES,
+    DESIGNS,
+    LOGOS,
     MAX_IMAGE_BYTES,
     MAX_IMAGE_PIXELS,
     MAX_IMAGE_SIDE,
     MAX_TEXT_LENGTH,
     PNG_DPI,
     SITE_ADDRESS,
-    PageTexts,
     SundialRequest,
     build_pages,
     make_page,
@@ -27,6 +31,8 @@ from accuratum_web.sundial import (
     upcoming_half_years,
 )
 
+FIRST_PAGE = "21/12/2025 → 21/06/2026"  # the default subtitle of each page: its solstices
+SECOND_PAGE = "21/06/2026 → 21/12/2026"
 FAST_GRID = GridConfig(dayline_day_step_days=30, line_points=20, hourline_day_step_days=10, time_step_minutes=60)
 
 
@@ -42,9 +48,7 @@ def _request(**changes) -> SundialRequest:
         lon=-47.92,
         year=2026,
         period=0,
-        dayline_color="#d55e00",
-        hourline_color="#0072b2",
-        pages=(PageTexts("UnB", "dez–jun"), PageTexts("UnB", "jun–dez")),
+        title="UnB",
     )
     values.update(changes)
     return SundialRequest(**values)
@@ -53,23 +57,74 @@ def _request(**changes) -> SundialRequest:
 # --- the request -------------------------------------------------------------
 
 
-@pytest.mark.parametrize("color", ["red", "#fff", "#12345g", "#1234567", "rgb(0,0,0)", " #d55e00"])
-def test_colors_must_be_rrggbb(color):
-    with pytest.raises(ValueError, match="color"):
-        _request(dayline_color=color)
+def test_the_designs_are_a_short_list_of_presets_classic_first():
+    # Issue #50: a few chosen designs instead of two free color pickers.
+    assert list(DESIGNS) == ["classic", "earth", "grey", "black"]
+    assert _request().design == "classic"
+    classic = DESIGNS["classic"]
+    assert (classic.dayline_color, classic.hourline_color, classic.dayline_style) == ("#d55e00", "#0072b2", "dashed")
 
 
-def test_texts_are_capped():
-    long = "x" * (MAX_TEXT_LENGTH + 1)
+def test_every_design_is_rrggbb_colors_and_a_known_line_style():
+    from accuratum.core.hints import LINE_STYLES
+
+    for design in DESIGNS.values():
+        assert COLOR.fullmatch(design.dayline_color) and COLOR.fullmatch(design.hourline_color)
+        assert design.dayline_style in LINE_STYLES
+
+
+@pytest.mark.parametrize("design", ["", "Classic", "#d55e00", "red", None])
+def test_design_must_be_one_of_the_presets(design):
+    with pytest.raises(ValueError, match="design"):
+        _request(design=design)
+
+
+@pytest.mark.parametrize("name", ["classic", "earth", "grey", "black"])
+def test_the_design_sets_the_line_colors_style_and_label_colors(name):
+    from accuratum_web.sundial import _hints
+
+    hints, design = _hints(_request(design=name), None), DESIGNS[name]
+    assert (hints.dayline_color, hints.hourline_color) == (design.dayline_color, design.hourline_color)
+    assert hints.dayline_style == design.dayline_style
+    assert hints.label_color_from_line is design.label_color_from_line
+
+
+def test_the_title_is_capped():
     with pytest.raises(ValueError, match="title"):
-        _request(pages=(PageTexts(long, ""), PageTexts("", "")))
+        _request(title="x" * (MAX_TEXT_LENGTH + 1))
+
+
+@pytest.mark.parametrize("kind", ["", "dates", "free text", None])
+def test_subtitle_kind_must_be_one_of_the_librarys(kind):
     with pytest.raises(ValueError, match="subtitle"):
-        _request(pages=(PageTexts("", ""), PageTexts("", long)))
+        _request(subtitle_kind=kind)
 
 
-def test_exactly_two_pages():
-    with pytest.raises(ValueError, match="two pages"):
-        _request(pages=(PageTexts("a", "b"),))
+@pytest.mark.parametrize("orientation", ["", "north-up", "north", None])
+def test_orientation_must_be_one_of_the_librarys(orientation):
+    with pytest.raises(ValueError, match="orientation"):
+        _request(orientation=orientation)
+
+
+def test_the_image_choices():
+    assert LOGOS == ("unb", "accuratum", "custom", "none")
+    assert COMPASSES == ("standard", "custom", "none")
+    assert (_request().logo_choice, _request().compass_choice) == ("unb", "standard")
+
+
+@pytest.mark.parametrize(("field", "value"), [("logo_choice", "mine"), ("compass_choice", "unb"), ("logo_choice", "")])
+def test_an_image_choice_must_be_one_of_the_sites(field, value):
+    with pytest.raises(ValueError, match=field):
+        _request(**{field: value})
+
+
+@pytest.mark.parametrize("name", ["logo", "compass"])
+def test_a_custom_image_needs_its_upload_and_only_it_has_one(name):
+    with pytest.raises(ValueError, match=name):
+        _request(**{f"{name}_choice": "custom"})
+    with pytest.raises(ValueError, match=name):
+        _request(**{name: _png()})  # an upload without the custom choice
+    assert _request(**{f"{name}_choice": "custom", name: _png()})
 
 
 def test_date_labels_are_portuguese_unless_a_language_is_given():
@@ -106,19 +161,76 @@ def test_the_chosen_half_year_and_the_next_one(year, period, expected):
 # --- the pages ---------------------------------------------------------------
 
 
-def test_one_page_per_half_year_with_its_own_texts():
-    pages = build_pages(_request(), grid=FAST_GRID)
-    (plot0, hints0), (plot1, hints1) = pages
-    assert (plot0.title, plot0.subtitle) == ("UnB", "dez–jun")
-    assert (plot1.title, plot1.subtitle) == ("UnB", "jun–dez")
+def test_both_pages_share_the_title_and_each_gets_its_own_subtitle_of_the_kind():
+    (plot0, hints0), (plot1, hints1) = build_pages(_request(subtitle_kind="months"), grid=FAST_GRID)
+    assert (plot0.title, plot0.subtitle) == ("UnB", "Dezembro → junho")
+    assert (plot1.title, plot1.subtitle) == ("UnB", "Junho → dezembro")
     assert hints0.dayline_color == "#d55e00" and hints1.hourline_color == "#0072b2"
 
 
+@pytest.mark.parametrize(
+    ("kind", "lang", "subtitles"),
+    [
+        ("solstices", "pt-BR", ("21/12/2025 → 21/06/2026", "21/06/2026 → 21/12/2026")),
+        ("solstices", "en", ("12/21/2025 → 06/21/2026", "06/21/2026 → 12/21/2026")),
+        ("location", "fr", ("15.78° S, 47.92° W", "15.78° S, 47.92° W")),
+        ("months", "en", ("December → June", "June → December")),
+    ],
+)
+def test_the_subtitles_are_written_by_the_library_in_the_pages_language(kind, lang, subtitles):
+    pages = build_pages(_request(subtitle_kind=kind, lang=lang), grid=FAST_GRID)
+    assert tuple(plot.subtitle for plot, _ in pages) == subtitles
+
+
+def test_the_default_subtitle_is_the_solstice_dates():
+    assert _request().subtitle_kind == "solstices"
+
+
+def test_an_empty_title_leaves_it_out():
+    (plot, _), _ = build_pages(_request(title=""), grid=FAST_GRID)
+    assert plot.title == ""
+
+
 def test_dollar_signs_are_shown_not_parsed_as_math():
-    pages = build_pages(_request(pages=(PageTexts("$x^2$", "a $ b"), PageTexts("", ""))), grid=FAST_GRID)
-    plot = pages[0][0]
-    assert plot.title == r"\$x^2\$"
-    assert plot.subtitle == r"a \$ b"
+    pages = build_pages(_request(title="$x^2$"), grid=FAST_GRID)
+    assert pages[0][0].title == r"\$x^2\$"
+
+
+def test_north_up_turns_the_spec_and_picks_the_north_up_compass():
+    jobs = page_jobs(_request(orientation="north_up"), grid=FAST_GRID)
+    assert [job.spec.orientation for job in jobs] == ["north_up", "north_up"]
+    compass = next(o for o in jobs[0].hints.overlays if o.name == "compass")
+    assert compass.image_path == resolve_image_path(COMPASS_IMAGES["north_up"])
+
+
+def test_south_up_is_the_default_with_the_south_up_compass():
+    jobs = page_jobs(_request(), grid=FAST_GRID)
+    assert jobs[0].spec.orientation == "south_up"
+    compass = next(o for o in jobs[0].hints.overlays if o.name == "compass")
+    assert compass.image_path == resolve_image_path(COMPASS_IMAGES["south_up"])
+
+
+@pytest.mark.parametrize(
+    ("choice", "image"), [("unb", DEFAULT_OVERLAYS["logo"].image_path), ("accuratum", ACCURATUM_LOGO)]
+)
+def test_the_institutional_logos_are_the_packages(choice, image):
+    (_, hints), _ = build_pages(_request(logo_choice=choice), grid=FAST_GRID)
+    logo = next(o for o in hints.overlays if o.name == "logo")
+    assert logo.image_path == resolve_image_path(image)
+
+
+def test_no_logo_and_no_compass_leave_the_header_without_images():
+    (_, hints), _ = build_pages(_request(logo_choice="none"), grid=FAST_GRID)
+    assert [o.name for o in hints.overlays] == ["compass"]
+    (_, hints), _ = build_pages(_request(compass_choice="none"), grid=FAST_GRID)
+    assert [o.name for o in hints.overlays] == ["logo"]
+    (_, hints), _ = build_pages(_request(logo_choice="none", compass_choice="none"), grid=FAST_GRID)
+    assert hints.overlays == []
+
+
+def test_a_sundial_without_images_still_draws():
+    result = make_sundial(_request(logo_choice="none", compass_choice="none"), grid=FAST_GRID)
+    assert all(png.startswith(b"\x89PNG") for png in result.pngs)
 
 
 def test_latitude_out_of_range_is_rejected():
@@ -130,7 +242,7 @@ def test_default_overlays_unless_an_image_is_given(tmp_path):
     (_, hints), _ = build_pages(_request(), grid=FAST_GRID)
     assert {o.name for o in hints.overlays} == {"logo", "compass"}
 
-    (_, hints), _ = build_pages(_request(logo=_png()), grid=FAST_GRID, image_dir=tmp_path)
+    (_, hints), _ = build_pages(_request(logo_choice="custom", logo=_png()), grid=FAST_GRID, image_dir=tmp_path)
     logo = next(o for o in hints.overlays if o.name == "logo")
     assert logo.image_path.startswith(str(tmp_path))
 
@@ -155,7 +267,7 @@ def test_date_labels_are_written_in_the_requested_language():
 def test_every_page_carries_the_site_address_as_its_footer(tmp_path):
     """Issue #38: the address goes under the scale bars of every preview, PDF page and SVG."""
     assert SITE_ADDRESS == "accuratum.web.app"
-    jobs = page_jobs(_request(logo=_png()), grid=FAST_GRID, image_dir=tmp_path)
+    jobs = page_jobs(_request(logo_choice="custom", logo=_png()), grid=FAST_GRID, image_dir=tmp_path)
     assert [job.hints.footer for job in jobs] == [SITE_ADDRESS, SITE_ADDRESS]
 
 
@@ -173,7 +285,7 @@ def test_the_site_address_is_printed_on_both_pdf_pages_and_svgs():
 
 
 def test_make_sundial_returns_two_pngs_and_a_two_page_pdf():
-    result = make_sundial(_request(logo=_png()), grid=FAST_GRID)
+    result = make_sundial(_request(logo_choice="custom", logo=_png()), grid=FAST_GRID)
     assert len(result.pngs) == 2
     assert all(png.startswith(b"\x89PNG") for png in result.pngs)
     assert result.pdf.startswith(b"%PDF")
@@ -214,24 +326,23 @@ def test_the_png_preview_stays_cropped_to_the_drawing():
 
 def test_make_sundial_zips_one_svg_per_half_year_named_by_its_months():
     # Issue #33: an SVG has one page, so the two half-years travel as a ZIP.
-    pages = (PageTexts("UnB", "FIRST PAGE"), PageTexts("UnB", "SECOND PAGE"))
-    result = make_sundial(_request(pages=pages, logo=_png()), grid=FAST_GRID)
+    result = make_sundial(_request(title="UnB", logo_choice="custom", logo=_png()), grid=FAST_GRID)
     with zipfile.ZipFile(io.BytesIO(result.svg_zip)) as archive:
         names = archive.namelist()
         svgs = [archive.read(name).decode("utf-8") for name in names]
     # Brasília's local solstices: Dec 2025 → Jun 2026, then Jun → Dec 2026.
     assert names == ["accuratum-2025-12-2026-06.svg", "accuratum-2026-06-2026-12.svg"]
     assert all(svg.startswith("<?xml") and "<svg" in svg for svg in svgs)
-    assert "FIRST PAGE" in svgs[0] and "SECOND PAGE" in svgs[1]
+    assert FIRST_PAGE in svgs[0] and FIRST_PAGE not in svgs[1]
     assert all("data:image/png;base64" in svg for svg in svgs)  # the logo and compass are embedded
 
 
 def test_make_page_renders_one_half_year_to_png_svg_and_a_one_page_pdf():
     # Issue #34: each worker draws its own page, so the two pages render in parallel.
-    job = page_jobs(_request(pages=(PageTexts("UnB", "FIRST PAGE"), PageTexts("", ""))), grid=FAST_GRID)[0]
+    job = page_jobs(_request(), grid=FAST_GRID)[0]
     files = make_page(job)
     assert files.png.startswith(b"\x89PNG")
-    assert files.svg.startswith(b"<?xml") and b"FIRST PAGE" in files.svg
+    assert files.svg.startswith(b"<?xml") and FIRST_PAGE.encode() in files.svg
     assert files.pdf.startswith(b"%PDF")
     assert len(re.findall(rb"/Type\s*/Page\b", files.pdf)) == 1
 
@@ -251,16 +362,15 @@ def test_make_sundial_draws_each_page_through_the_given_map():
 def test_make_sundial_in_worker_processes_keeps_the_pages_in_order():
     # The site's pool: spawned processes read the uploaded logo from the
     # request's temporary folder, and the two one-page PDFs become one.
-    pages = (PageTexts("UnB", "FIRST PAGE"), PageTexts("UnB", "SECOND PAGE"))
     with ProcessPoolExecutor(max_workers=2, mp_context=get_context("spawn")) as pool:
-        result = make_sundial(_request(pages=pages, logo=_png()), grid=FAST_GRID, map_fn=pool.map)
+        result = make_sundial(_request(logo_choice="custom", logo=_png()), grid=FAST_GRID, map_fn=pool.map)
     assert len(result.pngs) == 2 and all(png.startswith(b"\x89PNG") for png in result.pngs)
     pdf = PdfReader(io.BytesIO(result.pdf))
     assert len(pdf.pages) == 2
-    assert "FIRST PAGE" in pdf.pages[0].extract_text() and "SECOND PAGE" in pdf.pages[1].extract_text()
+    assert FIRST_PAGE in pdf.pages[0].extract_text() and SECOND_PAGE in pdf.pages[1].extract_text()
     with zipfile.ZipFile(io.BytesIO(result.svg_zip)) as archive:
         svgs = [archive.read(name).decode("utf-8") for name in archive.namelist()]
-    assert "FIRST PAGE" in svgs[0] and "SECOND PAGE" in svgs[1]
+    assert FIRST_PAGE in svgs[0] and SECOND_PAGE in svgs[1]
     assert all("data:image/png;base64" in svg for svg in svgs)
 
 
@@ -273,10 +383,14 @@ def test_the_pages_are_the_chosen_half_year_then_the_next():
 # --- the half-years to choose from ----------------------------------------------
 
 
+def _dates(choices):
+    return [{k: c[k] for k in ("year", "period", "start", "end")} for c in choices]
+
+
 def test_upcoming_half_years_start_with_the_one_in_progress():
     choices = upcoming_half_years(-15.78, -47.92, today=date(2026, 12, 4))
     assert len(choices) == 3  # two to choose from (issue #36), each with the next one's dates
-    assert choices[:2] == [
+    assert _dates(choices[:2]) == [
         {"year": 2026, "period": 1, "start": "2026-06-21", "end": "2026-12-21"},
         {"year": 2027, "period": 0, "start": "2026-12-21", "end": "2027-06-21"},
     ]
@@ -287,7 +401,28 @@ def test_upcoming_half_years_start_with_the_one_in_progress():
 def test_upcoming_half_years_use_the_local_solstice_dates():
     # Tokyo (UTC+9): the December 2026 solstice, 20:50 UTC on the 21st, is on the 22nd.
     choices = upcoming_half_years(35.71, 139.76, today=date(2026, 12, 21))
-    assert choices[0] == {"year": 2026, "period": 1, "start": "2026-06-21", "end": "2026-12-22"}
+    assert _dates(choices)[0] == {"year": 2026, "period": 1, "start": "2026-06-21", "end": "2026-12-22"}
+
+
+@pytest.mark.parametrize(
+    ("lang", "expected"),
+    [
+        (
+            "pt-BR",
+            {"location": "15.78° S, 47.92° W", "months": "Junho → dezembro", "solstices": "21/06/2026 → 21/12/2026"},
+        ),
+        ("en", {"location": "15.78° S, 47.92° W", "months": "June → December", "solstices": "06/21/2026 → 12/21/2026"}),
+    ],
+)
+def test_upcoming_half_years_carry_each_kind_of_subtitle_in_the_pages_language(lang, expected):
+    # Issue #50: the page shows the subtitle the server will write, so it writes none of its own.
+    choices = upcoming_half_years(-15.78, -47.92, today=date(2026, 12, 4), lang=lang)
+    assert choices[0]["subtitles"] == expected
+
+
+def test_upcoming_half_years_refuse_an_unknown_language():
+    with pytest.raises(ValueError, match="lang"):
+        upcoming_half_years(-15.78, -47.92, today=date(2026, 12, 4), lang="de")
 
 
 def test_upcoming_half_years_stop_at_the_end_of_the_supported_years():

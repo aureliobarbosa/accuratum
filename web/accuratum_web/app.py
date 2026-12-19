@@ -25,14 +25,18 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.datastructures import UploadFile
 
-from accuratum.core.spec import GridConfig
+from accuratum.core.spec import DEFAULT_ORIENTATION, GridConfig
 from accuratum.defaults.labels import DEFAULT_LABEL_LANG
-from accuratum.defaults.overlays import ACCURATUM_LOGO, DEFAULT_OVERLAYS, resolve_image_path
+from accuratum.defaults.overlays import ACCURATUM_LOGO, COMPASS_IMAGES, DEFAULT_OVERLAYS, resolve_image_path
+from accuratum.defaults.titles import DEFAULT_SUBTITLE_KIND
 from accuratum_web.sundial import (
+    CUSTOM,
+    DEFAULT_COMPASS,
+    DEFAULT_DESIGN,
+    DEFAULT_LOGO,
     DEFAULT_PAPER,
     GRID,
     MAX_IMAGE_BYTES,
-    PageTexts,
     SundialRequest,
     make_sundial,
     upcoming_half_years,
@@ -48,11 +52,13 @@ DOWNLOAD_RATE_LIMIT = (60, 600.0)  # download beacons per client per 10 minutes
 DOWNLOAD_FORMATS = ("pdf", "svg")  # the beacon's whole body: one of these, nothing else
 MAX_BEACON_BYTES = 16
 STATIC_DIR = Path(__file__).parent / "static"
-# Package images the page shows: the form's default logo and compass, and the
-# project's logo on the landing page. Served from the package, not copied.
+# Package images the page shows: the form's logos (UnB's and the project's, also
+# on the landing page) and the compass of each orientation. Served from the
+# package, not copied.
 PACKAGE_IMAGES = {
     "logo": DEFAULT_OVERLAYS["logo"].image_path,
-    "compass": DEFAULT_OVERLAYS["compass"].image_path,
+    "compass": COMPASS_IMAGES["south_up"],
+    "compass_north_up": COMPASS_IMAGES["north_up"],
     "accuratum": ACCURATUM_LOGO,
 }
 
@@ -113,6 +119,10 @@ def _client(request: Request) -> str:
 
 
 def _request_from_form(form, uploads: dict[str, bytes | None]) -> SundialRequest:
+    # A page cached from before the redesign (issue #50) sends colors, four
+    # texts and an image only when it is custom: it gets the default design,
+    # its first title, the default subtitle kind, and its uploads.
+    old_choice = {name: CUSTOM if uploads[name] is not None else default for name, default in DEFAULTS.items()}
     try:
         return SundialRequest(
             lat=float(form["lat"]),
@@ -121,15 +131,21 @@ def _request_from_form(form, uploads: dict[str, bytes | None]) -> SundialRequest
             # A page cached from before the half-year choice sends no period;
             # 0 gives it the Dec→Jun and Jun→Dec of its year, as it showed.
             period=int(form.get("period", 0)),
-            dayline_color=form["dayline_color"],
-            hourline_color=form["hourline_color"],
-            pages=tuple(PageTexts(form.get(f"title{i}", ""), form.get(f"subtitle{i}", "")) for i in (0, 1)),
+            title=form.get("title", form.get("title0", "")),
+            subtitle_kind=form.get("subtitle_kind", DEFAULT_SUBTITLE_KIND),
+            design=form.get("design", DEFAULT_DESIGN),
+            orientation=form.get("orientation", DEFAULT_ORIENTATION),
+            logo_choice=form.get("logo_choice", old_choice["logo"]),
+            compass_choice=form.get("compass_choice", old_choice["compass"]),
             lang=form.get("lang", DEFAULT_LABEL_LANG),
             paper=form.get("paper", DEFAULT_PAPER),  # an older page sends none
             **uploads,
         )
     except KeyError as exc:
         raise ValueError(f"missing field {exc.args[0]!r}.") from None
+
+
+DEFAULTS = {"logo": DEFAULT_LOGO, "compass": DEFAULT_COMPASS}
 
 
 def _warm_up() -> bool:
@@ -206,11 +222,12 @@ def create_app(
         return FileResponse(resolve_image_path(PACKAGE_IMAGES[name]))
 
     @app.get("/api/half-years")
-    def half_years(lat: float, lon: float):
-        # The form's first-half-year choices, with their local solstice dates.
+    def half_years(lat: float, lon: float, lang: str = DEFAULT_LABEL_LANG):
+        # The form's first-half-year choices, with their local solstice dates
+        # and their subtitles of each kind in the page's language (issue #50).
         # Cheap (cached solstices and a timezone lookup), so not rate-limited.
         try:
-            return {"half_years": upcoming_half_years(lat, lon)}
+            return {"half_years": upcoming_half_years(lat, lon, lang=lang)}
         except ValueError as exc:
             return JSONResponse({"detail": str(exc)}, status_code=422)
 
