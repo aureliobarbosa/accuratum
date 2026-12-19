@@ -172,7 +172,7 @@ def test_the_compass_is_standard_custom_or_none_with_an_orientation_south_up_fir
     assert _radios("orientation") == list(ORIENTATIONS)
     assert _checked("orientation") == DEFAULT_ORIENTATION
     # The standard compass follows the orientation, as the library's does (ADR-0013).
-    assert 'data-src="api/image/compass" data-src-north-up="api/image/compass_north_up"' in _fieldset("images")
+    assert 'data-src="api/image/compass_S" data-src-north-up="api/image/compass_N"' in _fieldset("images")
 
 
 @pytest.mark.parametrize("name", ["logo", "compass"])

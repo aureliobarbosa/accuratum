@@ -53,12 +53,12 @@ DOWNLOAD_FORMATS = ("pdf", "svg")  # the beacon's body: one of these, the PDF's 
 MAX_BEACON_BYTES = 16
 STATIC_DIR = Path(__file__).parent / "static"
 # Package images the page shows: the form's logos (UnB's and the project's, also
-# on the landing page) and the compass of each orientation. Served from the
-# package, not copied.
+# on the landing page) and the compass of each orientation, named by its file
+# (compass_S, compass_N). Served from the package, not copied.
 PACKAGE_IMAGES = {
     "logo": DEFAULT_OVERLAYS["logo"].image_path,
-    "compass": COMPASS_IMAGES["south_up"],
-    "compass_north_up": COMPASS_IMAGES["north_up"],
+    **{Path(path).stem: path for path in COMPASS_IMAGES.values()},
+    "compass": COMPASS_IMAGES["south_up"],  # a page cached from before issue #50 asks for this one
     "accuratum": ACCURATUM_LOGO,
 }
 

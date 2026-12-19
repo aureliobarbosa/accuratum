@@ -298,12 +298,28 @@ def test_the_page_is_served_at_the_root(client):
 
 @pytest.mark.parametrize(
     "name, magic",
-    [("logo", b"\xff\xd8"), ("compass", b"\x89PNG"), ("compass_north_up", b"\x89PNG"), ("accuratum", b"\x89PNG")],
+    [
+        ("logo", b"\xff\xd8"),
+        ("compass_S", b"\x89PNG"),
+        ("compass_N", b"\x89PNG"),
+        ("compass", b"\x89PNG"),  # a page cached from before the north-up compass (issue #50)
+        ("accuratum", b"\x89PNG"),
+    ],
 )
 def test_package_images_are_served(client, name, magic):
     response = client.get(f"/api/image/{name}")
     assert response.status_code == 200
     assert response.content.startswith(magic)
+
+
+def test_each_compass_is_served_by_its_file_name():
+    # The route names the bundled file, so the two can't be confused (issue #50).
+    from accuratum.defaults.overlays import COMPASS_IMAGES
+    from accuratum_web.app import PACKAGE_IMAGES
+
+    for path in COMPASS_IMAGES.values():
+        assert PACKAGE_IMAGES[Path(path).stem] == path
+    assert "compass_north_up" not in PACKAGE_IMAGES
 
 
 def test_only_the_named_images_are_served(client):
