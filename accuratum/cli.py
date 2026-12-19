@@ -540,18 +540,24 @@ def _half_year(args: argparse.Namespace, tz: ZoneInfo) -> tuple[int, int]:
     return year, args.period if args.period is not None else 0
 
 
-def _default_project_dir(spec: SundialSpec) -> Path:
+def project_dir_name(name: str | None, lat: float, lon: float, year: int | None, period: int | None) -> Path:
     """``<location-slug>_<year>_p<period>``, e.g. ``planaltina-df_2026_p0``.
 
-    Without a location name the slug is the coordinates, e.g.
-    ``lat-15.78_lon-47.92``. Relative to the current directory.
+    Without a location *name* the slug is the coordinates, e.g.
+    ``lat-15.78_lon-47.92``. Relative to the current directory. The wizard
+    uses it to put a PDF or SVG in the folder the run will create.
     """
-    loc = spec.location
-    if loc.name:
-        base = re.sub(r"[^a-z0-9]+", "-", loc.name.lower()).strip("-")
+    if name:
+        base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
     else:
-        base = f"lat{loc.lat:.2f}_lon{loc.lon:.2f}"
-    return Path(f"{base}_{spec.year}_p{spec.period}")
+        base = f"lat{lat:.2f}_lon{lon:.2f}"
+    return Path(f"{base}_{year}_p{period}")
+
+
+def _default_project_dir(spec: SundialSpec) -> Path:
+    """The default folder of a new project: :func:`project_dir_name` of *spec*."""
+    loc = spec.location
+    return project_dir_name(loc.name, loc.lat, loc.lon, spec.year, spec.period)
 
 
 def _provenance() -> dict[str, str]:
