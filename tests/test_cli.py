@@ -182,8 +182,8 @@ DEPRECATED_GRID_FLAGS = [
 
 @pytest.mark.parametrize("old,new,dest", DEPRECATED_GRID_FLAGS)
 def test_deprecated_grid_flag_still_works(capsys, old, new, dest):
-    args = build_parser().parse_args(["--lat-long=0,0", old, "42"])
-    assert getattr(args, dest) == 42
+    args = build_parser().parse_args(["--lat-long=0,0", old, "30"])  # valid for every grid flag
+    assert getattr(args, dest) == 30
     err = capsys.readouterr().err
     assert old in err and new in err and "deprecated" in err
 
@@ -825,10 +825,9 @@ def test_package_path_outside_the_package_is_a_clear_error():
     "flag,value,bounds",
     [
         ("--dayline-points", "0", "2 to 10000"),
-        ("--hourline-spacing", "241", "1 to 240"),
         ("--dayline-spacing", "0", "1 to 183"),
         ("--hourline-sampling", "184", "1 to 183"),
-        ("--time-step", "0", "1 to 240"),  # a deprecated alias is checked the same way
+        ("--line-points", "1", "2 to 10000"),  # a deprecated alias is checked the same way
     ],
 )
 def test_invalid_grid_is_a_usage_error_naming_the_flag(capsys, flag, value, bounds):
@@ -838,6 +837,53 @@ def test_invalid_grid_is_a_usage_error_naming_the_flag(capsys, flag, value, boun
         main(["--lat-long=-15.78,-47.92", "--timezone", "America/Sao_Paulo", flag, value])
     assert exc.value.code == 2
     assert f"argument {flag}: must be an integer from {bounds}, got {value}" in capsys.readouterr().err
+
+
+HOURLINE_SPACINGS = "1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60, 120, 180, 240"
+
+
+@pytest.mark.parametrize(
+    "flag,value",
+    [
+        ("--hourline-spacing", "45"),  # issue #47: doesn't divide the hour
+        ("--hourline-spacing", "7"),
+        ("--hourline-spacing", "90"),
+        ("--hourline-spacing", "241"),
+        ("--hourline-spacing", "twenty"),
+        ("--time-step", "0"),  # the deprecated alias is checked the same way
+    ],
+)
+def test_hourline_spacing_off_the_hour_is_a_usage_error(capsys, flag, value):
+    from accuratum.cli import main
+
+    with pytest.raises(SystemExit) as exc:
+        main(["--lat-long=-15.78,-47.92", "--timezone", "America/Sao_Paulo", flag, value])
+    assert exc.value.code == 2
+    assert f"argument {flag}: must be one of {HOURLINE_SPACINGS} minutes, got {value}" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("minutes", [15, 20, 30, 60])
+def test_hourline_spacing_accepts_the_issue_values(minutes):
+    """Issue #47: lines every 15, 20, 30 or 60 minutes."""
+    args = build_parser().parse_args(["--lat-long=0,0", "--hourline-spacing", str(minutes)])
+    assert args.hourline_spacing == minutes
+
+
+def test_hourline_spacing_help_names_the_allowed_values():
+    assert "divides 60" in " ".join(build_parser().format_help().split())
+
+
+def test_project_with_an_hourline_spacing_off_the_hour_is_a_clear_error(tmp_path):
+    """Issue #47: a saved spacing like 45 drew labels off the hour; it is refused, not redrawn."""
+    from accuratum.cli import main
+
+    _generate()
+    path = tmp_path / AUTO_DIR / PROJECT_FILE
+    data = json.loads(path.read_text())
+    data["spec"]["grid"]["time_step_minutes"] = 45
+    path.write_text(json.dumps(data))
+    with pytest.raises(SystemExit, match="error: .*project.json: time_step_minutes must be one of"):
+        main(["--project", AUTO_DIR, "--regenerate"])
 
 
 @pytest.mark.parametrize("regenerate", [[], ["--regenerate"]])

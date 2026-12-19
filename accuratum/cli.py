@@ -38,7 +38,7 @@ from accuratum.core.spec import (
     DAY_STEP_RANGE,
     LINE_POINTS_RANGE,
     MAX_LATITUDE,
-    TIME_STEP_MINUTES_RANGE,
+    TIME_STEP_MINUTES_CHOICES,
     GridConfig,
     Location,
     SundialSpec,
@@ -142,10 +142,27 @@ def _int_in(low: int, high: int):
     return parse
 
 
+def _int_of(choices: tuple[int, ...], unit: str):
+    """An argparse ``type`` for an integer in *choices*, so a bad value names its flag."""
+
+    def parse(value: str) -> int:
+        """*value* as an int, or an :class:`argparse.ArgumentTypeError` listing *choices*."""
+        try:
+            number = int(value)
+        except ValueError:
+            number = None
+        if number not in choices:
+            allowed = ", ".join(map(str, choices))
+            raise argparse.ArgumentTypeError(f"must be one of {allowed} {unit}, got {value}")
+        return number
+
+    return parse
+
+
 _GRID_TYPES = {
     "--dayline-spacing": _int_in(*DAY_STEP_RANGE),
     "--dayline-points": _int_in(*LINE_POINTS_RANGE),
-    "--hourline-spacing": _int_in(*TIME_STEP_MINUTES_RANGE),
+    "--hourline-spacing": _int_of(TIME_STEP_MINUTES_CHOICES, "minutes"),
     "--hourline-sampling": _int_in(*DAY_STEP_RANGE),
 }
 
@@ -393,7 +410,9 @@ def build_parser() -> argparse.ArgumentParser:
         type=_GRID_TYPES["--hourline-spacing"],
         default=_DEFAULT_GRID.time_step_minutes,
         metavar="MINUTES",
-        help="Minutes between two hour lines (20 draws three per hour). Default %(default)s.",
+        help="Minutes between two hour lines: a number that divides 60 (15, 20, 30, 60, ...) "
+        "or 120, 180, 240, so that a line falls on every labelled hour. 20 draws three per hour. "
+        "Default %(default)s.",
     )
     grid.add_argument(
         "--hourline-sampling",

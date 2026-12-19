@@ -33,7 +33,11 @@ MAX_LATITUDE = 75.0
 MIN_YEAR, MAX_YEAR = 1901, 2100  # ERFA's Earth ephemeris (epv00) covers 1900-2100
 MAX_TIMEFRAME_DAYS = 366
 LINE_POINTS_RANGE = (2, 10_000)
-TIME_STEP_MINUTES_RANGE = (1, 240)
+# Hour-line spacings: the divisors of 60, then whole hours up to 4. Rows sit
+# on whole multiples of the step after standard-time midnight, so only these
+# put a row exactly on each labelled hour; 45 would label the 09:45 line
+# "10h" (issue #47, docs/adr/0012-hourline-spacing-divides-the-hour.md).
+TIME_STEP_MINUTES_CHOICES = (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60, 120, 180, 240)
 DAY_STEP_RANGE = (1, 183)
 HORIZON_DEGREES_RANGE = (0.0, 45.0)
 
@@ -42,6 +46,13 @@ def _check_int(name: str, value: Any, low: int, high: int) -> None:
     """Raise ``ValueError`` unless *value* is an int (not a bool) in ``[low, high]``."""
     if not isinstance(value, int) or isinstance(value, bool) or not low <= value <= high:
         raise ValueError(f"{name} must be an integer from {low} to {high}, got {value!r}.")
+
+
+def _check_choice(name: str, value: Any, choices: tuple[int, ...]) -> None:
+    """Raise ``ValueError`` unless *value* is an int (not a bool) in *choices*."""
+    if not isinstance(value, int) or isinstance(value, bool) or value not in choices:
+        allowed = ", ".join(map(str, choices))
+        raise ValueError(f"{name} must be one of {allowed}, got {value!r}.")
 
 
 def _check_number(name: str, value: Any, low: float = -math.inf, high: float = math.inf) -> None:
@@ -119,13 +130,15 @@ class GridConfig:
         line_points: Samples along each day line, sunrise to sunset (``--dayline-points``).
         hourline_day_step_days: Days between two samples along each hour line
             (``--hourline-sampling``).
-        time_step_minutes: Minutes between two hour lines; 20 gives three per hour
-            (``--hourline-spacing``).
+        time_step_minutes: Minutes between two hour lines, one of
+            :data:`TIME_STEP_MINUTES_CHOICES` (a divisor of 60, or 120, 180, 240) so that a
+            line falls on every labelled hour; 20 gives three per hour (``--hourline-spacing``).
         horizon_degrees: Solar altitude, in degrees, below which nothing is drawn. Fixed at
             10° by default; see ``docs/adr/0005-fixed-10-degree-horizon-cut.md``.
 
     Raises:
-        ValueError: On construction, if a field is outside its ``*_RANGE`` bounds.
+        ValueError: On construction, if a field is outside its ``*_RANGE`` bounds, or
+            *time_step_minutes* is not in :data:`TIME_STEP_MINUTES_CHOICES`.
     """
 
     dayline_day_step_days: int = 7
@@ -135,11 +148,11 @@ class GridConfig:
     horizon_degrees: float = 10.0
 
     def __post_init__(self) -> None:
-        """Check every field against its ``*_RANGE`` bounds."""
+        """Check every field against its ``*_RANGE`` bounds or its choices."""
         _check_int("dayline_day_step_days", self.dayline_day_step_days, *DAY_STEP_RANGE)
         _check_int("line_points", self.line_points, *LINE_POINTS_RANGE)
         _check_int("hourline_day_step_days", self.hourline_day_step_days, *DAY_STEP_RANGE)
-        _check_int("time_step_minutes", self.time_step_minutes, *TIME_STEP_MINUTES_RANGE)
+        _check_choice("time_step_minutes", self.time_step_minutes, TIME_STEP_MINUTES_CHOICES)
         _check_number("horizon_degrees", self.horizon_degrees, *HORIZON_DEGREES_RANGE)
 
 

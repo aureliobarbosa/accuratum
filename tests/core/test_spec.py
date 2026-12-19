@@ -6,6 +6,7 @@ import pytest
 
 from accuratum.core.spec import (
     MAX_LATITUDE,
+    TIME_STEP_MINUTES_CHOICES,
     GridConfig,
     Location,
     SundialSpec,
@@ -204,6 +205,7 @@ INVALID = [
     ("grid.line_points", True),
     ("grid.time_step_minutes", 0),
     ("grid.time_step_minutes", 241),
+    ("grid.time_step_minutes", 45),  # doesn't divide the hour (issue #47)
     ("grid.dayline_day_step_days", 0),
     ("grid.dayline_day_step_days", 184),
     ("grid.hourline_day_step_days", 0),
@@ -246,6 +248,25 @@ def test_spec_from_dict_rejects_invalid_inputs(path, value):
 )
 def test_spec_from_dict_accepts_inputs_at_the_bounds(path, value):
     spec_from_dict(_dict_with(path, value))
+
+
+# Issue #47: an hour-line spacing that doesn't divide the hour puts the
+# "Hh" label on a line off the hour (45 min: "10h" on the 09:45 line).
+def test_hourline_spacings_divide_the_hour_or_are_whole_hours():
+    assert all(60 % m == 0 or m % 60 == 0 for m in TIME_STEP_MINUTES_CHOICES)
+    assert {15, 20, 30, 60} <= set(TIME_STEP_MINUTES_CHOICES)
+    assert GridConfig().time_step_minutes in TIME_STEP_MINUTES_CHOICES
+
+
+@pytest.mark.parametrize("minutes", TIME_STEP_MINUTES_CHOICES)
+def test_every_allowed_hourline_spacing_is_accepted(minutes):
+    assert GridConfig(time_step_minutes=minutes).time_step_minutes == minutes
+
+
+@pytest.mark.parametrize("minutes", [7, 25, 45, 90, 150])
+def test_hourline_spacing_off_the_hour_is_rejected(minutes):
+    with pytest.raises(ValueError, match=rf"time_step_minutes must be one of 1, .*15, 20, 30, 60.*got {minutes}"):
+        GridConfig(time_step_minutes=minutes)
 
 
 def test_nan_latitude_is_rejected_when_built_directly():

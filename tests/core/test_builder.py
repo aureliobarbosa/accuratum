@@ -340,3 +340,15 @@ def test_an_hour_line_breaks_where_the_sun_dips_below_the_cut_mid_frame(lat, lon
         assert np.isfinite(poly.xs).sum() == lit.size
         assert np.isfinite([poly.xs[0], poly.xs[-1], poly.ys[0], poly.ys[-1]]).all()
     assert gapped == 1
+
+
+@pytest.mark.parametrize("minutes", [15, 30, 60, 180])
+def test_labelled_hour_lines_sit_on_the_hour_for_each_spacing(minutes):
+    """Issue #47: with any allowed spacing, an ``Hh`` label marks the line at exactly ``H:00``."""
+    grid = GridConfig(dayline_day_step_days=30, line_points=20, hourline_day_step_days=30, time_step_minutes=minutes)
+    plot = build_plot(SundialSpec(location=PLANALTINA, timeframe=FAST_FRAME, grid=grid))
+    hourlines = [p for p in plot.polylines if p.kind == "hourline"]
+    labelled = {label.text for label in plot.labels if label.kind == "hourline"}
+    on_the_hour = {f"{p.metadata['hour']}h" for p in hourlines if p.metadata["minute_offset"] == 0}
+    assert labelled == on_the_hour
+    assert len(hourlines) == len({(p.metadata["hour"], p.metadata["minute_offset"]) for p in hourlines})

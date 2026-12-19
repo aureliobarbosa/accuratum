@@ -18,7 +18,10 @@ Rules (ported from the ``labels`` branch — see ``docs/PROJECT_KNOWLEDGE.md``
   canonical hour lies in ``[-time_step/2, time_step/2)``. Rows sit on whole
   standard-time hours (see :func:`~accuratum.core.timegrid.hourline_grid`),
   so with a step that divides 60 the labelled row is exactly on the hour;
-  the half-open window keeps one row per hour for any step.
+  the half-open window keeps one row per hour for any step. Other steps
+  would label a row off the hour (45 min: ``10h`` on 09:45), so
+  :class:`~accuratum.core.spec.GridConfig` allows only divisors of 60 and
+  whole hours (issue #47).
 
 Both functions are deterministic and free of I/O.
 """
