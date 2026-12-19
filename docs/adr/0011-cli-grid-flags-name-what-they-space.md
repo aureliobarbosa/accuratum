@@ -1,6 +1,8 @@
 # ADR-0011: CLI grid flags say what they space; the library keeps its field names
 
 - **Status:** Accepted (2026-12-19)
+- **Amended 2026-12-19:** `--hourline-spacing` takes only the values of
+  `TIME_STEP_MINUTES_CHOICES`, no longer a range ([ADR-0012](0012-hourline-spacing-divides-the-hour.md)).
 - **Issue:** #48
 
 ## Context

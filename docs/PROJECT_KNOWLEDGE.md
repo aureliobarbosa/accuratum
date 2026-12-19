@@ -638,7 +638,8 @@ the wheel goes to PyPI from 0.2.2 on (Step 5.5).
   too; it also turns `KeyError`/`TypeError` into `ValueError`, so callers
   catch one error): finite lat/lon, lon within ±180°, a known IANA zone
   (also blocks `../` names), timeframe 0 < span ≤ 366 days,
-  `line_points` 2–10,000, `time_step_minutes` 1–240, day steps 1–183,
+  `line_points` 2–10,000, `time_step_minutes` 1–240 (since #47 one of
+  `TIME_STEP_MINUTES_CHOICES`, ADR-0012), day steps 1–183,
   `horizon_degrees` 0–45, `plumb_length` finite and > 0, `year`
   1901–2100 (ERFA's `epv00` warns outside 1900–2100; period 0 starts in
   December of the year before), `period` 0/1. Integers reject bools and
@@ -2336,3 +2337,33 @@ direction).
 - **Found, not changed:** with `--project`, the Geometry and grid flags
   are ignored without a word (the saved spec wins); the group's
   description says so.
+
+## Hour-line spacing (issue #47, 2026-12-19)
+
+- **Decision** in [ADR-0012](adr/0012-hourline-spacing-divides-the-hour.md):
+  `time_step_minutes` / `--hourline-spacing` is one of 1, 2, 3, 4, 5, 6,
+  10, 12, 15, 20, 30, 60, 120, 180, 240 (`TIME_STEP_MINUTES_CHOICES`,
+  replacing `TIME_STEP_MINUTES_RANGE`). Commit 7b00034.
+- **What already worked.** The grid, the labels, the DST rule (Step 4)
+  and the broken lines (#28) assume no step: Brasília 2026 p0 at 15, 20,
+  30 and 60 min shows the very same visible hour labels (7h–17h, 13 of
+  them). The #13 rows sit at k·step after standard-time midnight, so any
+  step dividing 60 puts a row on each hour.
+- **What didn't.** A step that doesn't divide 60 (and isn't whole hours)
+  labels the row nearest the hour, off it: 45 min gave `10h` on 09:45 and
+  `8h` on 08:15, 90 min `10h` on 10:30, 7 min `8h` on 08:03. The #13
+  half-open window only prevents twins, not this.
+- **No visual difference between whole-hour and sub-hour lines.** Looked
+  at for 15 min: the centre is denser than at 20, but no more confusing:
+  at the default 20 the unlabelled 11h and 13h lines are already told
+  apart only by counting. If the owner wants it, it'd be a `minute_offset
+  == 0` style in the Plot (ADR-0002), not in the renderer.
+- **Kept the multiples of 60** (120 is most tests' fast grid) and the
+  small divisors (1–6): they draw correct labels, and refusing them could
+  refuse someone's saved project.
+- **The CLI message lists the values** (`_int_of` in `cli.py`), not
+  argparse `choices`, so `--help` keeps `MINUTES` instead of a 15-item set.
+- `test_labelled_hour_lines_sit_on_the_hour_for_each_spacing` pins the
+  guarantee for 15, 30, 60 and 180.
+- The website keeps its fixed 20-min grid (ADR-0007); offering 15/20/30/60
+  there is #50.

@@ -117,6 +117,9 @@ spec's `grid` under the library's names: `--dayline-spacing` →
 `dayline_day_step_days`, `--dayline-points` → `line_points`,
 `--hourline-spacing` → `time_step_minutes`, `--hourline-sampling` →
 `hourline_day_step_days` ([ADR-0011](adr/0011-cli-grid-flags-name-what-they-space.md)).
+`--hourline-spacing` takes a number of minutes that divides 60 (15, 20,
+30, 60, ...) or 120, 180, 240, so that a line falls on every labelled hour
+([ADR-0012](adr/0012-hourline-spacing-divides-the-hour.md)).
 
 Geocoding uses the free [Nominatim](https://nominatim.org/) service via
 `geopy`, which has strict rate limits and requires network access. For
