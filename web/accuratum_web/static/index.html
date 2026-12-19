@@ -176,8 +176,11 @@
           <label><span data-i18n="details.subtitle"></span>
             <select name="subtitle_kind">
               <option value="location" data-i18n="texts.location"></option>
-              <option value="months" data-i18n="texts.months"></option>
-              <option value="solstices" selected data-i18n="texts.solstices"></option>
+              <optgroup data-i18n-label="texts.period">
+                <option value="months" data-i18n="texts.months"></option>
+                <option value="solstices" selected data-i18n="texts.solstices"></option>
+              </optgroup>
+              <option value="none" data-i18n="texts.none"></option>
             </select></label>
         </fieldset>
         <p id="details-status" class="status" role="alert"></p>

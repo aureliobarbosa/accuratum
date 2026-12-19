@@ -46,8 +46,8 @@ def _june_spec() -> SundialSpec:
     return SundialSpec(location=Location(lat=-15.78, lon=-47.92, timezone="America/Sao_Paulo"), timeframe=JUNE_FRAME)
 
 
-def test_the_subtitle_kinds_are_location_months_and_solstice_dates():
-    assert SUBTITLE_KINDS == ("location", "months", "solstices")
+def test_the_subtitle_kinds_are_location_months_solstice_dates_and_none():
+    assert SUBTITLE_KINDS == ("location", "months", "solstices", "none")
     assert DEFAULT_SUBTITLE_KIND == "solstices"
 
 
@@ -93,6 +93,11 @@ def test_the_solstices_subtitle_keeps_each_places_own_day():
     spec = SundialSpec(location=Location(lat=35.68, lon=139.69, timezone="Asia/Tokyo"), timeframe=frame)
     assert subtitle_text(spec, "solstices", "pt-BR") == "21/06 → 22/12"
     assert subtitle_text(spec, "solstices", "en") == "Jun 21 → Dec 22"
+
+
+@pytest.mark.parametrize("lang", ["pt-BR", "en", "es", "fr"])
+def test_the_none_subtitle_is_empty_so_nothing_is_drawn(lang):
+    assert subtitle_text(_spec(), "none", lang) == ""
 
 
 @pytest.mark.parametrize(("kind", "lang"), [("dates", "en"), ("location", "de"), ("", "en")])

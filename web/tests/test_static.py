@@ -13,7 +13,7 @@ LOCALES = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (STATIC / 
 
 
 def _used_keys() -> set[str]:
-    in_html = re.findall(r'data-i18n(?:-placeholder|-title)?="([^"]+)"', HTML)
+    in_html = re.findall(r'data-i18n(?:-placeholder|-title|-label)?="([^"]+)"', HTML)
     in_js = re.findall(r'I18N\.t\("([^"]+)"', JS)
     return set(in_html) | set(in_js) | {"page.title"}
 
@@ -221,6 +221,18 @@ def test_one_title_and_a_subtitle_kind_for_both_pages():
     assert re.findall(r'<option value="(\w+)"', select) == list(SUBTITLE_KINDS)
     assert re.search(r'<option value="(\w+)" selected', select).group(1) == DEFAULT_SUBTITLE_KIND
     assert not re.search(r'name="(sub)?title[01]"', HTML)
+
+
+def test_the_months_and_the_solstices_are_grouped_as_the_period():
+    # The owner's grouping (issue #50): location | period (months, solstice dates) | none.
+    select = re.search(r'<select name="subtitle_kind">(.*?)</select>', _fieldset("texts"), re.S).group(1)
+    group = re.search(r'<optgroup data-i18n-label="texts.period">(.*?)</optgroup>', select, re.S).group(1)
+    assert re.findall(r'<option value="(\w+)"', group) == ["months", "solstices"]
+    assert "data-i18n-label" in (STATIC / "js" / "i18n.js").read_text(encoding="utf-8")
+
+
+def test_no_subtitle_lists_no_page_subtitles_in_the_settings():
+    assert 'kind.value !== "none"' in _function("textRows")
 
 
 def test_the_text_settings_name_the_librarys_font_sizes():

@@ -435,7 +435,7 @@ function textRows() {
     [I18N.t("details.subtitle"), kind.options[kind.selectedIndex].textContent],
   ];
   const pages = chosenPages();
-  if (pages) {
+  if (pages && kind.value !== "none") {
     for (const half of pages) {
       rows.push([I18N.t("config.subtitleOf", { page: halfYearName(half) }), half.subtitles[kind.value]]);
     }

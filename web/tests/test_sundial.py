@@ -178,6 +178,7 @@ def test_both_pages_share_the_title_and_each_gets_its_own_subtitle_of_the_kind()
         ("solstices", "en", ("Dec 21 → Jun 21", "Jun 21 → Dec 21")),
         ("location", "fr", ("15.78° S, 47.92° W", "15.78° S, 47.92° W")),
         ("months", "en", ("December → June", "June → December")),
+        ("none", "es", ("", "")),
     ],
 )
 def test_the_subtitles_are_written_by_the_library_in_the_pages_language(kind, lang, subtitles):
@@ -426,9 +427,12 @@ def test_upcoming_half_years_use_the_local_solstice_dates():
     [
         (
             "pt-BR",
-            {"location": "15.78° S, 47.92° W", "months": "Junho → dezembro", "solstices": "21/06 → 21/12"},
+            {"location": "15.78° S, 47.92° W", "months": "Junho → dezembro", "solstices": "21/06 → 21/12", "none": ""},
         ),
-        ("en", {"location": "15.78° S, 47.92° W", "months": "June → December", "solstices": "Jun 21 → Dec 21"}),
+        (
+            "en",
+            {"location": "15.78° S, 47.92° W", "months": "June → December", "solstices": "Jun 21 → Dec 21", "none": ""},
+        ),
     ],
 )
 def test_upcoming_half_years_carry_each_kind_of_subtitle_in_the_pages_language(lang, expected):

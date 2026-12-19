@@ -166,8 +166,9 @@ def test_half_years_lists_the_one_in_progress_first(client):
 def test_half_years_carry_the_subtitles_in_the_pages_language(client):
     params = {"lat": "-15.78", "lon": "-47.92", "lang": "en"}
     subtitles = client.get("/api/half-years", params=params).json()["half_years"][0]["subtitles"]
-    assert set(subtitles) == {"location", "months", "solstices"}
+    assert set(subtitles) == {"location", "months", "solstices", "none"}
     assert subtitles["location"] == "15.78° S, 47.92° W"
+    assert subtitles["none"] == ""
     pt = client.get("/api/half-years", params={"lat": "-15.78", "lon": "-47.92"}).json()["half_years"][0]
     assert pt["subtitles"]["months"] in ("Junho → dezembro", "Dezembro → junho")  # pt-BR by default
 

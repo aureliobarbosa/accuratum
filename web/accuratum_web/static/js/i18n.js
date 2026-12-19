@@ -1,5 +1,5 @@
 // Translations: one JSON table per language in locales/. Markup carries only
-// keys (data-i18n, data-i18n-placeholder, data-i18n-title); adding a language
+// keys (data-i18n, data-i18n-placeholder, data-i18n-title, data-i18n-label); adding a language
 // means adding one table and one <option>. Long texts (About, Contact, the gallery's invitation) are one HTML
 // fragment per language in locales/<name>/<lang>.html, put in elements that
 // carry data-i18n-html="<name>"; a missing translation falls back to pt-BR.
@@ -36,6 +36,7 @@ const I18N = (() => {
     root.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
     root.querySelectorAll("[data-i18n-placeholder]").forEach((el) => (el.placeholder = t(el.dataset.i18nPlaceholder)));
     root.querySelectorAll("[data-i18n-title]").forEach((el) => (el.title = t(el.dataset.i18nTitle)));
+    root.querySelectorAll("[data-i18n-label]").forEach((el) => (el.label = t(el.dataset.i18nLabel))); // <optgroup>
     root.querySelectorAll("[data-i18n-html]").forEach(loadText);
     document.documentElement.lang = current;
     document.title = t("page.title");

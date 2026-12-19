@@ -110,8 +110,9 @@ def _check_choice(name: str, value: object, choices: Iterable[str]) -> None:
 class SundialRequest:
     """What the visitor sends: the place, the first half-year, and names for everything else.
 
-    Both pages share ``title``; each gets its own subtitle of ``subtitle_kind``
-    (:data:`~accuratum.defaults.titles.SUBTITLE_KINDS`), written by the library
+    Both pages share ``title``; each gets its own subtitle of the one
+    ``subtitle_kind`` (:data:`~accuratum.defaults.titles.SUBTITLE_KINDS`;
+    ``"none"`` leaves it out), written by the library
     in ``lang``, the page's language, in which the date labels are written too.
     ``logo``/``compass`` are raw uploads, sent only with the ``"custom"`` choice."""
 
@@ -229,7 +230,7 @@ def upcoming_half_years(
 
     Each is ``{"year", "period", "start", "end", "subtitles"}``, with the
     exact solstices' local dates (ISO) and the subtitle of each kind in *lang*
-    (``{"location": ..., "months": ..., "solstices": ...}``), so the page can
+    (``{"location": ..., "months": ..., "solstices": ..., "none": ""}``), so the page can
     show what the server will write (issue #50). The page offers each one
     that has its successor in the list as the first page, since the second
     page is that successor. *today* is the place's local date (default:

@@ -7,8 +7,8 @@ still equals the old default, so a hand-edited title survives.
 
 The website (issue #50) picks its subtitle by *kind* instead of free text:
 :func:`subtitle_text` writes the place's coordinates, the half-year's months
-or its solstices' dates (without the year), in one of the label languages.
-The CLI's :func:`default_subtitle` is separate and unchanged.
+or its solstices' dates (without the year), in one of the label languages,
+or nothing. The CLI's :func:`default_subtitle` is separate and unchanged.
 """
 
 from datetime import datetime
@@ -16,9 +16,9 @@ from datetime import datetime
 from accuratum.core.spec import SundialSpec
 from accuratum.defaults.labels import check_label_lang, date_label
 
-SUBTITLE_KINDS = ("location", "months", "solstices")
-"""What a subtitle can say: the coordinates, the months (``December → June``)
-or the solstices' dates (``21/12 → 21/06``)."""
+SUBTITLE_KINDS = ("location", "months", "solstices", "none")
+"""What a subtitle can say: the coordinates, the months (``December → June``),
+the solstices' dates (``21/12 → 21/06``) or nothing."""
 DEFAULT_SUBTITLE_KIND = "solstices"
 
 MONTH_NAMES = {
@@ -67,7 +67,8 @@ def subtitle_text(spec: SundialSpec, kind: str, lang: str) -> str:
     - ``"months"``: the months of the timeframe's ends, ``December → June``
       (``Dezembro → junho`` in Portuguese), one per half-year;
     - ``"solstices"``: the timeframe's local dates without the year, the
-      language's way, ``21/12 → 21/06`` (``Dec 21 → Jun 21`` in English).
+      language's way, ``21/12 → 21/06`` (``Dec 21 → Jun 21`` in English);
+    - ``"none"``: ``""``, which the renderer leaves out.
 
     Raises:
         ValueError: If *kind* is not in :data:`SUBTITLE_KINDS` or *lang* is
@@ -83,4 +84,6 @@ def subtitle_text(spec: SundialSpec, kind: str, lang: str) -> str:
         return f"{first[0].upper()}{first[1:]} → {months[end.month - 1]}"
     if kind == "solstices":
         return f"{_day_and_month(start, lang)} → {_day_and_month(end, lang)}"
+    if kind == "none":
+        return ""
     raise ValueError(f"subtitle kind must be one of {', '.join(SUBTITLE_KINDS)}, got {kind!r}.")
