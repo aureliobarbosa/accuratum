@@ -36,8 +36,10 @@ from accuratum.core.project import Project, hints_from_dict
 from accuratum.core.project_io import PROJECT_FILE, StaleProjectError, load_project, save_project
 from accuratum.core.spec import (
     DAY_STEP_RANGE,
+    DEFAULT_ORIENTATION,
     LINE_POINTS_RANGE,
     MAX_LATITUDE,
+    ORIENTATIONS,
     TIME_STEP_MINUTES_CHOICES,
     GridConfig,
     Location,
@@ -50,7 +52,9 @@ from accuratum.defaults.labels import DEFAULT_LABEL_LANG, LABEL_LANGUAGES
 from accuratum.defaults.overlays import (
     DEFAULT_LABEL_FONTSIZE,
     DEFAULT_OVERLAYS,
+    default_overlays,
     default_render_hints,
+    matching_compass,
     resolve_image_path,
 )
 from accuratum.defaults.titles import default_subtitle, default_title
@@ -370,7 +374,11 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"Where the logo goes, in figure fractions (0-1). Default {_rect_text('logo')}.",
     )
     images.add_argument(
-        "--compass", default=None, metavar="PATH", help="Image drawn top right. Default: the bundled compass rose."
+        "--compass",
+        default=None,
+        metavar="PATH",
+        help="Image drawn top right, used as given. Default: the bundled compass rose, S up or N up to match "
+        "--orientation.",
     )
     images.add_argument(
         "--compass-rect",
@@ -421,6 +429,14 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="DAYS",
         help="Days between two points along each hour line (its smoothness). Default %(default)s.",
     )
+    grid.add_argument(
+        "--orientation",
+        choices=tuple(o.replace("_", "-") for o in ORIENTATIONS),
+        default=None,
+        help="Which side of the drawing faces up: south-up (west on the right) or north-up (east on the right), "
+        "as many textbooks draw it. North up is the same dial turned 180°, with an N-up compass. "
+        f"Default {DEFAULT_ORIENTATION.replace('_', '-')}. With --project it needs --regenerate.",
+    )
     for old, new in DEPRECATED_GRID_FLAGS.items():
         grid.add_argument(
             old,
@@ -445,6 +461,8 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
         parser.error("--regenerate needs --project.")
     if args.label_lang is not None and args.project is not None and not args.regenerate:
         parser.error("--label-lang rewrites the labels; with --project it needs --regenerate.")
+    if args.orientation is not None and args.project is not None and not args.regenerate:
+        parser.error("--orientation changes the geometry; with --project it needs --regenerate.")
     return args
 
 
@@ -493,9 +511,15 @@ def _spec_from_args(args: argparse.Namespace) -> SundialSpec:
             ),
             year=year,
             period=period,
+            orientation=_orientation(args) or DEFAULT_ORIENTATION,
         )
     except ValueError as exc:
         raise SystemExit(f"error: {exc}")
+
+
+def _orientation(args: argparse.Namespace) -> str | None:
+    """The spec's orientation from ``--orientation`` (``north-up`` -> ``north_up``), ``None`` if not given."""
+    return args.orientation.replace("-", "_") if args.orientation is not None else None
 
 
 def _now(tz: ZoneInfo) -> datetime:
@@ -550,20 +574,24 @@ def _provenance() -> dict[str, str]:
 # --- render hints ------------------------------------------------------------
 
 
-def _render_hints(args: argparse.Namespace, saved: RenderHints | None) -> RenderHints:
-    """Merge render flags over *saved* hints (or the defaults). Flags win.
+def _render_hints(
+    args: argparse.Namespace, saved: RenderHints | None, orientation: str = DEFAULT_ORIENTATION
+) -> RenderHints:
+    """Merge render flags over *saved* hints (or the defaults for *orientation*). Flags win.
 
     A ``--logo``/``--compass`` flag (or its rect) replaces the overlay of
-    that name, or adds it from :data:`DEFAULT_OVERLAYS` if the project has
-    none.
+    that name, or adds it from the default overlays of *orientation* if the
+    project has none. A ``--compass`` image is used as given, whatever the
+    orientation.
     """
-    base = saved or default_render_hints()
+    base = saved or default_render_hints(orientation)
+    defaults = default_overlays(orientation)
     overlays = list(base.overlays)
     for name, path, rect in (("logo", args.logo, args.logo_rect), ("compass", args.compass, args.compass_rect)):
         if path is None and rect is None:
             continue
         index = next((i for i, o in enumerate(overlays) if o.name == name), None)
-        current = overlays[index] if index is not None else DEFAULT_OVERLAYS[name]
+        current = overlays[index] if index is not None else defaults[name]
         updated = replace(
             current,
             image_path=_portable_path(path) if path is not None else current.image_path,
@@ -647,7 +675,7 @@ def _generate(args: argparse.Namespace) -> tuple[Project, Path]:
         raise SystemExit(
             f"error: {folder} already holds a project; use --project {folder} to render it, or --force to overwrite."
         )
-    render = _render_hints(args, None)
+    render = _render_hints(args, None, spec.orientation)
     _resolved(render)  # fail on a missing image before the slow computation
     lang = args.label_lang or DEFAULT_LABEL_LANG
     plot = _titled(build_plot(spec, lang), args)
@@ -657,12 +685,14 @@ def _generate(args: argparse.Namespace) -> tuple[Project, Path]:
     return project, folder
 
 
-def _regenerate(folder: Path, label_lang: str | None = None) -> Project:
+def _regenerate(folder: Path, label_lang: str | None = None, orientation: str | None = None) -> Project:
     """Recompute *folder*'s project from its spec and save it, keeping a ``.bak``.
 
     The timeframe follows ``year``/``period`` when the spec has them. The
     labels keep the saved language unless *label_lang* is given; label
     edits are lost (#59), hand-edited titles are kept (:func:`_kept`).
+    *orientation* replaces the spec's; a bundled compass is swapped for the
+    one of the (new or edited) orientation, a user's compass is kept.
 
     Raises:
         ValueError: If the saved spec is malformed or out of bounds.
@@ -673,7 +703,9 @@ def _regenerate(folder: Path, label_lang: str | None = None) -> Project:
     old_title, old_subtitle = default_title(spec), default_subtitle(spec)
     if spec.year is not None and spec.period is not None:
         spec.timeframe = solstice_timeframe(spec.year, spec.period, ZoneInfo(spec.location.timezone))
-    render = hints_from_dict(data.get("render", {}))
+    if orientation is not None:
+        spec.orientation = orientation
+    render = matching_compass(hints_from_dict(data.get("render", {})), spec.orientation)
     shutil.copyfile(folder / PROJECT_FILE, folder / (PROJECT_FILE + ".bak"))
     plot = build_plot(spec, label_lang)
     plot = replace(
@@ -701,7 +733,7 @@ def _open(args: argparse.Namespace) -> tuple[Project, Path]:
         raise SystemExit(f"error: no {PROJECT_FILE} in {folder}")
     try:
         if args.regenerate:
-            return _regenerate(folder, args.label_lang), folder
+            return _regenerate(folder, args.label_lang, _orientation(args)), folder
         return load_project(folder), folder
     except StaleProjectError as exc:
         raise SystemExit(f"error: {exc} Run with --project {folder} --regenerate.")

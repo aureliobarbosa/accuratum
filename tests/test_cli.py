@@ -237,6 +237,7 @@ OPTION_GROUPS = {
         "--dayline-points",
         "--hourline-spacing",
         "--hourline-sampling",
+        "--orientation",
     },
 }
 
@@ -894,3 +895,76 @@ def test_invalid_spec_in_a_project_is_a_clear_error(tmp_path, regenerate):
     _edit_spec(tmp_path / AUTO_DIR, year=3000)
     with pytest.raises(SystemExit, match="error: .*project.json: year"):
         main(["--project", AUTO_DIR, *regenerate])
+
+
+# --- orientation (issue #51) ----------------------------------------------------
+
+
+def _compass(tmp_path, folder=AUTO_DIR) -> str:
+    render = json.loads((tmp_path / folder / PROJECT_FILE).read_text())["render"]
+    return {o["name"]: o["image_path"] for o in render["overlays"]}["compass"]
+
+
+def test_orientation_defaults_to_south_up_and_rejects_other_values():
+    assert build_parser().parse_args([]).orientation is None
+    assert build_parser().parse_args(["--orientation", "north-up"]).orientation == "north-up"
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["--orientation", "north"])
+
+
+def test_generate_south_up_by_default(tmp_path):
+    from accuratum.defaults.overlays import COMPASS_IMAGES
+
+    _generate()
+    assert load_project(tmp_path / AUTO_DIR).spec.orientation == "south_up"
+    assert _compass(tmp_path) == COMPASS_IMAGES["south_up"]
+
+
+def test_generate_north_up_saves_it_in_the_spec_with_the_north_up_compass(tmp_path):
+    from accuratum.defaults.overlays import COMPASS_IMAGES
+
+    _generate("--orientation", "north-up")
+    assert load_project(tmp_path / AUTO_DIR).spec.orientation == "north_up"
+    assert _compass(tmp_path) == COMPASS_IMAGES["north_up"]
+
+
+def test_a_compass_given_by_flag_is_used_as_given_in_north_up(tmp_path):
+    from accuratum.defaults.overlays import resolve_image_path
+
+    mine = tmp_path / "mine.png"
+    mine.write_bytes(open(resolve_image_path("accuratum:fig/rosa.png"), "rb").read())
+    _generate("--orientation", "north-up", "--compass", str(mine))
+    assert _compass(tmp_path) == str(mine)
+
+
+def test_orientation_with_project_needs_regenerate(tmp_path):
+    from accuratum.cli import main
+
+    _generate()
+    with pytest.raises(SystemExit):
+        main(["--project", AUTO_DIR, "--orientation", "north-up"])
+
+
+def test_regenerate_with_orientation_turns_the_drawing_and_its_compass(tmp_path):
+    import numpy as np
+
+    from accuratum.cli import main
+    from accuratum.defaults.overlays import COMPASS_IMAGES
+
+    _generate()
+    south = load_project(tmp_path / AUTO_DIR).plot
+    main(["--project", AUTO_DIR, "--regenerate", "--orientation", "north-up"])
+    north = load_project(tmp_path / AUTO_DIR)
+    assert north.spec.orientation == "north_up"
+    assert _compass(tmp_path) == COMPASS_IMAGES["north_up"]
+    np.testing.assert_allclose(north.plot.polylines[0].xs, -south.polylines[0].xs)
+
+
+def test_regenerate_after_editing_the_orientation_swaps_the_default_compass(tmp_path):
+    from accuratum.cli import main
+    from accuratum.defaults.overlays import COMPASS_IMAGES
+
+    _generate("--orientation", "north-up")
+    _edit_spec(tmp_path / AUTO_DIR, orientation="south_up")
+    main(["--project", AUTO_DIR, "--regenerate"])
+    assert _compass(tmp_path) == COMPASS_IMAGES["south_up"]
