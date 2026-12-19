@@ -21,13 +21,13 @@ def test_cli_produces_output(tmp_path, monkeypatch):
             "--lat-long=0,0",
             "--output",
             str(out),
-            "--line-points",
+            "--dayline-points",
             "20",
-            "--time-step",
+            "--hourline-spacing",
             "120",
-            "--dayline-day-step",
+            "--dayline-spacing",
             "30",
-            "--hourline-day-step",
+            "--hourline-sampling",
             "30",
         ]
     )

@@ -11,13 +11,13 @@ from accuratum.core.project_io import DATASET_FILE, PROJECT_FILE, load_project
 # Coarse grid args for end-to-end CLI tests — keep the astropy work small.
 # Larger day steps reduce how many days get a sunrise, a sunset and a dayline.
 FAST_GRID_ARGS = [
-    "--line-points",
+    "--dayline-points",
     "20",
-    "--time-step",
+    "--hourline-spacing",
     "120",
-    "--dayline-day-step",
+    "--dayline-spacing",
     "30",
-    "--hourline-day-step",
+    "--hourline-sampling",
     "30",
 ]
 
@@ -152,38 +152,57 @@ def test_year_and_period_together():
     assert _half_year(datetime(2026, 12, 4, tzinfo=TZ_SP), "--year", "2030", "--period", "1")[:2] == (2030, 1)
 
 
-def test_parser_grid_resolution_defaults_and_overrides():
-    from accuratum.cli import (
-        DEFAULT_DAYLINE_DAY_STEP,
-        DEFAULT_HOURLINE_DAY_STEP,
-        DEFAULT_LINE_POINTS,
-        DEFAULT_TIME_STEP_MIN,
-    )
+def test_parser_grid_defaults_are_the_library_defaults():
+    from accuratum.core.spec import GridConfig
 
-    parser = build_parser()
-    args = parser.parse_args(["--lat-long=0,0"])
-    assert args.line_points == DEFAULT_LINE_POINTS
-    assert args.time_step == DEFAULT_TIME_STEP_MIN
-    assert args.dayline_day_step == DEFAULT_DAYLINE_DAY_STEP
-    assert args.hourline_day_step == DEFAULT_HOURLINE_DAY_STEP
+    args = build_parser().parse_args(["--lat-long=0,0"])
+    grid = GridConfig()
+    assert args.dayline_spacing == grid.dayline_day_step_days
+    assert args.dayline_points == grid.line_points
+    assert args.hourline_spacing == grid.time_step_minutes
+    assert args.hourline_sampling == grid.hourline_day_step_days
 
-    args = parser.parse_args(
-        [
-            "--lat-long=0,0",
-            "--line-points",
-            "20",
-            "--time-step",
-            "120",
-            "--dayline-day-step",
-            "30",
-            "--hourline-day-step",
-            "30",
-        ]
+
+def test_parser_grid_overrides():
+    args = build_parser().parse_args(["--lat-long=0,0", *FAST_GRID_ARGS])
+    assert args.dayline_points == 20
+    assert args.hourline_spacing == 120
+    assert args.dayline_spacing == 30
+    assert args.hourline_sampling == 30
+
+
+# Issue #48: the old names keep working, hidden from --help, with a warning.
+DEPRECATED_GRID_FLAGS = [
+    ("--line-points", "--dayline-points", "dayline_points"),
+    ("--time-step", "--hourline-spacing", "hourline_spacing"),
+    ("--dayline-day-step", "--dayline-spacing", "dayline_spacing"),
+    ("--hourline-day-step", "--hourline-sampling", "hourline_sampling"),
+]
+
+
+@pytest.mark.parametrize("old,new,dest", DEPRECATED_GRID_FLAGS)
+def test_deprecated_grid_flag_still_works(capsys, old, new, dest):
+    args = build_parser().parse_args(["--lat-long=0,0", old, "42"])
+    assert getattr(args, dest) == 42
+    err = capsys.readouterr().err
+    assert old in err and new in err and "deprecated" in err
+
+
+@pytest.mark.parametrize("old,new,dest", DEPRECATED_GRID_FLAGS)
+def test_deprecated_grid_flag_is_hidden_from_help(old, new, dest):
+    help_text = build_parser().format_help()
+    assert new in help_text
+    assert old not in help_text
+
+
+def test_new_grid_flags_reach_the_spec(tmp_path):
+    """Each flag lands in the GridConfig field it names (the library keeps its names)."""
+    from accuratum.core.spec import GridConfig
+
+    _generate()
+    assert load_project(tmp_path / AUTO_DIR).spec.grid == GridConfig(
+        dayline_day_step_days=30, line_points=20, hourline_day_step_days=30, time_step_minutes=120
     )
-    assert args.line_points == 20
-    assert args.time_step == 120
-    assert args.dayline_day_step == 30
-    assert args.hourline_day_step == 30
 
 
 # --- resolve_location --------------------------------------------------------
@@ -739,11 +758,23 @@ def test_package_path_outside_the_package_is_a_clear_error():
         _resolved(hints)
 
 
-def test_invalid_grid_is_a_clear_error(tmp_path):
+@pytest.mark.parametrize(
+    "flag,value,bounds",
+    [
+        ("--dayline-points", "0", "2 to 10000"),
+        ("--hourline-spacing", "241", "1 to 240"),
+        ("--dayline-spacing", "0", "1 to 183"),
+        ("--hourline-sampling", "184", "1 to 183"),
+        ("--time-step", "0", "1 to 240"),  # a deprecated alias is checked the same way
+    ],
+)
+def test_invalid_grid_is_a_usage_error_naming_the_flag(capsys, flag, value, bounds):
     from accuratum.cli import main
 
-    with pytest.raises(SystemExit, match="error: line_points"):
-        main(["--lat-long=-15.78,-47.92", "--timezone", "America/Sao_Paulo", "--line-points", "0"])
+    with pytest.raises(SystemExit) as exc:
+        main(["--lat-long=-15.78,-47.92", "--timezone", "America/Sao_Paulo", flag, value])
+    assert exc.value.code == 2
+    assert f"argument {flag}: must be an integer from {bounds}, got {value}" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("regenerate", [[], ["--regenerate"]])

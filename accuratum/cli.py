@@ -35,7 +35,10 @@ from accuratum.core.plot import Plot
 from accuratum.core.project import Project, hints_from_dict
 from accuratum.core.project_io import PROJECT_FILE, StaleProjectError, load_project, save_project
 from accuratum.core.spec import (
+    DAY_STEP_RANGE,
+    LINE_POINTS_RANGE,
     MAX_LATITUDE,
+    TIME_STEP_MINUTES_RANGE,
     GridConfig,
     Location,
     SundialSpec,
@@ -50,10 +53,15 @@ from accuratum.location import location_to_latitude_longitude
 from accuratum.renderers import matplotlib_backend
 
 DEFAULT_OUTPUT_NAME = "accuratum.png"
-DEFAULT_LINE_POINTS = 500
-DEFAULT_TIME_STEP_MIN = 20
-DEFAULT_DAYLINE_DAY_STEP = 7
-DEFAULT_HOURLINE_DAY_STEP = 1
+_DEFAULT_GRID = GridConfig()
+
+# Old grid flag -> its new name (issue #48, ADR-0011). Kept as hidden aliases.
+DEPRECATED_GRID_FLAGS = {
+    "--line-points": "--dayline-points",
+    "--time-step": "--hourline-spacing",
+    "--dayline-day-step": "--dayline-spacing",
+    "--hourline-day-step": "--hourline-sampling",
+}
 
 
 def parse_lat_long(value: str) -> tuple[float, float]:
@@ -113,6 +121,40 @@ def parse_timezone(value: str) -> str:
     return value
 
 
+def _int_in(low: int, high: int):
+    """An argparse ``type`` for an integer in ``[low, high]``, so a bad grid value names its flag."""
+
+    def parse(value: str) -> int:
+        """*value* as an int, or an :class:`argparse.ArgumentTypeError` giving the bounds."""
+        try:
+            number = int(value)
+        except ValueError:
+            number = None
+        if number is None or not low <= number <= high:
+            raise argparse.ArgumentTypeError(f"must be an integer from {low} to {high}, got {value}")
+        return number
+
+    return parse
+
+
+_GRID_TYPES = {
+    "--dayline-spacing": _int_in(*DAY_STEP_RANGE),
+    "--dayline-points": _int_in(*LINE_POINTS_RANGE),
+    "--hourline-spacing": _int_in(*TIME_STEP_MINUTES_RANGE),
+    "--hourline-sampling": _int_in(*DAY_STEP_RANGE),
+}
+
+
+class _DeprecatedAlias(argparse.Action):
+    """Store like the new flag, but warn on stderr that the old name is deprecated."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        """Warn, then store *values* under the new flag's dest."""
+        new = DEPRECATED_GRID_FLAGS[option_string]
+        print(f"{parser.prog}: warning: {option_string} is deprecated; use {new}.", file=sys.stderr)
+        setattr(namespace, self.dest, values)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The ``accuratum`` argument parser; cross-flag rules are checked in :func:`_parse_args`."""
     parser = argparse.ArgumentParser(
@@ -162,10 +204,43 @@ def build_parser() -> argparse.ArgumentParser:
         "Alone, it takes the current year.",
     )
     parser.add_argument("--timezone", type=parse_timezone, default=None)
-    parser.add_argument("--line-points", type=int, default=DEFAULT_LINE_POINTS)
-    parser.add_argument("--time-step", type=int, default=DEFAULT_TIME_STEP_MIN, metavar="MINUTES")
-    parser.add_argument("--dayline-day-step", type=int, default=DEFAULT_DAYLINE_DAY_STEP, metavar="DAYS")
-    parser.add_argument("--hourline-day-step", type=int, default=DEFAULT_HOURLINE_DAY_STEP, metavar="DAYS")
+    parser.add_argument(
+        "--dayline-spacing",
+        type=_GRID_TYPES["--dayline-spacing"],
+        default=_DEFAULT_GRID.dayline_day_step_days,
+        metavar="DAYS",
+        help="Days between two day lines; the last date always gets one. Default %(default)s.",
+    )
+    parser.add_argument(
+        "--dayline-points",
+        type=_GRID_TYPES["--dayline-points"],
+        default=_DEFAULT_GRID.line_points,
+        metavar="N",
+        help="Points along each day line, sunrise to sunset (its smoothness). Default %(default)s.",
+    )
+    parser.add_argument(
+        "--hourline-spacing",
+        type=_GRID_TYPES["--hourline-spacing"],
+        default=_DEFAULT_GRID.time_step_minutes,
+        metavar="MINUTES",
+        help="Minutes between two hour lines (20 draws three per hour). Default %(default)s.",
+    )
+    parser.add_argument(
+        "--hourline-sampling",
+        type=_GRID_TYPES["--hourline-sampling"],
+        default=_DEFAULT_GRID.hourline_day_step_days,
+        metavar="DAYS",
+        help="Days between two points along each hour line (its smoothness). Default %(default)s.",
+    )
+    for old, new in DEPRECATED_GRID_FLAGS.items():
+        parser.add_argument(
+            old,
+            dest=new.removeprefix("--").replace("-", "_"),
+            type=_GRID_TYPES[new],
+            action=_DeprecatedAlias,
+            default=argparse.SUPPRESS,
+            help=argparse.SUPPRESS,
+        )
     parser.add_argument("--logo", default=None, metavar="PATH")
     parser.add_argument("--logo-rect", type=parse_rect, default=None, metavar="LEFT,BOTTOM,WIDTH,HEIGHT")
     parser.add_argument("--compass", default=None, metavar="PATH")
@@ -294,10 +369,10 @@ def _spec_from_args(args: argparse.Namespace) -> SundialSpec:
             timeframe=solstice_timeframe(year, period, tz),
             plumb_length=args.plumb_length,
             grid=GridConfig(
-                dayline_day_step_days=args.dayline_day_step,
-                line_points=args.line_points,
-                hourline_day_step_days=args.hourline_day_step,
-                time_step_minutes=args.time_step,
+                dayline_day_step_days=args.dayline_spacing,
+                line_points=args.dayline_points,
+                hourline_day_step_days=args.hourline_sampling,
+                time_step_minutes=args.hourline_spacing,
             ),
             year=year,
             period=period,
