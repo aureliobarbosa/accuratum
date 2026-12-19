@@ -170,13 +170,17 @@ then become plain data to edit, and overrides disappear.
 default (`--project-dir` sets it):
 
 - `project.json` is short (about 90 lines for a full year) and holds
-  `format`, `version: 2`, `provenance` (accuratum and astropy versions,
+  `format`, `version: 2` (3 since the #60 follow-up, ADR-0017),
+  `provenance` (accuratum and astropy versions,
   creation time), `spec`, `spec_hash`, `render`, and `labels` one per line.
 - `polylines.npz` holds flat `x`/`y`/`offsets` arrays plus per-line
   `kind`/`date`/`hour`/`minute_offset`, with `""`/`-1` where a key is absent,
   and the `spec_hash`. It loads with `allow_pickle=False`.
 
-The Planaltina example lives in `example-projects/fup_planaltina_2026_p0/`.
+The Planaltina example lived in `example-projects/fup_planaltina_2026_p0/`.
+**Since deleted:** the owner took `example-projects/` out of git on
+2026-12-19 (c5b591a), and its load test went too (6628a0e). Later
+sections that mention the example projects are history.
 
 **Format choices.**
 
@@ -1740,8 +1744,9 @@ Ported to `defaults/placement.py`. Originally recorded in
 
 ## Traps
 
-- **astroplan returns `datetime64[ns]`.** Everything else assumes `[s]`, so
-  cast on the way out of `get_sunrises_and_sunsets` (b7aa3fd).
+- **astroplan returned `datetime64[ns]`.** Everything else assumes `[s]`, so
+  it was cast on the way out of `get_sunrises_and_sunsets` (b7aa3fd).
+  astroplan is gone since #34 (our own Newton solver).
 - **Nominatim allows at most 1 request per second** and the free service
   times out at random. Tests mock `accuratum.location.Nominatim` via
   `pytest-mock`. Real calls made CI flaky (fixed in PR #7, 8710e2e). In the
@@ -1831,13 +1836,16 @@ Ported to `defaults/placement.py`. Originally recorded in
   tree unchanged, gitleaks clean), then map the doc hashes through
   `.git/filter-repo/commit-map`.
 - **Image rights (2026-10-01).** `accuratum/fig/` ships in the wheel.
-  - `rosa.png`, the default compass, is pixel-identical to Commons'
+  - `rosa.png`, then the default compass, is pixel-identical to Commons'
     3840 px rendering of
     [File:Rosa_dos_Ventos.svg](https://commons.wikimedia.org/wiki/File:Rosa_dos_Ventos.svg).
     That file is CC0 and needs no attribution; it is User:Rehua's
     derivative of an OpenClipart drawing. Found through the Commons API: a
     lookup by SHA-1 fails for renderings of SVGs, but the aspect ratio
-    (540 × 545 ≈ 3840 × 3876) pointed to the file.
+    (540 × 545 ≈ 3840 × 3876) pointed to the file. **Since 2026-12-19**
+    `rosa.png` is gone: the bundled `compass_S.png` and `compass_N.png`
+    are the same rose with an all-black letter, edited by the owner
+    (§ North up).
   - Look-alikes are CC BY-SA 3.0 and would need attribution: Compass Rose
     English North.svg and its translations, from Serg!o's BrújulaN.svg.
   - The UnB logo (`unb_basic.jpg`) is the university's, and UnB is named in
@@ -2230,9 +2238,9 @@ direction).
   in a dark-themed viewer) came back as a
   422, "image is wider or taller than 2000 px.", shown under the button.
   It was the website only: the CLI's `--compass` has no size limit and
-  drew it fine. The site's own default, `fig/rosa.png`, has the same size,
-  so downloading the default compass, editing it and uploading it back
-  always failed.
+  drew it fine. The site's own default then, `fig/rosa.png`, had the same
+  size (so does `compass_S.png`, its successor), so downloading the
+  default compass, editing it and uploading it back always failed.
 - **Not the darkness:** fully black, transparent, greyscale (`L`, `LA`,
   `1`, `I;16`), palette, CMYK JPEG and 1 × 1 uploads all went through
   before the fix. There is no blank-image check or auto-crop anywhere.
@@ -2960,7 +2968,8 @@ amendments to [ADR-0017](adr/0017-project-folders-hold-their-own-images.md).
   an older format.
 - **Example projects** (`example-projects/*`) stay format 2, with
   bundled images only; `test_the_example_projects_load` keeps format 2
-  loading honest. Rewriting them would add nothing.
+  loading honest. Rewriting them would add nothing. (Since deleted, the
+  same day: the folder by the owner, c5b591a, the test in 6628a0e.)
 
 
 ## Release 0.6.1 (2026-12-19)
@@ -2986,9 +2995,11 @@ amendments to [ADR-0017](adr/0017-project-folders-hold-their-own-images.md).
   no `__version__`. A non-empty argv never starts the wizard (ADR-0014).
 - **`example-projects/` left git** (c5b591a, owner). Its load test used
   `iterdir()` at collection time and stopped the whole suite; it now
-  globs, so it skips while the folder is gone (c730c02). Format 2
+  globs, so it skips while the folder is gone (c730c02). Since the
+  folder is gone on purpose, the test was then deleted (6628a0e). Format 2
   loading is still tested by
-  `test_a_format_2_project_loads_and_is_saved_back_as_format_3`.
+  `test_a_format_2_project_loads_and_is_saved_back_as_format_3` and its
+  CLI twin.
 - **Checks before the tag (local):** 636 library tests (1 skipped, the
   example projects) and 340 website tests, ruff clean. The wheel was
   built from a `git archive` of HEAD (the untracked
@@ -3062,8 +3073,8 @@ owner's request came through the lead session.
     without the year), the paper chosen at the download step, A2 added
     (#50, ae7f639 to a77eb3d);
   - large uploads shrunk instead of refused (#39, e163483);
-  - the two PDF pages printed on one sheet, on a paper the visitor picks
-    (#37, 5e5488b, 96a2bc6;
+  - both PDF pages on the same landscape sheet, A4, A3, A2 or Letter,
+    instead of each cropped to its own drawing (#37, 5e5488b, 96a2bc6;
     [ADR-0010](adr/0010-paper-sizes-for-printed-pages.md));
   - the gallery in random styles, Brasília fixed in black and grey
     (#75, e418d9b, 196e6f7;
@@ -3072,6 +3083,6 @@ owner's request came through the lead session.
   [web/docs/USAGE.md](../web/docs/USAGE.md) (enable Monitoring, create
   the `accuratum_usage` metric and the dashboard). Until then the events
   are logged but not counted.
-- **Checks before the tag (local):** 640 library tests (1 skipped, the
-  example projects, removed right after) and 376 website tests, ruff
-  clean.
+- **Checks before the tag (local):** 640 library tests, none skipped
+  once the example-projects check was deleted (6628a0e), and 376 website
+  tests, ruff clean.

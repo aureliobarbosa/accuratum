@@ -101,8 +101,8 @@ uv run accuratum --version                             # "accuratum X.Y.Z", from
 - **English** for code, docs and commit messages.
 - **No images in the repository without the owner's approval.** Renders
   for review go to `agent-out/` (git-ignored) and are deleted when the
-  work is done. A new or changed image under `accuratum/fig/`,
-  `web/` or `example-projects/` needs the owner's explicit OK first.
+  work is done. A new or changed image under `accuratum/fig/` or
+  `web/` needs the owner's explicit OK first.
   When the owner must check a PDF, send the PDF itself, not PNGs of it.
 - **README.md is in English, for a non-technical audience** (it is also
   the PyPI description, so links and images use absolute URLs). Whenever

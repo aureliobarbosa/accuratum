@@ -212,7 +212,7 @@ start of the step. It accepts latitudes within ±`MAX_LATITUDE` (75°).
 - **Landing phrase and Draw buttons** (#62), see
   [PROJECT_KNOWLEDGE.md § Landing phrase](PROJECT_KNOWLEDGE.md#landing-phrase-and-draw-buttons-issue-62-2026-12-19).
 - **Done for `site-v0.6.1`** (2026-12-19): the redesign with the paper
-  chosen at the download step (#50), both PDF pages on one sheet (#37),
+  chosen at the download step (#50), both PDF pages on one paper size (#37),
   large uploads shrunk (#39), the site address under the drawing (#38),
   cookie-free usage counters (#54), the gallery in random styles (#75).
   See [PROJECT_KNOWLEDGE.md § Site release 0.6.1](PROJECT_KNOWLEDGE.md#site-release-061-2026-12-19).
