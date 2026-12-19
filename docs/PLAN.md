@@ -1,10 +1,11 @@
 # Accuratum — what's left to do
 
-> **Status (2026-12-19):** Steps 0–5.5, 7 and 8 are closed. Version 0.5.2
-> (library and site) fixes the dial drawn as a mirror image (issue #27).
-> **New bugs and features are GitHub issues**, labelled as in CLAUDE.md;
-> the old backlog moved there (#43). Next: the open issues, the
-> collaborators' meeting and the paper.
+> **Status (2026-12-19):** Steps 0–5.5, 7 and 8 are closed; the live
+> release is 0.5.2. The library/CLI phase is done (#37 #39 #40 #41 #46
+> #47 #48 #49 #51 #52 #67 #68), not yet released. **Next: the website
+> phase**, #38 and #50 (with the #37 site notes on #50), then the
+> collaborators' meeting and the paper. New work is a GitHub issue,
+> labelled as in CLAUDE.md.
 
 This file holds only what is **still to do**. When a step closes, it shrinks
 here to one line per decision plus a pointer. In the same commit, its

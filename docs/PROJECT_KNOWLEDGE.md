@@ -996,8 +996,7 @@ curve under it is slanted.
 - **Technical content moved to `docs/DEVELOPERS.md`,** for now a verbatim
   copy of the old Install, CLI, Project folders, Library and Development
   sections, with relative links (it is not on PyPI). Improving it is
-  issue #52; its Development section still says `uv sync --extra dev`,
-  older than CLAUDE.md's command.
+  issue #52 (done 2026-12-19, see § DEVELOPERS.md rewrite).
 - **Absolute URLs everywhere in both READMEs** (`raw.githubusercontent.com`
   for images, `github.com/.../blob/main/` for links), because `README.md`
   is the PyPI description (see § PyPI). Images on `main` only show once the
@@ -2492,3 +2491,25 @@ direction).
   drawn day line carries no label, as at ±62° with 10° (labels go to month
   starts and the frame's ends, and the frame's end is gone).
 - **Not done:** the website keeps 10° (no form field) until its redesign.
+
+## DEVELOPERS.md rewrite (issue #52, 2026-12-19)
+
+- **Rewritten for a developer new to the project**, not copied from the
+  old README: set up/test/lint, the CLI by `--help` group with a
+  flag → `GridConfig` table, a runnable API example, the website loop,
+  releases, and how work is organised. It links to CLAUDE.md, the ADRs
+  and UX.md instead of repeating them.
+- **The API example was run** (Brasília, period 1, `horizon_degrees=15`,
+  English labels; PNG and an A4 PDF). **Trap:** `matplotlib_backend.render`
+  opens overlay files as given, so the `accuratum:fig/...` paths of
+  `default_render_hints()` or a loaded project must go through
+  `resolve_image_path` first, or matplotlib fails with "Please open the
+  URL for reading". The CLI (`_resolved`), the site and the gallery all
+  do this; the old README example dodged it with a bare `RenderHints()`.
+- **No outside pull requests:** the READMEs say so, so the "How work is
+  organised" section describes the issue and commit workflow without
+  inviting PRs.
+- **Example projects regenerated** (4dfd66f) with `--regenerate`, so their
+  `project.json` names `compass_S.png` instead of the retired `rosa.png`
+  and records `orientation`. The geometry was byte-identical; the PNGs
+  differ only in the compass's letter.

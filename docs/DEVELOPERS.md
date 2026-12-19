@@ -1,213 +1,216 @@
 # Accuratum — for developers
 
-> **First version.** This file is, for now, a copy of the technical sections
-> of the old `README.md` (install, CLI, project folders, library usage,
-> development). It will be improved in issue #52. The project's
-> internals and decisions are in [PROJECT_KNOWLEDGE.md](PROJECT_KNOWLEDGE.md)
-> and the working rules in [CLAUDE.md](../CLAUDE.md).
+Accuratum draws the shadow lines of a vertical plumb (gnomon) on flat
+ground, for any place up to 75° of latitude, computed with
+[astropy](https://www.astropy.org/). One dial covers half a year, from
+solstice to solstice. A full year takes two dials: December → June
+(`--period 0`) and June → December (`--period 1`).
 
-Accuratum draws a horizontal sundial (the shadow cast by a plumb/gnomon on a
-flat surface) for a given location on Earth, computed precisely with
-[astropy](https://www.astropy.org/).
-A full year is covered by two solstice-to-solstice frames
-(December → June and June → December).
+This page gets you from a fresh clone to a change you can test. It links to
+the rest instead of repeating it:
 
-## Install
+| What | Where |
+|---|---|
+| Working rules: TDD, commits, issues, branches, agents | [CLAUDE.md](../CLAUDE.md) |
+| Decisions and contracts (why things are the way they are) | [docs/adr/](adr/README.md) |
+| Findings, traps, measurements, commit history by topic | [PROJECT_KNOWLEDGE.md](PROJECT_KNOWLEDGE.md) (grep it, don't read it whole) |
+| What's left to do | [GitHub issues](https://github.com/aureliobarbosa/accuratum/issues) and [PLAN.md](PLAN.md) |
+| The website's flow | [web/docs/UX.md](../web/docs/UX.md) |
 
-Install it from PyPI:
+## Set up, test, lint
 
-```bash
-pip install accuratum
-uv tool install accuratum   # or: just the `accuratum` CLI, in its own environment
-```
-
-Or install the development version directly from GitHub, pinned to a
-branch, tag, or commit if needed:
-
-```bash
-pip install git+https://github.com/aureliobarbosa/accuratum.git@main
-pip install git+https://github.com/aureliobarbosa/accuratum.git@<tag-or-sha>
-```
-
-Requirements: Python ≥ 3.12. Major dependencies (astropy, matplotlib,
-geopy, numpy, timezonefinder) are installed automatically.
-
-## CLI usage
-
-After installation the `accuratum` command is available.
-
-### The wizard
-
-`accuratum --wizard` (or `-i`) asks a few questions, each with a default
-that Enter accepts: a place name (geocoded, then confirmed by the name
-OpenStreetMap found) or latitude,longitude; the half-year (the one in
-progress, December → June, June → December, or both); south or north up;
-the hour-line spacing (15/20/30/60 min); png, pdf (with a paper size,
-A4 by default) or svg; the title; and, if asked, the label language,
-the day-line spacing and the lowest sun altitude drawn. It prints the equivalent command, then runs it as
-if typed. PDF and SVG files go into the project folder. A bare
-`accuratum` starts the wizard when stdin and stdout are a terminal; in a
-script or CI it still fails with "provide a location"
-([ADR-0014](adr/0014-bare-run-on-a-terminal-starts-the-wizard.md)).
-Ctrl-C or end of input cancels without creating anything.
-
-### Flags
-
-```bash
-# By location string (resolved via Nominatim/OpenStreetMap), for the
-# half-year in progress there. Creates the project folder
-# belem-brazil_<year>_p<period>/ with project.json, polylines.npz and
-# accuratum.png
-accuratum "belem, brazil"
-
-# By explicit latitude/longitude (use '=' for negative values)
-accuratum --lat-long=-15.78,-47.92 --output brasilia.png
-
-# A given half-year, from solstice to solstice: --period 0 is December → June,
-# 1 is June → December (--year alone gives 0, --period alone this year's)
-accuratum --lat-long=-15.78,-47.92 --year 2026 --period 1
-
-# Override the overlay logo and its position/size (figure coords, 0-1)
-accuratum --lat-long=0,0 --logo my_logo.png --logo-rect=0.1,0.8,0.15,0.15
-
-# Title and subtitle; they default to the location name (or its coordinates)
-# and the timeframe. '' leaves one out
-accuratum "belem, brazil" --title "Belém do Pará" --subtitle "Praça da República"
-
-# Date labels in English (Dec 21). The default, pt-BR, writes 21/12, as do
-# es and fr; hour labels (7h) are the same in every language
-accuratum --lat-long=40.71,-74.01 --label-lang en
-
-# North up, as many textbooks draw it: the same dial turned 180° (east on
-# the right), with an N-up compass. The default is south-up (west on the right)
-accuratum --lat-long=-15.78,-47.92 --orientation north-up
-
-# Date and hour labels take the color of their lines; this draws them black
-accuratum --lat-long=-15.78,-47.92 --no-label-line-color
-
-# Vector output (.svg or .pdf) that a print shop can scale to any panel size
-accuratum --lat-long=-15.78,-47.92 --output panel.svg
-
-# On a sheet of paper, landscape, the drawing scaled to fit within 10 mm
-# margins (a0-a4, letter, legal, tabloid; any format). Without --paper the
-# page is cropped to the drawing
-accuratum --lat-long=-15.78,-47.92 --output brasilia.pdf --paper a4
-
-# Hand-edit labels in <folder>/project.json, then render without recomputing
-accuratum --project lat-15.78_lon-47.92_2026_p0 --output clock.svg
-
-# After editing the spec in project.json (e.g. "period"), recompute it
-accuratum --project lat-15.78_lon-47.92_2026_p0 --regenerate
-
-# Rewrite a saved project's labels in another language (label edits are lost)
-accuratum --project lat-15.78_lon-47.92_2026_p0 --regenerate --label-lang en
-```
-
-### Project folders
-
-Each run saves a folder (`--project-dir` sets it; an existing one is only
-overwritten with `--force`):
-
-- `project.json` — short and hand-editable: the `spec` (location, year,
-  period, grid, `orientation`, ...), the `render` settings (font size, colors, logo and
-  compass), the `title` and `subtitle` (`""` leaves one out), the
-  `label_lang` the labels were written in, and the `labels`, one
-  per line. Move a label by editing `x`/`y`;
-  hide or restore one with `hidden` (labels the placement heuristic suppressed
-  are kept, hidden); add one by appending `{"text": "...", "x": 0, "y": 3}`.
-- `polylines.npz` — the computed day and hour lines (NumPy arrays).
-
-Rendering a folder with `--project` uses the saved lines and labels as they
-are. Render flags given on the command line win over the saved settings for
-that run. If the spec was edited, `--project` refuses and asks for
-`--regenerate`, which recomputes lines and labels (label edits are lost; an
-edited title or subtitle is kept; the previous file is kept as
-`project.json.bak`).
-
-Hour lines are labelled in the zone's **standard time**. Where daylight
-saving applies, add one hour to the dial's reading in summer, as with any
-sundial.
-
-Latitudes from 75° S to 75° N are supported. Past about 56.5°, the winter
-sun stays below the 10° horizon cut for some weeks around the solstice, so
-the dial covers less of the year the closer it is to the poles.
-
-Nothing is drawn while the sun is lower than `--min-sun-altitude`
-(the horizon cut), 10° by default and up to 30°. A higher cut makes
-shorter shadows, so a smaller dial: the longest shadow is the plumb
-length divided by tan(cut), 5.7 plumbs at 10°, 2.7 at 20°, 1.7 at 30°.
-It also drops the early and late hours, and far from the equator more
-winter weeks: at London (51.5° N) a 20° cut loses about two months
-around the December solstice
-([ADR-0015](adr/0015-horizon-cut-from-10-to-30-degrees.md)).
-
-See `accuratum --help` for the full list of options (grid resolution,
-timezone override, plumb length, etc.). The grid flags are saved in the
-spec's `grid` under the library's names: `--dayline-spacing` →
-`dayline_day_step_days`, `--dayline-points` → `line_points`,
-`--hourline-spacing` → `time_step_minutes`, `--hourline-sampling` →
-`hourline_day_step_days`, `--min-sun-altitude` → `horizon_degrees` ([ADR-0011](adr/0011-cli-grid-flags-name-what-they-space.md)).
-`--hourline-spacing` takes a number of minutes that divides 60 (15, 20,
-30, 60, ...) or 120, 180, 240, so that a line falls on every labelled hour
-([ADR-0012](adr/0012-hourline-spacing-divides-the-hour.md)).
-
-Geocoding uses the free [Nominatim](https://nominatim.org/) service via
-`geopy`, which has strict rate limits and requires network access. For
-batch or reproducible use, prefer `--lat-long`.
-
-## Library usage
-
-A `SundialSpec` describes the sundial; `build_plot` turns it into a `Plot`
-(pure data); a renderer draws it. Labels are plain data: each endpoint label
-has its own `selector`, and labels the placement heuristic suppressed are kept
-with `hidden=True`.
-
-```python
-from datetime import datetime
-from zoneinfo import ZoneInfo
-
-from accuratum.core.builder import build_plot
-from accuratum.core.hints import RenderHints
-from accuratum.core.spec import Location, SundialSpec, TimeFrame
-from accuratum.renderers import matplotlib_backend
-
-tz = ZoneInfo("America/Sao_Paulo")
-spec = SundialSpec(
-    location=Location(lat=-15.78, lon=-47.92, timezone="America/Sao_Paulo"),
-    timeframe=TimeFrame(start=datetime(2025, 12, 21, tzinfo=tz), end=datetime(2026, 6, 21, tzinfo=tz)),
-)
-plot = build_plot(spec)  # pure data: polylines + labels, no matplotlib
-# build_plot(spec, label_lang="en") writes the dates as "Dec 21"; see
-# accuratum.defaults.labels.LABEL_LANGUAGES
-
-fig, _ = matplotlib_backend.render(plot, RenderHints())
-fig.savefig("clock.png", dpi=200, bbox_inches="tight")
-fig.savefig("clock.svg", bbox_inches="tight")  # vector; .pdf works too
-```
-
-To save and reload a project folder from Python, use
-`accuratum.core.project.Project` with `accuratum.core.project_io.save_project`
-/ `load_project`.
-
-## Development
-
-Development uses [uv](https://docs.astral.sh/uv/) and runs inside a devcontainer.
+You need [uv](https://docs.astral.sh/uv/). The repo has a devcontainer
+(`.devcontainer/`) that installs everything.
 
 ```bash
 git clone https://github.com/aureliobarbosa/accuratum.git
 cd accuratum
-uv sync --extra dev
-uv run pytest
-uv run accuratum --help
+uv sync --all-packages --extra dev --group dev   # library + web/, Python ≥ 3.12
+uv run pytest -q                                 # library tests
+(cd web && uv run pytest -q)                     # website tests
+uv run ruff check . && uv run ruff format --check .   # what CI enforces
 ```
 
-Code formatting/linting:
+Before a commit, run `uv run ruff check --fix` and `uv run ruff format`.
+Every module, public function and class in `accuratum/` needs a
+Google-style docstring; ruff's `D` rules check it (tests, `web/` and
+notebooks are exempt). CI runs only on pull requests and `v*` tags, so a
+push to `main` is not checked: run the checks yourself.
+
+The code is a pure-data pipeline, `SundialSpec → build_plot → Plot →
+renderer` ([ADR-0002](adr/0002-pure-data-pipeline.md)); `core/` imports
+no matplotlib and does no I/O. The module map is in
+[CLAUDE.md § Architecture](../CLAUDE.md#architecture). `tests/` mirrors
+the package. Prototype notebooks in `notebooks/` are for exploration only
+and are not shipped.
+
+To use the released package instead: `pip install accuratum`, or
+`uv tool install accuratum` for just the command.
+
+## The command line
+
+`uv run accuratum --help` lists every option, in the groups below. Each
+run computes the dial, saves it as a project folder and draws
+`accuratum.png` in it.
+
+**The wizard.** `accuratum --wizard` (`-i`), or a bare `accuratum` on a
+terminal, asks for the place, half-year, orientation, hour-line spacing,
+format and title, prints the equivalent command and runs it. Without a
+terminal a bare run is still an error
+([ADR-0014](adr/0014-bare-run-on-a-terminal-starts-the-wizard.md)).
+
+**Location and time.** A place name (geocoded through Nominatim, which
+needs the network and allows one request a second) or `--lat-long`
+(negative values need `=`). Without `--year`/`--period`, the half-year in
+progress there. `--timezone` overrides the zone found at the coordinates.
+Hour lines are in the zone's standard time, never daylight saving time.
 
 ```bash
-uv run ruff check --fix
-uv run ruff format
+accuratum "belem, brazil"
+accuratum --lat-long=-15.78,-47.92 --year 2026 --period 1
 ```
 
-Prototype notebooks live in
-[`notebooks/`](../notebooks/)
-and are not shipped in the built distribution.
+**Output.** `-o` picks the file; its extension picks PNG, PDF or SVG.
+Without `--paper` the page is cropped to the drawing; with it the drawing
+is scaled onto a landscape sheet with 10 mm margins
+([ADR-0010](adr/0010-paper-sizes-for-printed-pages.md)). SVG and PDF are
+vector, for a print shop to scale to a panel.
+
+```bash
+accuratum --lat-long=-15.78,-47.92 -o brasilia.pdf --paper a4
+```
+
+**Project folders.** Each run saves `<location>_<year>_p<period>/`
+(`--project-dir` to choose, `--force` to overwrite): `project.json`
+(spec, render settings, title, labels, all hand-editable) and
+`polylines.npz` (the lines). `--project DIR` draws a folder again without
+recomputing; render flags then apply to that run only. After editing the
+spec in `project.json`, `--project` refuses until `--regenerate`, which
+recomputes the lines and labels (label edits are lost, an edited title is
+kept, the old file stays as `project.json.bak`). The format is
+[ADR-0003](adr/0003-project-folder-format.md).
+
+```bash
+accuratum --project lat-15.78_lon-47.92_2026_p1 -o panel.svg
+accuratum --project lat-15.78_lon-47.92_2026_p1 --regenerate --label-lang en
+```
+
+In `project.json`, move a label by editing its `x`/`y`, hide or restore it
+with `hidden` (labels the placement heuristic suppressed are kept, hidden),
+or append a new one: `{"text": "...", "x": 0, "y": 3}`.
+
+**Texts.** `--title` and `--subtitle` default to the place name (or its
+coordinates) and the dates; `''` leaves one out.
+
+**Design.** Line colors (any matplotlib color, saved as `#rrggbb`),
+`--dayline-style`, label size, labels black instead of the line color
+(`--no-label-line-color`), and `--label-lang` (`pt-BR` writes `21/12`,
+`en` writes `Dec 21`).
+
+**Images.** `--logo`/`--compass` replace the bundled UnB logo and compass
+rose in the header band; `--logo-rect`/`--compass-rect` place them in
+figure fractions.
+
+**Geometry and grid.** These are saved in the spec, so changing them on a
+saved project means editing `project.json` and `--regenerate`. The flags
+name what they space; the spec keeps the library's names
+([ADR-0011](adr/0011-cli-grid-flags-name-what-they-space.md)):
+
+| Flag | `GridConfig` / spec field | Default | Notes |
+|---|---|---|---|
+| `--dayline-spacing` | `dayline_day_step_days` | 7 | the last date always gets a line |
+| `--dayline-points` | `line_points` | 500 | smoothness of day lines |
+| `--hourline-spacing` | `time_step_minutes` | 20 | divides 60, or 120/180/240 ([ADR-0012](adr/0012-hourline-spacing-divides-the-hour.md)) |
+| `--hourline-sampling` | `hourline_day_step_days` | 1 | smoothness of hour lines |
+| `--min-sun-altitude` | `horizon_degrees` | 10 | 10° to 30° ([ADR-0015](adr/0015-horizon-cut-from-10-to-30-degrees.md)) |
+| `--plumb-length` | `plumb_length` | 1 | unit of the drawing's coordinates |
+| `--orientation` | `orientation` | `south-up` | `north-up` is the same dial turned 180° ([ADR-0013](adr/0013-north-up-is-south-up-turned-180.md)) |
+
+Nothing is drawn while the sun is below the horizon cut. A higher cut
+gives a smaller dial (the longest shadow is the plumb length / tan(cut))
+but drops early and late hours and, far from the equator, winter weeks.
+Past about 56.5° the winter sun stays under 10° for weeks, so the dial
+ends before the solstice there.
+
+## The Python API
+
+`build_plot` returns a `Plot`: polylines, labels, title and subtitle as
+plain data. `RenderHints` holds the drawing settings. A project folder
+stores the bundled images as portable `accuratum:fig/...` paths, which
+`resolve_image_path` turns into files before matplotlib opens them.
+
+```python
+from dataclasses import replace
+from zoneinfo import ZoneInfo
+
+from accuratum.core.builder import build_plot
+from accuratum.core.project import Project
+from accuratum.core.project_io import load_project, save_project
+from accuratum.core.spec import GridConfig, Location, SundialSpec, solstice_timeframe
+from accuratum.defaults.overlays import default_render_hints, resolve_image_path
+from accuratum.renderers import matplotlib_backend
+
+tz = "America/Sao_Paulo"
+spec = SundialSpec(
+    location=Location(lat=-15.78, lon=-47.92, timezone=tz),
+    timeframe=solstice_timeframe(2026, 1, ZoneInfo(tz)),  # period 1: June -> December 2026
+    year=2026,
+    period=1,
+    grid=GridConfig(time_step_minutes=30, horizon_degrees=15),
+)
+plot = build_plot(spec, label_lang="en")  # pure data: polylines, labels, title; no matplotlib
+hints = default_render_hints(spec.orientation)  # bundled logo and compass, label size
+
+# A project folder stores the portable "accuratum:fig/..." image paths.
+save_project(Project(spec=spec, plot=plot, render=hints), "brasilia_2026_p1")
+project = load_project("brasilia_2026_p1")  # what `accuratum --project` reads
+
+# The renderer opens files, so turn those paths into real ones first.
+overlays = [replace(o, image_path=resolve_image_path(o.image_path)) for o in project.render.overlays]
+fig, _ = matplotlib_backend.render(project.plot, replace(project.render, overlays=overlays))
+matplotlib_backend.save(fig, "brasilia.png")  # cropped to the drawing
+matplotlib_backend.save(fig, "brasilia.pdf", paper="a4")  # .svg works too
+```
+
+Every `SundialSpec` input is validated on construction (`ValueError`);
+the bounds are constants in `accuratum.core.spec`. `load_project` raises
+`StaleProjectError` when the saved spec no longer matches its hash.
+
+## The website
+
+`web/` is its own uv workspace project; it imports only the library's
+public API ([ADR-0007](adr/0007-website-workspace-and-trust-boundary.md)).
+`web/accuratum_web/sundial.py` is the trust boundary, `app.py` the FastAPI
+app (`POST /api/sundial`), `static/` the page (plain JS, translations in
+`static/locales/`).
+
+```bash
+(cd web && uv run uvicorn accuratum_web.app:app --reload)   # http://127.0.0.1:8000
+(cd web && uv run pytest -q)
+```
+
+The page's flow is fixed in [web/docs/UX.md](../web/docs/UX.md). The
+gallery PNGs in `static/gallery/` are committed output: regenerate them
+with `(cd web && uv run python -m accuratum_web.gallery)` when the drawing
+changes. The site is deployed by `deploy.yml` on a `site-v*` tag.
+
+## Releases
+
+One version for the library and the site; a `v*` tag publishes the wheel
+to GitHub Releases and PyPI, a `site-v*` tag deploys the site. Bumping
+means editing both `pyproject.toml` files and running `uv lock`. Only the
+owner creates tags. Details: [ADR-0008](adr/0008-version-numbers-and-release-tags.md).
+
+## How work is organised
+
+The project does not take outside pull requests for now (see the
+[README](../README.md#for-developers)); bug reports and suggestions are
+welcome as issues. Inside the project, new work starts as a GitHub issue
+titled `type(area): what`, labelled with one type (`bug`, `enhancement`,
+`documentation`, `question`) and at least one `area: ...` label
+([ADR-0009](adr/0009-github-issues-as-backlog.md); the label table is in
+[CLAUDE.md](../CLAUDE.md#working-conventions)). The failing test comes
+first, each subtask is one commit with a prefixed message (`feat:`,
+`fix:`, `docs:`...) ending in `(#n)`, and a decision that someone could
+later reopen gets an ADR in the commit that closes the issue
+([docs/adr/README.md](adr/README.md)).
