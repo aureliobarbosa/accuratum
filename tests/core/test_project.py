@@ -452,3 +452,58 @@ def test_a_relative_path_that_leaves_the_folder_is_rejected(tmp_path, escape):
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="logo image .* outside the project folder"):
         load_project(tmp_path / "p")
+
+
+# --- saving over a project (#60 follow-up: --project DIR --logo X) -------------
+
+
+def test_saving_over_a_project_deletes_the_image_copies_it_no_longer_uses(tmp_path):
+    old = _image(tmp_path / "elsewhere" / "old.png", b"old")
+    new = _image(tmp_path / "elsewhere" / "new.jpg", b"new")
+    save_project(_with_overlays(Overlay(str(old), LOGO, "logo")), tmp_path / "p")
+    project = load_project(tmp_path / "p")
+    project.render = replace(project.render, overlays=[Overlay(str(new), LOGO, "logo")])
+    save_project(project, tmp_path / "p")
+    assert _saved_paths(tmp_path / "p") == {"logo": f"{IMAGES_DIR}/logo.jpg"}
+    assert sorted(p.name for p in (tmp_path / "p" / IMAGES_DIR).iterdir()) == ["logo.jpg"]
+
+
+def test_a_replaced_copy_with_the_same_name_holds_the_new_image(tmp_path):
+    old = _image(tmp_path / "elsewhere" / "old.png", b"old")
+    new = _image(tmp_path / "elsewhere" / "new.png", b"new")
+    save_project(_with_overlays(Overlay(str(old), LOGO, "logo")), tmp_path / "p")
+    project = load_project(tmp_path / "p")
+    project.render = replace(project.render, overlays=[Overlay(str(new), LOGO, "logo")])
+    save_project(project, tmp_path / "p")
+    assert (tmp_path / "p" / IMAGES_DIR / "logo.png").read_bytes() == b"new"
+
+
+def test_saving_over_a_project_never_deletes_images_outside_the_images_folder(tmp_path):
+    inside = _image(tmp_path / "p" / "art" / "seal.png")
+    stray = _image(tmp_path / "p" / IMAGES_DIR / "notes.png")
+    save_project(_with_overlays(Overlay(str(inside), LOGO, "logo")), tmp_path / "p")
+    save_project(_project(), tmp_path / "p")
+    assert inside.is_file()
+    assert stray.is_file()
+
+
+def test_saving_over_an_unreadable_project_json_still_works(tmp_path):
+    (tmp_path / PROJECT_FILE).write_text("not json")
+    save_project(_project(), tmp_path)
+    assert load_project(tmp_path).plot.title == "FUP"
+
+
+def test_project_json_is_replaced_in_one_step(tmp_path, monkeypatch):
+    save_project(_project(), tmp_path)
+    before = (tmp_path / PROJECT_FILE).read_text()
+
+    def fail(*args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("accuratum.core.project_io.os.replace", fail)
+    other = _project()
+    other.plot = replace(other.plot, title="Other")
+    with pytest.raises(OSError, match="disk full"):
+        save_project(other, tmp_path)
+    assert (tmp_path / PROJECT_FILE).read_text() == before
+    assert sorted(p.name for p in tmp_path.iterdir()) == [DATASET_FILE, PROJECT_FILE]

@@ -1128,14 +1128,113 @@ def test_an_image_path_leading_out_of_the_folder_is_refused(tmp_path, regenerate
         main(["--project", AUTO_DIR, *regenerate])
 
 
-def test_a_logo_given_with_project_is_for_that_run_only(tmp_path):
+# --- --project DIR --logo X saves the image (#60 follow-up) -------------------
+
+
+def _overlay(tmp_path, name, key="image_path", folder=AUTO_DIR):
+    render = json.loads((tmp_path / folder / PROJECT_FILE).read_text())["render"]
+    return {o["name"]: o[key] for o in render["overlays"]}[name]
+
+
+def test_a_logo_given_with_project_is_saved_in_its_folder(tmp_path):
     from accuratum.cli import main
 
     mine = _bundled_copy(tmp_path)
     _generate()
-    main(["--project", AUTO_DIR, "--logo", str(mine)])
+    assert main(["--project", AUTO_DIR, "--logo", str(mine), "-o", "a.png"]) == 0
+    assert _logo(tmp_path) == "images/logo.png"
+    assert (tmp_path / AUTO_DIR / "images" / "logo.png").read_bytes() == mine.read_bytes()
+    mine.unlink()
+    assert main(["--project", AUTO_DIR, "-o", "b.png"]) == 0
+
+
+def test_a_compass_given_with_project_is_saved_in_its_folder(tmp_path):
+    from accuratum.cli import main
+
+    mine = _bundled_copy(tmp_path, "rose.jpg")
+    _generate()
+    main(["--project", AUTO_DIR, "--compass", str(mine)])
+    assert _overlay(tmp_path, "compass") == "images/compass.jpg"
     assert _logo(tmp_path) == "accuratum:fig/unb_basic.jpg"
+
+
+def test_a_replaced_logo_copy_is_deleted_from_the_folder(tmp_path):
+    from accuratum.cli import main
+
+    _generate("--logo", str(_bundled_copy(tmp_path, "first.png")))
+    main(["--project", AUTO_DIR, "--logo", str(_bundled_copy(tmp_path, "second.jpg"))])
+    assert _logo(tmp_path) == "images/logo.jpg"
+    assert sorted(p.name for p in (tmp_path / AUTO_DIR / "images").iterdir()) == ["logo.jpg"]
+
+
+def test_a_bundled_logo_given_by_name_is_saved_as_a_package_path(tmp_path):
+    from accuratum.cli import main
+
+    _generate("--logo", str(_bundled_copy(tmp_path)))
+    assert main(["--project", AUTO_DIR, "--logo", "accuratum:fig/logo.png", "-o", "a.png"]) == 0
+    assert _logo(tmp_path) == "accuratum:fig/logo.png"
     assert not (tmp_path / AUTO_DIR / "images").exists()
+
+
+def test_saving_a_logo_keeps_hand_edits_and_the_rest_of_the_project(tmp_path):
+    from accuratum.cli import main
+
+    _generate()
+    path = tmp_path / AUTO_DIR / PROJECT_FILE
+    data = json.loads(path.read_text())
+    data["title"] = "Edited by hand"
+    data["labels"][0]["hidden"] = True
+    data["labels"][0]["x"] = 1.2345
+    path.write_text(json.dumps(data))
+    main(["--project", AUTO_DIR, "--logo", str(_bundled_copy(tmp_path))])
+    saved = json.loads(path.read_text())
+    assert saved["title"] == "Edited by hand"
+    assert saved["labels"][0] == data["labels"][0]
+    assert {k: v for k, v in saved.items() if k not in ("render", "version")} == {
+        k: v for k, v in data.items() if k not in ("render", "version")
+    }
+
+
+def test_other_render_flags_with_project_are_still_for_that_run_only(tmp_path):
+    from accuratum.cli import main
+
+    _generate()
+    before = (tmp_path / AUTO_DIR / PROJECT_FILE).read_text()
+    main(["--project", AUTO_DIR, "--logo-rect", "0.1,0.1,0.2,0.2", "--label-fontsize", "11", "--title", "Once"])
+    assert (tmp_path / AUTO_DIR / PROJECT_FILE).read_text() == before
+
+
+def test_a_logo_rect_given_with_a_logo_is_not_saved(tmp_path):
+    from accuratum.cli import main
+
+    _generate()
+    rect = _overlay(tmp_path, "logo", "rect")
+    main(["--project", AUTO_DIR, "--logo", str(_bundled_copy(tmp_path)), "--logo-rect", "0.1,0.1,0.2,0.2"])
+    assert _overlay(tmp_path, "logo", "rect") == rect
+
+
+def test_a_missing_logo_with_project_is_a_clear_error_and_changes_nothing(tmp_path):
+    from accuratum.cli import main
+
+    _generate()
+    before = (tmp_path / AUTO_DIR / PROJECT_FILE).read_text()
+    with pytest.raises(SystemExit, match="error: logo file not found: .*gone.png"):
+        main(["--project", AUTO_DIR, "--logo", "gone.png"])
+    assert (tmp_path / AUTO_DIR / PROJECT_FILE).read_text() == before
+
+
+def test_regenerate_with_a_logo_saves_it(tmp_path):
+    from accuratum.cli import main
+
+    _generate()
+    main(["--project", AUTO_DIR, "--regenerate", "--logo", str(_bundled_copy(tmp_path))])
+    assert _logo(tmp_path) == "images/logo.png"
+
+
+def test_image_help_says_what_project_saves():
+    help_text = " ".join(build_parser().format_help().split())
+    assert "With --project, --logo and --compass are saved in the project" in help_text
+    assert "--logo-rect and --compass-rect apply to this run only" in help_text
 
 
 def _set_logo(folder, path):

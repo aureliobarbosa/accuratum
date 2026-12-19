@@ -31,6 +31,7 @@ one that leads out of it (``../x.png``).
 """
 
 import json
+import os
 import shutil
 from dataclasses import replace
 from pathlib import Path
@@ -72,14 +73,26 @@ def save_project(project: Project, directory: str | Path) -> None:
     :data:`IMAGES_DIR` and saved relative to it, so the folder can be moved
     or sent as it is (see the module docstring). *project* is not changed.
 
+    Saving over a project replaces ``project.json`` in one step (a temporary
+    file, then :func:`os.replace`), so a failed save leaves the old one whole.
+    A copy in :data:`IMAGES_DIR` that the old ``project.json`` used and the
+    new one doesn't (a replaced logo) is then deleted, and so is the folder
+    if that leaves it empty; no other file is.
+
     Raises:
         FileNotFoundError: If a custom overlay image doesn't exist.
     """
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
+    previous = _copies_used_by(directory)
     portable = replace(project, render=_images_saved_in(project.render, directory))
-    (directory / PROJECT_FILE).write_text(_format_project_json(project_to_dict(portable)), encoding="utf-8")
+    _write_atomically(directory / PROJECT_FILE, _format_project_json(project_to_dict(portable)))
     _save_dataset(project, directory)
+    unused = previous - _copies_used_by(directory)
+    for copy in unused:
+        copy.unlink(missing_ok=True)
+    if unused and not any((directory / IMAGES_DIR).iterdir()):
+        (directory / IMAGES_DIR).rmdir()
 
 
 def load_project(directory: str | Path) -> Project:
@@ -134,6 +147,38 @@ def load_project(directory: str | Path) -> Project:
     if not dataset.is_file():
         _save_dataset(project, directory)
     return project
+
+
+def _write_atomically(path: Path, text: str) -> None:
+    """Write *text* to *path* through a temporary file beside it, so *path* is never half written."""
+    temporary = path.with_name(path.name + ".tmp")
+    try:
+        temporary.write_text(text, encoding="utf-8")
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _copies_used_by(directory: Path) -> set[Path]:
+    """The files in *directory*'s :data:`IMAGES_DIR` that its ``project.json`` uses, resolved.
+
+    Empty if there is no readable ``project.json``: nothing then counts as
+    a copy that may be deleted.
+    """
+    try:
+        data = json.loads((directory / PROJECT_FILE).read_text(encoding="utf-8"))
+        overlays = data["render"]["overlays"]
+        paths = [overlay["image_path"] for overlay in overlays]
+    except (OSError, ValueError, KeyError, TypeError):
+        return set()
+    images = (directory / IMAGES_DIR).resolve()
+    used = set()
+    for path in paths:
+        if isinstance(path, str) and not path.startswith(PACKAGE_PREFIX):
+            resolved = (directory / path).resolve()
+            if resolved.is_relative_to(images):
+                used.add(resolved)
+    return used
 
 
 def _save_dataset(project: Project, directory: Path) -> None:

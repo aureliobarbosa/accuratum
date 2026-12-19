@@ -54,6 +54,7 @@ from accuratum.defaults.labels import DEFAULT_LABEL_LANG, LABEL_LANGUAGES
 from accuratum.defaults.overlays import (
     DEFAULT_LABEL_FONTSIZE,
     DEFAULT_OVERLAYS,
+    PACKAGE_PREFIX,
     default_overlays,
     default_render_hints,
     matching_compass,
@@ -320,7 +321,8 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="DIR",
         help=(
             "Render a saved project folder without recomputing it. Render flags "
-            "(--logo, --label-fontsize, ...) override its saved render settings for this run."
+            "(--label-fontsize, --title, ...) override its saved render settings for this run only; "
+            "--logo and --compass are saved in it (see Images)."
         ),
     )
     project.add_argument(
@@ -396,10 +398,16 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     images = parser.add_argument_group(
-        "Images", "The logo and compass in the header above the drawing. Saved like the design flags."
+        "Images",
+        "The logo and compass in the header above the drawing. Saved in a new project; an image file is "
+        "copied into the project folder's images/. With --project, --logo and --compass are saved in the "
+        "project too and used from then on; --logo-rect and --compass-rect apply to this run only.",
     )
     images.add_argument(
-        "--logo", default=None, metavar="PATH", help="Image drawn top left. Default: the bundled UnB logo."
+        "--logo",
+        default=None,
+        metavar="PATH",
+        help="Image drawn top left: a file, or a bundled one as accuratum:fig/<file>. Default: the bundled UnB logo.",
     )
     images.add_argument(
         "--logo-rect",
@@ -412,8 +420,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--compass",
         default=None,
         metavar="PATH",
-        help="Image drawn top right, used as given. Default: the bundled compass rose, S up or N up to match "
-        "--orientation.",
+        help="Image drawn top right, used as given: a file, or a bundled one as accuratum:fig/<file>. "
+        "Default: the bundled compass rose, S up or N up to match --orientation.",
     )
     images.add_argument(
         "--compass-rect",
@@ -638,9 +646,38 @@ def _render_hints(
     orientation.
     """
     base = saved or default_render_hints(orientation)
+    overlay_flags = (("logo", args.logo, args.logo_rect), ("compass", args.compass, args.compass_rect))
+    return replace(
+        _with_overlays(base, overlay_flags, orientation),
+        label_fontsize=args.label_fontsize if args.label_fontsize is not None else base.label_fontsize,
+        dayline_color=args.dayline_color or base.dayline_color,
+        hourline_color=args.hourline_color or base.hourline_color,
+        dayline_style=args.dayline_style or base.dayline_style,
+        label_color_from_line=(
+            args.label_line_color if args.label_line_color is not None else base.label_color_from_line
+        ),
+        footer=(args.footer or None) if args.footer is not None else base.footer,
+    )
+
+
+def _image_flags(args: argparse.Namespace) -> tuple[tuple[str, str | None, None], ...]:
+    """The ``--logo``/``--compass`` images, without their rects: what ``--project`` saves."""
+    return (("logo", args.logo, None), ("compass", args.compass, None))
+
+
+def _with_overlays(
+    hints: RenderHints,
+    changes: Sequence[tuple[str, str | None, tuple[float, float, float, float] | None]],
+    orientation: str = DEFAULT_ORIENTATION,
+) -> RenderHints:
+    """*hints* with each ``(name, image path, rect)`` of *changes* applied to the overlay of that name.
+
+    ``None`` keeps the current value. A named overlay the hints lack is
+    added from the default overlays of *orientation*.
+    """
     defaults = default_overlays(orientation)
-    overlays = list(base.overlays)
-    for name, path, rect in (("logo", args.logo, args.logo_rect), ("compass", args.compass, args.compass_rect)):
+    overlays = list(hints.overlays)
+    for name, path, rect in changes:
         if path is None and rect is None:
             continue
         index = next((i for i, o in enumerate(overlays) if o.name == name), None)
@@ -654,26 +691,18 @@ def _render_hints(
             overlays.append(updated)
         else:
             overlays[index] = updated
-    return replace(
-        base,
-        overlays=overlays,
-        label_fontsize=args.label_fontsize if args.label_fontsize is not None else base.label_fontsize,
-        dayline_color=args.dayline_color or base.dayline_color,
-        hourline_color=args.hourline_color or base.hourline_color,
-        dayline_style=args.dayline_style or base.dayline_style,
-        label_color_from_line=(
-            args.label_line_color if args.label_line_color is not None else base.label_color_from_line
-        ),
-        footer=(args.footer or None) if args.footer is not None else base.footer,
-    )
+    return replace(hints, overlays=overlays)
 
 
 def _portable_path(path: str) -> str:
     """*path* made absolute, so it names the same file whatever the project folder.
 
-    Saving the project copies the file into the folder and stores it
-    relative to it (:func:`accuratum.core.project_io.save_project`).
+    A bundled image (``accuratum:fig/...``) is kept as it is. Saving the
+    project copies any other file into the folder and stores it relative to
+    it (:func:`accuratum.core.project_io.save_project`).
     """
+    if path.startswith(PACKAGE_PREFIX):
+        return path
     return os.path.abspath(path)
 
 
@@ -743,7 +772,12 @@ def _generate(args: argparse.Namespace) -> tuple[Project, Path]:
     return project, folder
 
 
-def _regenerate(folder: Path, label_lang: str | None = None, orientation: str | None = None) -> Project:
+def _regenerate(
+    folder: Path,
+    label_lang: str | None = None,
+    orientation: str | None = None,
+    images: Sequence[tuple[str, str | None, None]] = (),
+) -> Project:
     """Recompute *folder*'s project from its spec and save it, keeping a ``.bak``.
 
     The timeframe follows ``year``/``period`` when the spec has them. The
@@ -751,6 +785,7 @@ def _regenerate(folder: Path, label_lang: str | None = None, orientation: str | 
     edits are lost (#59), hand-edited titles are kept (:func:`_kept`).
     *orientation* replaces the spec's; a bundled compass is swapped for the
     one of the (new or edited) orientation, a user's compass is kept.
+    *images* (:func:`_image_flags`) replace the saved logo or compass.
     Custom images are copied into the folder if they aren't in it yet
     (an absolute path saved before issue #60).
 
@@ -768,6 +803,7 @@ def _regenerate(folder: Path, label_lang: str | None = None, orientation: str | 
     if orientation is not None:
         spec.orientation = orientation
     render = images_found_in(matching_compass(hints_from_dict(data.get("render", {})), spec.orientation), folder)
+    render = _with_overlays(render, images, spec.orientation)
     _resolved(render)  # fail on a missing image before the slow computation
     shutil.copyfile(folder / PROJECT_FILE, folder / (PROJECT_FILE + ".bak"))
     plot = build_plot(spec, label_lang)
@@ -782,8 +818,29 @@ def _regenerate(folder: Path, label_lang: str | None = None, orientation: str | 
     return project
 
 
+def _save_images(project: Project, folder: Path, images: Sequence[tuple[str, str | None, None]]) -> Project:
+    """*project* with *images* (:func:`_image_flags`) as its logo or compass, saved in *folder*.
+
+    The rest of ``project.json`` is written back as it was loaded. The
+    images are copied into the folder, and a copy they replace is deleted
+    (:func:`~accuratum.core.project_io.save_project`).
+
+    Raises:
+        SystemExit: If an image is missing; nothing is saved then.
+    """
+    updated = replace(project, render=_with_overlays(project.render, images, project.spec.orientation))
+    _resolved(updated.render)
+    save_project(updated, folder)
+    names = " and ".join(name for name, path, _ in images if path is not None)
+    print(f"Saved the new {names} in {folder}/")
+    return updated
+
+
 def _open(args: argparse.Namespace) -> tuple[Project, Path]:
     """Render mode: load ``--project``, or regenerate it with ``--regenerate``.
+
+    A ``--logo`` or ``--compass`` image is saved in the project
+    (:func:`_save_images`); the other render flags apply to this run only.
 
     Returns:
         The project and its folder.
@@ -794,10 +851,14 @@ def _open(args: argparse.Namespace) -> tuple[Project, Path]:
     folder = Path(args.project)
     if not (folder / PROJECT_FILE).is_file():
         raise SystemExit(f"error: no {PROJECT_FILE} in {folder}")
+    images = _image_flags(args)
     try:
         if args.regenerate:
-            return _regenerate(folder, args.label_lang, _orientation(args)), folder
-        return load_project(folder), folder
+            return _regenerate(folder, args.label_lang, _orientation(args), images), folder
+        project = load_project(folder)
+        if any(path is not None for _, path, _ in images):
+            project = _save_images(project, folder, images)
+        return project, folder
     except StaleProjectError as exc:
         raise SystemExit(f"error: {exc} Run with --project {folder} --regenerate.")
     except ValueError as exc:
