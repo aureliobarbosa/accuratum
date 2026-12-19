@@ -75,6 +75,8 @@ def render(plot: Plot, hints: RenderHints | None = None) -> tuple[Figure, Axes]:
 
     for overlay in hints.overlays:
         img = mpimg.imread(overlay.image_path)
+        if img.ndim == 2:  # a greyscale image: as RGB, or imshow would paint it with a colormap
+            img = np.stack([img] * 3, axis=-1)
         overlay_ax = fig.add_axes(overlay.rect, zorder=10)
         overlay_ax.imshow(img)
         overlay_ax.axis("off")

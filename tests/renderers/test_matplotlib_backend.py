@@ -473,3 +473,27 @@ def test_an_unknown_paper_is_refused():
     fig, _ = render(_outline(12.0, 5.0))
     with pytest.raises(ValueError, match="paper"):
         save(fig, "unused.pdf", paper="b5")
+
+
+# --- overlay images ---------------------------------------------------------------
+
+
+def test_a_greyscale_overlay_is_drawn_in_grey_not_a_colormap(tmp_path):
+    # Issue #75: a one-channel JPEG (UnB's black logo) reads as a 2-D array, which
+    # imshow would paint with its default colormap (viridis: purple and yellow).
+    from PIL import Image
+
+    from accuratum.core.hints import Overlay
+
+    grey = np.array([[0, 128], [200, 255]], dtype=np.uint8)
+    path = tmp_path / "grey.jpg"
+    Image.fromarray(grey, mode="L").save(path, quality=100)
+    expected = np.asarray(Image.open(path))  # what the JPEG holds after compression
+    hints = RenderHints(overlays=[Overlay(image_path=str(path), rect=(0.1, 0.8, 0.1, 0.1), name="logo")])
+
+    fig, _ = render(_outline(12.0, 5.0), hints)
+
+    (image,) = fig.axes[1].images
+    rgba = image.to_rgba(image.get_array(), bytes=True)
+    assert (rgba[..., 0] == rgba[..., 1]).all() and (rgba[..., 1] == rgba[..., 2]).all()
+    np.testing.assert_array_equal(rgba[..., 0], expected)
