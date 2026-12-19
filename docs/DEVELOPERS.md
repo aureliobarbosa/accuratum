@@ -196,6 +196,13 @@ gallery PNGs in `static/gallery/` are committed output: regenerate them
 with `(cd web && uv run python -m accuratum_web.gallery)` when the drawing
 changes. The site is deployed by `deploy.yml` on a `site-v*` tag.
 
+**Usage metrics:** the site logs one anonymous JSON line per sundial,
+refusal and download, counted on a Cloud Monitoring dashboard; the
+wheel's downloads are on <https://pypistats.org/packages/accuratum>.
+The one-time `gcloud` setup and how to read both are in
+[web/docs/USAGE.md](../web/docs/USAGE.md)
+([ADR-0016](adr/0016-usage-counted-from-log-lines-without-cookies.md)).
+
 ## Releases
 
 One version for the library and the site; a `v*` tag publishes the wheel

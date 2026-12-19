@@ -783,7 +783,8 @@ Firebase Hosting and WIF setup carried over.
   *Add project* (it shows the terms; skipping them gives Bingo's misleading
   403 on `addfirebase`). `firebase hosting:sites:create` is the only command
   that says whether a site name is free. Analytics off, Blaze on the
-  existing billing account, a budget alert of a few dollars.
+  existing billing account, a budget alert of a few dollars. Use is
+  counted without it since #54 (§ Usage counters).
 - **Deploy traps:** see § Traps (`RepoDigests`, and how to check a deploy
   when the page looks unchanged).
 
@@ -2565,3 +2566,47 @@ direction).
 - Commits: 4aca071 (hint + renderer), 8d1dd74 (CLI), 2356dc6 (site).
   Checked visually on the site's output for Brasília (both PDF pages and
   a PNG preview) and Tromsø (69.65° N).
+
+## Usage counters (issue #54, 2026-12-19)
+
+Decision: [ADR-0016](adr/0016-usage-counted-from-log-lines-without-cookies.md).
+Setup and reading: [web/docs/USAGE.md](../web/docs/USAGE.md).
+
+- **The owner approved the shape** (via the orchestrator): a Cloud
+  Monitoring dashboard opened with his Google login, pypistats.org for the
+  wheel; no database, no public stats page.
+- **Downloads were invisible to the server:** the PDF and SVG ZIP arrive
+  in the same `POST /api/sundial` response and the page turns them into
+  `blob:` links (`setDownload` in `app.js`). Hence the beacon
+  `POST /api/download` from `navigator.sendBeacon` on each link's click.
+  `connect-src 'self'` already covers beacons; a string body goes as
+  `text/plain`, a CORS-safelisted type, and carries a `Content-Length`,
+  so `limit_request_size`'s 411 doesn't bite.
+- **uvicorn's access log printed visitor IPs.** With `--proxy-headers
+  --forwarded-allow-ips='*'` it logged the `X-Forwarded-For` address for
+  every request, into the same Cloud Logging stream as the events. Now
+  `--no-access-log` (a620cd3); Cloud Run's request log already had every
+  request. Takes effect on the next site deploy.
+- **Refusals log only a reason**, never `str(exc)`: the 422 messages
+  echo the offending value (`got {value!r}`), which can be visitor text.
+- **Field choice:** `lang` and `paper` say which options matter;
+  `hemisphere` + 15° `lat_band` say roughly where (Brazil spans two
+  bands); no longitude, which with latitude would narrow to a region.
+  Everything else (period, colours, custom images) was left out until a
+  question needs it.
+- **One metric, label per field** (`accuratum_usage`, `DELTA`/`INT64`)
+  rather than one metric per event: one `gcloud` command, and a field an
+  event lacks extracts as an empty label. The filter pins
+  `resource.labels.service_name="accuratum-web"` (deploy.yml's
+  `SERVICE`); `test_ops.py` checks it.
+- **Not checked against Google Cloud:** the agent had no access. The
+  JSON follows the documented `LogMetric` and `Dashboard`
+  (`mosaicLayout`, `xyChart`, `scorecard`, `timeSeriesFilter`) schemas.
+  If a 30-day card shows no data, widen the time range or edit the card in
+  the console and copy the JSON back.
+- **Not done:** a sentence about anonymous counting on the About page.
+  Its Portuguese text is the owner's word for word
+  (`test_the_portuguese_text_is_the_owners_word_for_word`), so it waits
+  for the owner's own wording.
+- Commits: 61d163f (`usage.py`), 0308990 (route, beacon, JS), a620cd3
+  (no access log), b6e1e4f (metric, dashboard, USAGE.md).

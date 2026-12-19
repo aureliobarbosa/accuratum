@@ -191,6 +191,7 @@ recomputing. The decisions behind it are ADRs 0002–0004 and 0007.
 | `wizard.py` | `--wizard` (or a bare run on a terminal): questions → a CLI argv → `cli.main`; no logic of its own |
 | `web/accuratum_web/sundial.py` | The website's trust boundary: one request → both half-years → two PNGs + a two-page PDF |
 | `web/accuratum_web/app.py`, `static/` | FastAPI (`POST /api/sundial`, limits, CSP) and the page (plain JS, `locales/*.json`) |
+| `web/accuratum_web/usage.py`, `web/ops/` | Anonymous usage events as JSON log lines (`POST /api/download` beacon); the Cloud Monitoring metric and dashboard ([web/docs/USAGE.md](web/docs/USAGE.md)) |
 
 - **`core/` imports no matplotlib and does no I/O**, except file reads and
   writes in `core/project_io.py`.

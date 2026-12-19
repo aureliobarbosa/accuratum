@@ -5,7 +5,9 @@
 > #47 #48 #49 #51 #52 #67 #68), not yet released. **Next: the website
 > phase**: #50 (with the #37 site notes on it), then the collaborators'
 > meeting and the paper. #38 (the site address under every drawing) is
-> done; the gallery images get it when #50 redraws them. New work is a GitHub issue,
+> done; the gallery images get it when #50 redraws them. #54 (usage
+> counters) is done in code; the owner runs the one-time `gcloud` steps of
+> [web/docs/USAGE.md](../web/docs/USAGE.md) after the next site deploy. New work is a GitHub issue,
 > labelled as in CLAUDE.md.
 
 This file holds only what is **still to do**. When a step closes, it shrinks

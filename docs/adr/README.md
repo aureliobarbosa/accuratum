@@ -54,3 +54,4 @@ Don't write one for a bug fix, a measurement or a trap. Those go to
 | [0013](0013-north-up-is-south-up-turned-180.md) | North up (`SundialSpec.orientation`) is the south-up drawing turned 180°, with an N-up compass | Accepted |
 | [0014](0014-bare-run-on-a-terminal-starts-the-wizard.md) | `--wizard`, or a bare run on a TTY, asks questions and runs the equivalent argv through `cli.main`; no TTY, no prompt | Accepted |
 | [0015](0015-horizon-cut-from-10-to-30-degrees.md) | The horizon cut is `GridConfig.horizon_degrees`, 10° to 30° (default 10°), `--min-sun-altitude`; ±75° stays | Accepted |
+| [0016](0016-usage-counted-from-log-lines-without-cookies.md) | Site usage is counted from whitelisted JSON log lines and a Cloud Monitoring dashboard; no cookies, no IPs, no database | Accepted |

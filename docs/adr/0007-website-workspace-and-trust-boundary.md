@@ -3,6 +3,9 @@
 - **Status:** Accepted (2026-09-30; recorded 2026-12-19)
 - **Amended 2026-12-19:** uploads above 2000 px a side are shrunk to it,
   not refused; the hard cap is 4096 × 4096 pixels (#39).
+- **Amended 2026-12-19:** a second POST route, `POST /api/download`, is a
+  beacon that counts downloads; its body is only `pdf` or `svg`
+  ([ADR-0016](0016-usage-counted-from-log-lines-without-cookies.md), #54).
 - **Issue:** PLAN Step 6
 
 ## Context
