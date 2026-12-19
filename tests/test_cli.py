@@ -237,6 +237,7 @@ OPTION_GROUPS = {
         "--dayline-points",
         "--hourline-spacing",
         "--hourline-sampling",
+        "--min-sun-altitude",
         "--orientation",
     },
 }
@@ -996,3 +997,38 @@ def test_regenerate_after_editing_the_orientation_swaps_the_default_compass(tmp_
     _edit_spec(tmp_path / AUTO_DIR, orientation="south_up")
     main(["--project", AUTO_DIR, "--regenerate"])
     assert _compass(tmp_path) == COMPASS_IMAGES["south_up"]
+
+
+# --- the horizon cut (issue #40) --------------------------------------------------
+
+
+def test_min_sun_altitude_defaults_to_the_library_cut():
+    from accuratum.core.spec import GridConfig
+
+    assert build_parser().parse_args(["--lat-long=0,0"]).min_sun_altitude == GridConfig().horizon_degrees
+
+
+@pytest.mark.parametrize("value, expected", [("10", 10.0), ("22.5", 22.5), ("30", 30.0)])
+def test_min_sun_altitude_accepts_10_to_30_degrees(value, expected):
+    assert build_parser().parse_args(["--min-sun-altitude", value]).min_sun_altitude == expected
+
+
+@pytest.mark.parametrize("value", ["9.9", "0", "-5", "30.5", "nan", "inf", "high"])
+def test_min_sun_altitude_outside_10_to_30_is_a_usage_error(capsys, value):
+    with pytest.raises(SystemExit) as exc:
+        build_parser().parse_args([f"--min-sun-altitude={value}"])
+    assert exc.value.code == 2
+    assert f"argument --min-sun-altitude: must be a number from 10 to 30 degrees, got {value}" in (
+        capsys.readouterr().err
+    )
+
+
+def test_min_sun_altitude_is_saved_in_the_spec(tmp_path):
+    _generate("--min-sun-altitude", "20")
+    assert load_project(tmp_path / AUTO_DIR).spec.grid.horizon_degrees == 20.0
+
+
+def test_min_sun_altitude_help_says_what_it_does():
+    help_text = " ".join(build_parser().format_help().split())
+    assert "--min-sun-altitude DEGREES" in help_text
+    assert "shorter shadows" in help_text

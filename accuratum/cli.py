@@ -15,6 +15,7 @@ Two modes:
 
 import argparse
 import json
+import math
 import os
 import re
 import shutil
@@ -37,6 +38,7 @@ from accuratum.core.project_io import PROJECT_FILE, StaleProjectError, load_proj
 from accuratum.core.spec import (
     DAY_STEP_RANGE,
     DEFAULT_ORIENTATION,
+    HORIZON_DEGREES_RANGE,
     LINE_POINTS_RANGE,
     MAX_LATITUDE,
     ORIENTATIONS,
@@ -146,6 +148,22 @@ def _int_in(low: int, high: int):
     return parse
 
 
+def _float_in(low: float, high: float, unit: str):
+    """An argparse ``type`` for a finite number in ``[low, high]``, so a bad value names its flag."""
+
+    def parse(value: str) -> float:
+        """*value* as a float, or an :class:`argparse.ArgumentTypeError` giving the bounds."""
+        try:
+            number = float(value)
+        except ValueError:
+            number = math.nan
+        if not low <= number <= high:  # also false for NaN
+            raise argparse.ArgumentTypeError(f"must be a number from {low:g} to {high:g} {unit}, got {value}")
+        return number
+
+    return parse
+
+
 def _int_of(choices: tuple[int, ...], unit: str):
     """An argparse ``type`` for an integer in *choices*, so a bad value names its flag."""
 
@@ -168,6 +186,7 @@ _GRID_TYPES = {
     "--dayline-points": _int_in(*LINE_POINTS_RANGE),
     "--hourline-spacing": _int_of(TIME_STEP_MINUTES_CHOICES, "minutes"),
     "--hourline-sampling": _int_in(*DAY_STEP_RANGE),
+    "--min-sun-altitude": _float_in(*HORIZON_DEGREES_RANGE, "degrees"),
 }
 
 
@@ -439,6 +458,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Days between two points along each hour line (its smoothness). Default %(default)s.",
     )
     grid.add_argument(
+        "--min-sun-altitude",
+        type=_GRID_TYPES["--min-sun-altitude"],
+        default=_DEFAULT_GRID.horizon_degrees,
+        metavar="DEGREES",
+        help="Lowest sun altitude drawn (the horizon cut), from {:g} to {:g} degrees. A higher cut gives "
+        "shorter shadows, so a smaller dial, but drops the early and late hours and, far from the equator, "
+        "the winter weeks with the sun always below it. Default %(default)g.".format(*HORIZON_DEGREES_RANGE),
+    )
+    grid.add_argument(
         "--orientation",
         choices=tuple(o.replace("_", "-") for o in ORIENTATIONS),
         default=None,
@@ -519,6 +547,7 @@ def _spec_from_args(args: argparse.Namespace) -> SundialSpec:
                 line_points=args.dayline_points,
                 hourline_day_step_days=args.hourline_sampling,
                 time_step_minutes=args.hourline_spacing,
+                horizon_degrees=args.min_sun_altitude,
             ),
             year=year,
             period=period,
