@@ -314,3 +314,105 @@ def test_label_text_size_estimate_matches_the_drawn_text(width, height, text):
     drawn = ax.texts[0].get_window_extent(canvas.get_renderer()).transformed(ax.transData.inverted())
     x0, y0, x1, y1 = text_box(0.0, 0.0, text, "left", "top", font_size_in_data_units(plot.polylines))
     assert (x0, y0, x1, y1) == pytest.approx((drawn.x0, drawn.y0, drawn.x1, drawn.y1), abs=0.045 * (x1 - x0))
+
+
+# --- saving on a paper size (issue #37) ---------------------------------------
+
+MM = 72 / 25.4  # PDF points per millimetre
+
+
+def _pdf_page_size(fig, **kwargs) -> tuple[float, float]:
+    import io
+    import re
+
+    from accuratum.renderers.matplotlib_backend import save
+
+    buf = io.BytesIO()
+    save(fig, buf, format="pdf", **kwargs)
+    (box,) = re.findall(rb"/MediaBox \[ 0 0 ([\d.]+) ([\d.]+) \]", buf.getvalue())
+    return float(box[0]), float(box[1])
+
+
+@pytest.mark.parametrize("paper, width_mm, height_mm", [("a4", 297, 210), ("a3", 420, 297), ("letter", 279.4, 215.9)])
+def test_a_paper_page_is_that_sheet_in_landscape(paper, width_mm, height_mm):
+    fig, _ = render(_with_label(_outline(12.0, 5.0, "Title"), 1.0))
+    assert _pdf_page_size(fig, paper=paper) == pytest.approx((width_mm * MM, height_mm * MM), abs=0.01)
+
+
+def test_different_drawings_get_the_same_page_on_one_paper():
+    """The website's two half-years must print on pages of one size."""
+    sizes = {
+        _pdf_page_size(render(_with_label(_outline(w, h, "T", "S"), 1.0))[0], paper="a4")
+        for w, h in [(12.0, 5.0), (4.0, 11.0)]
+    }
+    assert len(sizes) == 1
+
+
+def test_without_paper_the_page_is_cropped_to_the_drawing():
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    fig, _ = render(_outline(12.0, 5.0, "Title"))
+    tight = fig.get_tightbbox(FigureCanvasAgg(fig).get_renderer())
+    width, height = _pdf_page_size(fig)
+    # savefig's tight crop adds pad_inches (0.1 in) on each side.
+    assert (width, height) == pytest.approx(((tight.width + 0.2) * 72, (tight.height + 0.2) * 72), abs=1.0)
+
+
+@pytest.mark.parametrize("width, height", [(12.0, 5.0), (4.0, 11.0)])
+def test_the_drawing_is_scaled_to_fill_the_paper_within_its_margins(width, height):
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    from accuratum.renderers.matplotlib_backend import PAPER_MARGIN_MM, PAPER_SIZES_MM, fit_to_paper
+
+    fig, _ = render(_with_label(_outline(width, height, "T", "S"), 1.0))
+    with fit_to_paper(fig, "a4") as page:
+        tight = fig.get_tightbbox(FigureCanvasAgg(fig).get_renderer())
+    paper_w, paper_h = (side / 25.4 for side in PAPER_SIZES_MM["a4"])
+    margin = PAPER_MARGIN_MM / 25.4
+    assert (page.width, page.height) == pytest.approx((paper_w, paper_h))
+    assert tight.x0 >= page.x0 + margin - 0.01 and tight.x1 <= page.x1 - margin + 0.01
+    assert tight.y0 >= page.y0 + margin - 0.01 and tight.y1 <= page.y1 - margin + 0.01
+    # Centred, and touching the margins on one axis at least.
+    assert tight.x0 - page.x0 == pytest.approx(page.x1 - tight.x1, abs=0.01)
+    assert tight.y0 - page.y0 == pytest.approx(page.y1 - tight.y1, abs=0.01)
+    assert min(tight.x0 - page.x0, tight.y0 - page.y0) == pytest.approx(margin, abs=0.02)
+
+
+def test_saving_on_paper_leaves_the_figure_as_it_was():
+    """make_page saves one figure as PNG, SVG and PDF; only the PDF goes on paper."""
+    fig, ax = render(_with_label(_outline(12.0, 5.0, "T", "S"), 1.0))
+
+    def state():
+        fonts = [t.get_fontsize() for t in fig.findobj(lambda a: hasattr(a, "get_fontsize"))]
+        return tuple(fig.get_size_inches()), fonts
+
+    (size, fonts), widths = state(), [line.get_linewidth() for line in ax.lines]
+    _pdf_page_size(fig, paper="a3")
+    assert state()[0] == pytest.approx(size)
+    assert state()[1] == pytest.approx(fonts)
+    assert [line.get_linewidth() for line in ax.lines] == pytest.approx(widths)
+
+
+def test_a_png_on_paper_has_the_sheet_size_in_pixels_and_white_corners():
+    import io
+
+    from PIL import Image
+
+    from accuratum.renderers.matplotlib_backend import save
+
+    fig, _ = render(_with_label(_outline(4.0, 11.0, "T"), 1.0))
+    buf = io.BytesIO()
+    save(fig, buf, format="png", paper="a4", dpi=50)
+    with Image.open(buf) as img:
+        assert img.size == pytest.approx((297 / 25.4 * 50, 210 / 25.4 * 50), abs=1)  # matplotlib truncates
+        rgb = img.convert("RGB")
+        for corner in [(0, 0), (img.width - 1, 0), (0, img.height - 1), (img.width - 1, img.height - 1)]:
+            assert rgb.getpixel(corner) == (255, 255, 255)
+
+
+def test_an_unknown_paper_is_refused():
+    from accuratum.renderers.matplotlib_backend import save
+
+    fig, _ = render(_outline(12.0, 5.0))
+    with pytest.raises(ValueError, match="paper"):
+        save(fig, "unused.pdf", paper="b5")

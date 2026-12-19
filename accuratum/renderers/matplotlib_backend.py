@@ -5,11 +5,21 @@ positions, label texts, alignments, and overlay rects have all been
 resolved upstream. No geometry, no label heuristics here.
 """
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from os import PathLike
+from typing import IO
+
 import matplotlib.image as mpimg
+import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.collections import Collection
 from matplotlib.figure import Figure
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 from matplotlib.text import Text
+from matplotlib.transforms import Bbox
 
 from accuratum.core.hints import RenderHints
 from accuratum.core.plot import Plot
@@ -140,3 +150,95 @@ def _fit_between_overlays(fig: Figure, texts: list[Text], hints: RenderHints) ->
     if factor < 1.0:
         for text in texts:
             text.set_fontsize(text.get_fontsize() * factor)
+
+
+# --- saving, optionally on a sheet of paper (issue #37) -----------------------
+
+PAPER_SIZES_MM: dict[str, tuple[float, float]] = {
+    "a4": (297.0, 210.0),
+    "a3": (420.0, 297.0),
+    "a2": (594.0, 420.0),
+    "a1": (841.0, 594.0),
+    "a0": (1189.0, 841.0),
+    "letter": (279.4, 215.9),
+    "legal": (355.6, 215.9),
+    "tabloid": (431.8, 279.4),
+}
+"""Sheets a figure can be saved on, as (width, height) in mm: always landscape,
+since the drawing and its header are wider than tall."""
+PAPER_MARGIN_MM = 10.0  # kept free on every side of the sheet
+DEFAULT_DPI = 200  # PNG resolution; vector formats ignore it
+
+
+def _check_paper(paper: str) -> tuple[float, float]:
+    if paper not in PAPER_SIZES_MM:
+        raise ValueError(f"paper must be one of {', '.join(PAPER_SIZES_MM)}, got {paper!r}.")
+    width, height = PAPER_SIZES_MM[paper]
+    return width / 25.4, height / 25.4
+
+
+def _scale_points(fig: Figure, factor: float) -> None:
+    """Grow the figure and everything sized in points (fonts, strokes, markers)
+    by *factor*: the same drawing, larger. Positions are in figure or data
+    coordinates, so they follow on their own."""
+    width, height = fig.get_size_inches()
+    fig.set_size_inches(width * factor, height * factor)
+    for artist in fig.findobj():
+        if isinstance(artist, Text):
+            artist.set_fontsize(artist.get_fontsize() * factor)
+        elif isinstance(artist, Line2D):  # dashes follow the line width (lines.scale_dashes)
+            artist.set_linewidth(artist.get_linewidth() * factor)
+            artist.set_markersize(artist.get_markersize() * factor)
+            artist.set_markeredgewidth(artist.get_markeredgewidth() * factor)
+        elif isinstance(artist, Collection):
+            artist.set_linewidths(np.asarray(artist.get_linewidths()) * factor)
+            if hasattr(artist, "get_sizes"):  # marker areas, in points squared
+                artist.set_sizes(np.asarray(artist.get_sizes()) * factor**2)
+        elif isinstance(artist, Patch):
+            artist.set_linewidth(artist.get_linewidth() * factor)
+
+
+@contextmanager
+def fit_to_paper(fig: Figure, paper: str) -> Iterator[Bbox]:
+    """Scale *fig* so everything drawn fills the landscape *paper* within
+    ``PAPER_MARGIN_MM``, and yield the sheet's box in inches, centred on the
+    drawing, for ``savefig(bbox_inches=...)``. The figure is put back on exit.
+
+    The figure is scaled after it is drawn, not drawn at the sheet's size:
+    label placement estimates text size from ``RenderHints.figsize``
+    (``defaults/placement.font_size_in_data_units``), so a larger figure
+    with the same fonts would make the labels collide differently."""
+    paper_w, paper_h = _check_paper(paper)
+    margin = PAPER_MARGIN_MM / 25.4
+    size = fig.get_size_inches().copy()
+    tight = fig.get_tightbbox(FigureCanvasAgg(fig).get_renderer())
+    factor = min((paper_w - 2 * margin) / tight.width, (paper_h - 2 * margin) / tight.height)
+    _scale_points(fig, factor)
+    try:
+        tight = fig.get_tightbbox(FigureCanvasAgg(fig).get_renderer())
+        x0, y0 = (tight.x0 + tight.x1 - paper_w) / 2, (tight.y0 + tight.y1 - paper_h) / 2
+        yield Bbox.from_bounds(x0, y0, paper_w, paper_h)
+    finally:
+        _scale_points(fig, 1 / factor)
+        fig.set_size_inches(size)  # exact, whatever the rounding
+
+
+def save(
+    fig: Figure,
+    fname: str | PathLike | IO[bytes],
+    *,
+    paper: str | None = None,
+    dpi: float = DEFAULT_DPI,
+    format: str | None = None,
+) -> None:
+    """Save *fig*; the extension of *fname*, or *format*, picks PNG, PDF or SVG.
+
+    Without *paper* the page is cropped to the drawing (``bbox_inches="tight"``),
+    so its size changes with the place and the half-year. With *paper*, one
+    of :data:`PAPER_SIZES_MM`, the page is that sheet in landscape and the
+    drawing is scaled to fill it (see :func:`fit_to_paper`)."""
+    if paper is None:
+        fig.savefig(fname, format=format, dpi=dpi, bbox_inches="tight")
+        return
+    with fit_to_paper(fig, paper) as page:
+        fig.savefig(fname, format=format, dpi=dpi, bbox_inches=page)
