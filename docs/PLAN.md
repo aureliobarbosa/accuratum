@@ -3,9 +3,13 @@
 > **Status (2026-12-19):** Steps 0–5.5, 7 and 8 are closed. The
 > library/CLI phase is done (#37 #39 #40 #41 #46 #47 #48 #49 #51 #52 #60
 > #65 #67 #68) and released as `v0.6.0`
-> ([PROJECT_KNOWLEDGE.md § Release 0.6.0](PROJECT_KNOWLEDGE.md#release-060-2026-12-19));
-> the live site is still `site-v0.5.2`, and `site-v0.6.0` follows the
-> gallery approval below. The website redesign
+> ([PROJECT_KNOWLEDGE.md § Release 0.6.0](PROJECT_KNOWLEDGE.md#release-060-2026-12-19)).
+> The library is bumped to 0.6.1 for `v0.6.1` (the #60 follow-ups and
+> `accuratum --version`, #74;
+> [§ Release 0.6.1](PROJECT_KNOWLEDGE.md#release-061-2026-12-19)), still
+> to be tagged; `web/pyproject.toml` stays 0.6.0 until the owner bumps
+> the site. The live site is still `site-v0.5.2`; the next site release
+> follows the gallery approval below. The website redesign
 > #50 is done (form, paper at the download step, A2; see
 > [PROJECT_KNOWLEDGE.md § Website redesign](PROJECT_KNOWLEDGE.md#website-redesign-issue-50-2026-12-19)).
 > **Left from it:** the owner approves the redrawn gallery

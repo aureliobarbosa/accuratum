@@ -2958,3 +2958,39 @@ amendments to [ADR-0017](adr/0017-project-folders-hold-their-own-images.md).
 - **Example projects** (`example-projects/*`) stay format 2, with
   bundled images only; `test_the_example_projects_load` keeps format 2
   loading honest. Rewriting them would add nothing.
+
+
+## Release 0.6.1 (2026-12-19)
+
+- **The library alone, this once.** The root `pyproject.toml` and
+  `uv.lock` say 0.6.1 (1740aec); `web/pyproject.toml` stays 0.6.0, by
+  the owner's decision, because the site gets its own bump in a later
+  step. That is a one-time departure from
+  [ADR-0008](adr/0008-version-numbers-and-release-tags.md)'s "a bump
+  edits both files". Until the site is bumped, `/api/health` on a local
+  run reports site 0.6.0 with library 0.6.1. The live site is still
+  `site-v0.5.2`.
+- **New since `v0.6.0`:** `--logo`/`--compass` given with `--project`
+  are saved in the folder (91ff031); project format 3, with custom images
+  at paths relative to the folder, while format 2 folders still load and
+  are saved back as 3 (f4530ca); `project.json` is written atomically;
+  `--regenerate` checks the folder's format version (see
+  [§ Images saved with --project](#images-saved-with---project-format-3-issue-60-follow-up-2026-12-19));
+  `accuratum --version` prints `accuratum 0.6.1` (#74, cb10baa).
+- **`--version`** is argparse's `version` action, next to `--help`
+  outside the topic groups. It reads `importlib.metadata.version`, so
+  `pyproject.toml` stays the only source of the number; the package has
+  no `__version__`. A non-empty argv never starts the wizard (ADR-0014).
+- **`example-projects/` left git** (c5b591a, owner). Its load test used
+  `iterdir()` at collection time and stopped the whole suite; it now
+  globs, so it skips while the folder is gone (c730c02). Format 2
+  loading is still tested by
+  `test_a_format_2_project_loads_and_is_saved_back_as_format_3`.
+- **Checks before the tag (local):** 636 library tests (1 skipped, the
+  example projects) and 340 website tests, ruff clean. The wheel was
+  built from a `git archive` of HEAD (the untracked
+  `fig/unb_basic_black.jpg` stays out; see § Release 0.6.0). It holds
+  `fig/compass_N.png`, `compass_S.png`, `logo.png` and `unb_basic.jpg`.
+  Installed on Python 3.12 in a fresh venv with an empty `HOME`:
+  `accuratum --version` printed `accuratum 0.6.1` and exited 0, and a
+  Brasília generation saved a project whose provenance says 0.6.1.
