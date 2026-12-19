@@ -3041,3 +3041,37 @@ owner's request came through the lead session.
   kept, since they are a library style.
 - **After 2026-12-21** the half-year in progress is December → June 2027;
   `--seed 34438` redraws it in the same styles.
+
+## Site release 0.6.1 (2026-12-19)
+
+- **The site catches up with the library:** `web/pyproject.toml` and
+  `uv.lock` say 0.6.1 (e5e9eee), for the tag `site-v0.6.1`. This ends
+  the one-time split of [§ Release 0.6.1](#release-061-2026-12-19); both
+  files carry one number again, as
+  [ADR-0008](adr/0008-version-numbers-and-release-tags.md) asks. No
+  `site-v0.6.0` was ever tagged.
+- **New on the site since the live `site-v0.5.2`**
+  (`git log site-v0.5.2..HEAD -- web/`), besides library 0.6.1:
+  - the landing phrase and the Draw buttons (#62, 30a0c25);
+  - the site address under every drawing (#38, 2356dc6);
+  - cookie-free usage counters as JSON log lines, with a log-based
+    metric and a dashboard (#54, 61d163f, 0308990, a620cd3, b6e1e4f;
+    [ADR-0016](adr/0016-usage-counted-from-log-lines-without-cookies.md));
+  - the redesign: Design, Images and Texts fieldsets, designs,
+    orientation, subtitle kinds (coordinates, months, solstices, none,
+    without the year), the paper chosen at the download step, A2 added
+    (#50, ae7f639 to a77eb3d);
+  - large uploads shrunk instead of refused (#39, e163483);
+  - the two PDF pages printed on one sheet, on a paper the visitor picks
+    (#37, 5e5488b, 96a2bc6;
+    [ADR-0010](adr/0010-paper-sizes-for-printed-pages.md));
+  - the gallery in random styles, Brasília fixed in black and grey
+    (#75, e418d9b, 196e6f7;
+    [ADR-0018](adr/0018-gallery-in-random-styles-brasilia-fixed.md)).
+- **After the deploy, the owner** runs the one-time `gcloud` steps of
+  [web/docs/USAGE.md](../web/docs/USAGE.md) (enable Monitoring, create
+  the `accuratum_usage` metric and the dashboard). Until then the events
+  are logged but not counted.
+- **Checks before the tag (local):** 640 library tests (1 skipped, the
+  example projects, removed right after) and 376 website tests, ruff
+  clean.
