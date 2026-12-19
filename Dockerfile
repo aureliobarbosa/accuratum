@@ -64,5 +64,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
 # PID 1 so it gets Cloud Run's SIGTERM. One uvicorn worker: the rate limit
 # and the computation cap live in its memory, and the half-years run in its
 # own process pool. The client IP comes from headers in app.py (_client).
+# No access log: it would print every visitor's IP; Cloud Run's request log
+# already records each request (ADR-0016).
 CMD ["sh", "-c", \
-     "exec uvicorn accuratum_web.app:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]
+     "exec uvicorn accuratum_web.app:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*' --no-access-log"]

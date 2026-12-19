@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -88,3 +89,11 @@ def test_a_broken_log_never_breaks_the_request(monkeypatch):
 
     monkeypatch.setattr("sys.stdout", Broken())
     record("download", format="svg")  # no exception
+
+
+def test_the_server_writes_no_access_log_so_the_app_logs_no_ip():
+    # uvicorn's access log would print each visitor's address (--proxy-headers
+    # reads it from X-Forwarded-For); Cloud Run's own request log covers requests.
+    dockerfile = (Path(__file__).parents[2] / "Dockerfile").read_text(encoding="utf-8")
+    cmd = dockerfile[dockerfile.index("CMD [") :]
+    assert "exec uvicorn" in cmd and "--no-access-log" in cmd
