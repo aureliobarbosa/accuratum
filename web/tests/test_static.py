@@ -486,3 +486,17 @@ def test_gallery_images_are_named_by_their_place():
     # The manifest's "name" (gallery.py): screen readers can't read the title inside the PNG.
     assert "entry.city" not in JS
     assert '$("#carousel-img").alt = entry.name' in JS
+
+
+# --- usage counters (issue #54, ADR-0016) -------------------------------------
+
+
+def test_each_download_link_sends_a_beacon_with_its_format_only():
+    # The downloads are blob: links, so the server learns of a click only
+    # from this beacon; its body is the format, nothing about the visitor.
+    for link, fmt in (("#download", "pdf"), ("#download-svg", "svg")):
+        assert re.search(rf'\$\("{link}"\)\.addEventListener\("click", \(\) => countDownload\("{fmt}"\)\)', JS), link
+    body = re.search(r"function countDownload\(.*?\n}", JS, re.S).group(0)
+    assert 'navigator.sendBeacon("api/download", format)' in body
+    assert "Storage" not in body
+    assert "document.cookie" not in JS  # localStorage holds only the chosen language, on the visitor's machine

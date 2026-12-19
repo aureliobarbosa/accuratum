@@ -1,5 +1,6 @@
 import base64
 import io
+import json
 import zipfile
 from datetime import datetime
 from importlib.metadata import version
@@ -243,3 +244,82 @@ def test_package_images_are_served(client, name, magic):
 def test_only_the_named_images_are_served(client):
     assert client.get("/api/image/..%2F..%2Fetc%2Fpasswd").status_code == 404
     assert client.get("/api/image/unknown").status_code == 404
+
+
+# --- usage counters (issue #54, ADR-0016) -------------------------------------
+
+
+def _events(out: str) -> list[dict]:
+    """The usage events in captured stdout; every line there must be one."""
+    return [json.loads(line) for line in out.splitlines()]
+
+
+def test_a_drawn_sundial_is_counted_without_place_or_texts(client, capsys):
+    capsys.readouterr()
+    assert client.post("/api/sundial", data=FORM).status_code == 200
+    out = capsys.readouterr().out
+    assert _events(out) == [
+        {
+            "severity": "INFO",
+            "event": "sundial_generated",
+            "lang": "pt-BR",
+            "paper": "a4",
+            "hemisphere": "S",
+            "lat_band": "15-30",
+        }
+    ]
+    for secret in (FORM["lat"], FORM["lon"], FORM["title0"], "testclient"):
+        assert secret not in out
+
+
+@pytest.mark.parametrize(
+    "make_app, reason",
+    [
+        (lambda: create_app(grid=FAST_GRID, workers=0, rate_limit=(0, 60.0)), "rate_limited"),
+        (lambda: create_app(grid=FAST_GRID, workers=0, timeout_seconds=0.01), "busy"),
+    ],
+)
+def test_a_refused_sundial_is_counted_with_its_reason(make_app, reason, capsys):
+    with TestClient(make_app()) as c:
+        capsys.readouterr()
+        assert c.post("/api/sundial", data=FORM).status_code in (429, 504)
+        assert _events(capsys.readouterr().out) == [{"severity": "INFO", "event": "sundial_refused", "reason": reason}]
+
+
+def test_an_invalid_sundial_is_counted_without_the_message(client, capsys):
+    capsys.readouterr()
+    assert client.post("/api/sundial", data={**FORM, "title0": "Casa da Ana" * 10}).status_code == 422
+    out = capsys.readouterr().out
+    assert _events(out) == [{"severity": "INFO", "event": "sundial_refused", "reason": "invalid"}]
+    assert "Casa da Ana" not in out
+
+
+@pytest.mark.parametrize("fmt", ["pdf", "svg"])
+def test_a_download_beacon_is_counted(client, capsys, fmt):
+    capsys.readouterr()
+    response = client.post("/api/download", content=fmt, headers={"content-type": "text/plain;charset=UTF-8"})
+    assert response.status_code == 204
+    assert _events(capsys.readouterr().out) == [{"severity": "INFO", "event": "download", "format": fmt}]
+
+
+@pytest.mark.parametrize("body", ["exe", "", "pdf; ip=1", "PDF"])
+def test_a_download_beacon_takes_only_a_known_format(client, capsys, body):
+    capsys.readouterr()
+    assert client.post("/api/download", content=body).status_code == 422
+    assert _events(capsys.readouterr().out) == []
+
+
+def test_a_download_beacon_is_tiny(client):
+    assert client.post("/api/download", content="pdf" + " " * 100).status_code == 413
+
+
+def test_download_beacons_are_rate_limited_per_client(capsys):
+    with TestClient(create_app(grid=FAST_GRID, workers=0, download_rate_limit=(1, 60.0))) as c:
+        assert c.post("/api/download", content="pdf").status_code == 204
+        assert c.post("/api/download", content="pdf").status_code == 429
+    assert len(_events(capsys.readouterr().out)) == 1
+
+
+def test_a_failing_log_never_fails_the_download_beacon(client):
+    with patch("accuratum_web.usage.print", side_effect=OSError("stdout closed"), create=True):
+        assert client.post("/api/download", content="svg").status_code == 204

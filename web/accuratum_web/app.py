@@ -4,6 +4,8 @@ One route does the work: ``POST /api/sundial`` takes the form of
 web/docs/UX.md and returns its two half-years as base64 PNGs, a PDF and a
 ZIP of two SVGs.
 ``GET /api/half-years`` lists the half-years the form can start from.
+``POST /api/download`` is a beacon that counts a click on a download link
+(issue #54, ADR-0016).
 """
 
 import asyncio
@@ -19,7 +21,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.datastructures import UploadFile
 
@@ -35,12 +37,16 @@ from accuratum_web.sundial import (
     make_sundial,
     upcoming_half_years,
 )
+from accuratum_web.usage import record, sundial_fields
 
 MAX_REQUEST_BYTES = 2 * MAX_IMAGE_BYTES + 64 * 1024  # two uploads plus the text fields
 TIMEOUT_SECONDS = 50.0  # under the 60 s of Cloud Run and Firebase Hosting
 WORKERS = 2  # one process per half-year
 MAX_CONCURRENT = 1  # sundials computed at once per instance (~260 MB each)
 RATE_LIMIT = (6, 600.0)  # sundials per client per 10 minutes
+DOWNLOAD_RATE_LIMIT = (60, 600.0)  # download beacons per client per 10 minutes
+DOWNLOAD_FORMATS = ("pdf", "svg")  # the beacon's whole body: one of these, nothing else
+MAX_BEACON_BYTES = 16
 STATIC_DIR = Path(__file__).parent / "static"
 # Package images the page shows: the form's default logo and compass, and the
 # project's logo on the landing page. Served from the package, not copied.
@@ -138,10 +144,12 @@ def create_app(
     timeout_seconds: float = TIMEOUT_SECONDS,
     max_concurrent: int = MAX_CONCURRENT,
     rate_limit: tuple[int, float] = RATE_LIMIT,
+    download_rate_limit: tuple[int, float] = DOWNLOAD_RATE_LIMIT,
 ) -> FastAPI:
     """``workers=0`` computes the two half-years one after the other, in the request's thread."""
     slots = threading.BoundedSemaphore(max_concurrent)
     limiter = RateLimiter(*rate_limit)
+    download_limiter = RateLimiter(*download_rate_limit)
     pool: dict[str, ProcessPoolExecutor] = {}
 
     @asynccontextmanager
@@ -209,6 +217,7 @@ def create_app(
     @app.post("/api/sundial")
     async def sundial(request: Request):
         if not limiter.allow(_client(request)):
+            record("sundial_refused", reason="rate_limited")
             return JSONResponse({"detail": "too many sundials; try again in a few minutes."}, status_code=429)
         async with request.form(max_files=2, max_fields=20) as form:
             uploads = {}
@@ -218,18 +227,37 @@ def create_app(
             try:
                 sundial_request = _request_from_form(form, uploads)
             except ValueError as exc:
+                record("sundial_refused", reason="invalid")
                 return JSONResponse({"detail": str(exc)}, status_code=422)
         try:
             result = await asyncio.wait_for(run_in_threadpool(compute, sundial_request), timeout_seconds)
         except ValueError as exc:
+            record("sundial_refused", reason="invalid")
             return JSONResponse({"detail": str(exc)}, status_code=422)
         except (asyncio.TimeoutError, Busy):
+            record("sundial_refused", reason="busy")
             return JSONResponse({"detail": "the server is busy; try again in a minute."}, status_code=504)
+        record("sundial_generated", **sundial_fields(sundial_request))
         return {
             "pngs": [base64.b64encode(png).decode("ascii") for png in result.pngs],
             "pdf": base64.b64encode(result.pdf).decode("ascii"),
             "svg_zip": base64.b64encode(result.svg_zip).decode("ascii"),
         }
+
+    @app.post("/api/download")
+    async def download(request: Request):
+        # The page's navigator.sendBeacon on a download link: the body is the
+        # format and nothing else. The downloads themselves are blob: links
+        # built in the browser, so without this the server never sees them.
+        if int(request.headers["content-length"]) > MAX_BEACON_BYTES:  # set, by limit_request_size
+            return JSONResponse({"detail": "request too large."}, status_code=413)
+        if not download_limiter.allow(_client(request)):
+            return JSONResponse({"detail": "too many downloads counted."}, status_code=429)
+        fmt = (await request.body()).decode("utf-8", "replace")
+        if fmt not in DOWNLOAD_FORMATS:
+            return JSONResponse({"detail": f"format must be one of {', '.join(DOWNLOAD_FORMATS)}."}, status_code=422)
+        record("download", format=fmt)
+        return Response(status_code=204)
 
     app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")
     return app

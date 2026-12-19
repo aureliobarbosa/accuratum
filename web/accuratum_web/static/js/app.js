@@ -358,6 +358,16 @@ function setDownload(selector, base64, type, filename) {
   return url;
 }
 
+// Counts a click on a download link (issue #54, ADR-0016). The body is the
+// format and nothing else: no cookie, no id. The download never waits for it.
+function countDownload(format) {
+  try {
+    navigator.sendBeacon("api/download", format);
+  } catch {
+    // an old browser without sendBeacon: the download still happens
+  }
+}
+
 function showResult(result, title, pages) {
   state.result = result;
   state.resultPages = pages;
@@ -502,6 +512,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#search-form").addEventListener("submit", search);
   $("#to-details").addEventListener("click", () => (location.hash = "#/details"));
   form().addEventListener("submit", generate);
+  $("#download").addEventListener("click", () => countDownload("pdf"));
+  $("#download-svg").addEventListener("click", () => countDownload("svg"));
   form().addEventListener("input", (event) => {
     const name = event.target.name || "";
     if (/^(sub)?title[01]$/.test(name)) edited.add(name);
