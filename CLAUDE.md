@@ -177,7 +177,7 @@ recomputing. The decisions behind it are ADRs 0002–0004 and 0007.
 | `core/plot.py`, `core/metadata.py`, `core/hints.py` | `Plot`/`Polyline`/`Label` data (labels may be `hidden`; the plot carries the title and subtitle texts); metadata contract; `RenderHints` and overlays |
 | `projections/accuratum.py` | `project(alt, az, plumb_length)`, the plug-in point for other sundial types |
 | `defaults/labels.py`, `defaults/placement.py`, `defaults/titles.py` | Which labels exist; the collision/placement heuristic (suppressed → `hidden`); the default title and subtitle texts |
-| `renderers/matplotlib_backend.py` | `render(plot, hints)`: one matplotlib figure; the output extension picks PNG, PDF or SVG |
+| `renderers/matplotlib_backend.py` | `render(plot, hints)`: one matplotlib figure; `save(fig, fname, paper=)`: the extension picks PNG, PDF or SVG, `paper` an exact landscape sheet (ADR-0010) |
 | `cli.py`, `location.py` | All I/O: argv, project folders, geocoding (Nominatim), timezone lookup, current time, file output |
 | `web/accuratum_web/sundial.py` | The website's trust boundary: one request → both half-years → two PNGs + a two-page PDF |
 | `web/accuratum_web/app.py`, `static/` | FastAPI (`POST /api/sundial`, limits, CSP) and the page (plain JS, `locales/*.json`) |

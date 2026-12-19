@@ -2216,3 +2216,34 @@ direction).
   "failed" message. The page checks only type and the 2 MB size before
   sending, not pixels; if another server-side image limit is ever added,
   give it a localized client-side check too.
+
+## PDF pages of different sizes (issue #37, 2026-12-19)
+
+- **Cause:** every save used `bbox_inches="tight"`, so a page is the
+  drawing's extent, labels, scale bars and overlays included. On the site
+  each half-year was its own page size: Brasília 537.8 × 303.2 and
+  542.7 × 299.8 pt, London 519.6 × 404.3 and 519.6 × 408.1 pt,
+  60° S 461.5 × 402.5 and 460.6 × 398.9 pt (2026, period 0).
+- **Fix:** `matplotlib_backend.save(fig, fname, paper=...)`
+  ([ADR-0010](adr/0010-paper-sizes-for-printed-pages.md)). With a paper,
+  `fit_to_paper` measures the tight box, scales the figure size and every
+  point size (text, line widths, markers, dashes through
+  `lines.scale_dashes`, scatter areas by the square) by
+  `min((W − 2m)/w, (H − 2m)/h)`, and saves with `bbox_inches` set to the
+  sheet centred on the drawing. Then it scales everything back, so the
+  site saves one figure as a tight PNG, a tight SVG and a sheet PDF.
+  A4 factor: about 1.46 for Brasília (width-bound), 1.33 for London
+  (height-bound).
+- **The site** sends `paper` (`a4`, `a3`, `letter`; default `a4`) from a
+  "PDF paper" dropdown in the details form's shared fieldset. Its PNG
+  previews and SVGs are unchanged. The CLI has `--paper` (default: tight,
+  as before). Paper isn't saved in `project.json`.
+- **Traps:** the area outside the figure (a sheet wider than the scaled
+  figure) is white in PNG and blank in PDF, tested on the PNG corners.
+  matplotlib truncates PNG pixel sizes (A4 at 50 dpi: 584, not 585 px).
+  The site keeps `dpi="figure"` for its PDF and SVG, which sets the
+  resolution of the embedded logo and compass; `save` passes it through.
+- **Checked visually** by saving the PDF path as PNG (no PDF rasterizer
+  in the dev container): `agent-out/issue37-*.png`.
+- Commits 0439e9a (library), c9dddc7 (CLI), 5e5488b (site PDF),
+  96a2bc6 (dropdown).

@@ -113,6 +113,9 @@ can be worked out automatically.
   like "June 2026 → December 2026". The server lists them (`GET /api/half-years`), with their local
   start and end dates, because it knows the place's timezone and the
   solstices;
+- **PDF paper**: a dropdown of A4 (the default), A3 and US Letter
+  (issue #37). Both PDF pages are that sheet, landscape, with the drawing
+  scaled to fit; the PNG previews and SVGs stay cropped to the drawing;
 - **line colors**: a "Line colors" label over two `<input type="color">`
   pickers side by side, each captioned below with what it colors, "Date
   line" and "Hour line" (the `dayline_color` and `hourline_color` fields),

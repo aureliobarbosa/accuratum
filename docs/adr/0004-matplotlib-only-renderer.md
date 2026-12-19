@@ -1,6 +1,10 @@
 # ADR-0004: matplotlib is the only renderer
 
 - **Status:** Accepted (2026-09-29; recorded 2026-12-19)
+- **Amended 2026-12-19:** a page can be a standard sheet (A4, Letter…),
+  the drawing scaled to fit inside matplotlib
+  ([ADR-0010](0010-paper-sizes-for-printed-pages.md)); other sizes are
+  still scaled at print.
 - **Issue:** PLAN Step 2 (dropped)
 
 ## Context

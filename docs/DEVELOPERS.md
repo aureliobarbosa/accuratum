@@ -67,6 +67,11 @@ accuratum --lat-long=-15.78,-47.92 --no-label-line-color
 # Vector output (.svg or .pdf) that a print shop can scale to any panel size
 accuratum --lat-long=-15.78,-47.92 --output panel.svg
 
+# On a sheet of paper, landscape, the drawing scaled to fit within 10 mm
+# margins (a0-a4, letter, legal, tabloid; any format). Without --paper the
+# page is cropped to the drawing
+accuratum --lat-long=-15.78,-47.92 --output brasilia.pdf --paper a4
+
 # Hand-edit labels in <folder>/project.json, then render without recomputing
 accuratum --project lat-15.78_lon-47.92_2026_p0 --output clock.svg
 
