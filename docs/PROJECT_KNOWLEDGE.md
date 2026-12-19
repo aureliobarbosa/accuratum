@@ -2367,3 +2367,42 @@ direction).
   guarantee for 15, 30, 60 and 180.
 - The website keeps its fixed 20-min grid (ADR-0007); offering 15/20/30/60
   there is #50.
+
+## North up (issue #51, 2026-12-19)
+
+- **Decision** in [ADR-0013](adr/0013-north-up-is-south-up-turned-180.md):
+  `SundialSpec.orientation` = `"south_up"` (default) | `"north_up"`;
+  north up is `(x, y) → (−x, −y)` in `project(..., north_up=True)`;
+  `--orientation {south-up,north-up}` in "Geometry and grid". Commits
+  3f064ec (spec, projection), 98aadc9 (compass), 9ce9dd2 (CLI).
+- **Old projects stay valid.** `spec_hash` drops `orientation` when it is
+  the default, so a south-up spec hashes as in 0.5.2
+  (`SAMPLE_SPEC_HASH_0_5_2` pins it in `tests/core/test_spec.py`), and a
+  `project.json` without the field loads as south up. The field is always
+  written, so `"orientation": "north_up"` + `--regenerate` works by hand.
+- **Labels needed no change.** Placement already reads sides from the
+  geometry (ADR-0006), and every check in it (text boxes, anchor
+  tolerances, the plumb mark, Liang–Barsky) is symmetric under a point
+  reflection, so the north-up labels are the south-up ones turned, label
+  for label, same `hidden` flags (`test_north_up_labels_turn_with_the_drawing`,
+  Planaltina and London). **Exception:** a line of one sample (an hour line
+  barely above the cut on a coarse grid) has `ys[0] == ys[-1]`, so its
+  start label goes below and its end label above in both orientations; the
+  pair is the same, the selectors swap. Both are hidden in practice.
+- **Compass.** The owner's untracked drafts `fig/compass_N.png` and
+  `fig/compass_S.png` (3840 px, ~230 kB, like `rosa.png`) are the same rose
+  with a black letter; `rosa.png` has a navy S. `compass_N.png` was copied
+  unchanged to `fig/compass_north_up.png` (the bundled N-up rose);
+  `rosa.png` stays the S-up default. `compass_S.png` looks like its
+  intended black-S replacement, which would make the pair match; left to
+  the owner. uv_build ships every file under `accuratum/`, so a wheel
+  built from a working tree also ships untracked images there.
+- **Regenerate swaps a bundled compass** (`matching_compass`): editing the
+  orientation by hand would otherwise leave an S-up rose over a north-up
+  drawing. Any other compass image is the user's and stays.
+- **Checked visually:** Brasília and London, 2026 p0, both ways. North up
+  puts the morning hours on the left (west, where the morning shadow
+  falls), the dial north of the plumb at London, and the N of the compass
+  up; header, scale bars and plumb mark unchanged.
+- **Not done:** the website (ADR-0007) keeps south up until #50; the
+  default folder name doesn't carry the orientation.

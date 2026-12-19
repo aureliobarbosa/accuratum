@@ -27,8 +27,9 @@ against Precision Sundial's dial for the same place, found it.
 - Project folders from ≤ 0.5.1 keep the mirrored geometry and pass the
   stale-spec check ([ADR-0003](0003-project-folder-format.md)); they need
   `--regenerate`.
-- North up would be one more 180° turn plus an N-up compass (#51), a
-  rotation, so it doesn't conflict with this ADR.
+- North up is one more 180° turn plus an N-up compass, a rotation, so it
+  doesn't conflict with this ADR; see
+  [ADR-0013](0013-north-up-is-south-up-turned-180.md) (#51).
 - A lock-down test of legacy output must not overrule a sign it already
   doubts.
 

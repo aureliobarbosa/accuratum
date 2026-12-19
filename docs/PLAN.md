@@ -263,4 +263,6 @@ See [PROJECT_KNOWLEDGE.md § Speed: issue #34](PROJECT_KNOWLEDGE.md#speed-issue-
 ## Backlog
 
 Moved to [GitHub issues](https://github.com/aureliobarbosa/accuratum/issues)
-(#43): #53–#63, and north up or south up in #51.
+(#43): #53–#63. North up or south up (#51) is done in the library and CLI
+([ADR-0013](adr/0013-north-up-is-south-up-turned-180.md)); the site
+exposes it in #50.

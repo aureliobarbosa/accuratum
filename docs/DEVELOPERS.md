@@ -61,6 +61,10 @@ accuratum "belem, brazil" --title "Belém do Pará" --subtitle "Praça da Repúb
 # es and fr; hour labels (7h) are the same in every language
 accuratum --lat-long=40.71,-74.01 --label-lang en
 
+# North up, as many textbooks draw it: the same dial turned 180° (east on
+# the right), with an N-up compass. The default is south-up (west on the right)
+accuratum --lat-long=-15.78,-47.92 --orientation north-up
+
 # Date and hour labels take the color of their lines; this draws them black
 accuratum --lat-long=-15.78,-47.92 --no-label-line-color
 
@@ -88,7 +92,7 @@ Each run saves a folder (`--project-dir` sets it; an existing one is only
 overwritten with `--force`):
 
 - `project.json` — short and hand-editable: the `spec` (location, year,
-  period, grid, ...), the `render` settings (font size, colors, logo and
+  period, grid, `orientation`, ...), the `render` settings (font size, colors, logo and
   compass), the `title` and `subtitle` (`""` leaves one out), the
   `label_lang` the labels were written in, and the `labels`, one
   per line. Move a label by editing `x`/`y`;

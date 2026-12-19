@@ -174,7 +174,7 @@ recomputing. The decisions behind it are ADRs 0002–0004 and 0007.
 
 | Module | Responsibility |
 |---|---|
-| `core/spec.py` | `SundialSpec` (Location, TimeFrame, GridConfig, year/period), its JSON dict round-trip, `spec_hash` |
+| `core/spec.py` | `SundialSpec` (Location, TimeFrame, GridConfig, year/period, orientation S/N up), its JSON dict round-trip, `spec_hash` |
 | `core/project.py`, `core/project_io.py` | `Project` (spec + plot + render + provenance); `save_project` / `load_project` for a folder, with the stale-spec checks |
 | `core/astronomy.py`, `core/timegrid.py` | Sun alt/az, sunrise/sunset, day- and hour-line time grids (NaT below the horizon cut) |
 | `core/builder.py` | `build_plot(spec) -> Plot`: grids → projection → metadata → default labels |

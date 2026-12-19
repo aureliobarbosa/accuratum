@@ -51,3 +51,4 @@ Don't write one for a bug fix, a measurement or a trap. Those go to
 | [0010](0010-paper-sizes-for-printed-pages.md) | A page can be a standard landscape sheet (`--paper`); the site's PDF always is | Accepted |
 | [0011](0011-cli-grid-flags-name-what-they-space.md) | CLI grid flags say what they space (`--dayline-spacing`, ...); old names are hidden aliases; `GridConfig` keeps its names | Accepted |
 | [0012](0012-hourline-spacing-divides-the-hour.md) | The hour-line spacing (`time_step_minutes`) divides 60 or is whole hours, so labels sit on the hour | Accepted |
+| [0013](0013-north-up-is-south-up-turned-180.md) | North up (`SundialSpec.orientation`) is the south-up drawing turned 180°, with an N-up compass | Accepted |
