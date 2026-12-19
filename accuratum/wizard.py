@@ -248,7 +248,7 @@ def run_wizard(ask: Ask = input, say: Say = print, run: Callable[[list[str]], in
         say("The same, without the wizard:")
         for argv in argvs:
             say("  " + shlex.join(["accuratum", *argv]))
-        if not _yes(ask, say, "Draw it now? It takes a minute or two.", True):
+        if not _yes(ask, say, "Draw it now?", True):
             say("Run the command above when you're ready.")
             return 0
     except (EOFError, KeyboardInterrupt, _Cancelled):
