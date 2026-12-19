@@ -1,16 +1,21 @@
 # Accuratum — project knowledge
 
-What has been learned and decided, and why. **This is not a history**: the
-chronology is in `git log`. What lives here is the *why* — the alternative that
-was dropped, the trap that shaped the current design — tagged with the commits
-that carried it out, so `git show <hash>` gives the detail.
+A log of what was found while building the project: findings,
+measurements, traps and lessons, one dated section per step or issue,
+tagged with the commits that carried them out, so `git show <hash>` gives
+the detail. The chronology itself is in `git log`.
+
+**Since 2026-12-19 this file takes no new decisions.** Decisions and
+contracts are ADRs in [adr/](adr/README.md)
+([ADR-0001](adr/0001-record-decisions-as-adrs.md)). The decisions recorded
+below before that date still hold unless an ADR supersedes them; the most
+load-bearing ones were extracted as ADRs 0002–0009, which link back here.
+New findings, traps and lessons are still appended here, one section per
+issue, in the commit that closes it.
 
 Don't read it whole: grep for the area you are touching. What is still to be
-done is in [PLAN.md](PLAN.md); the one-line summary of the rules is in
+done is in [PLAN.md](PLAN.md) and the GitHub issues; how to work is in
 [CLAUDE.md](../CLAUDE.md).
-
-When a PLAN step closes, its findings, traps and commits move here in the same
-commit that shrinks the step in PLAN.md.
 
 ---
 

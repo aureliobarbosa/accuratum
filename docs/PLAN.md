@@ -7,9 +7,10 @@
 > collaborators' meeting and the paper.
 
 This file holds only what is **still to do**. When a step closes, it shrinks
-here to one line per decision plus a pointer. The detail (findings, traps,
-commits) moves to [PROJECT_KNOWLEDGE.md](PROJECT_KNOWLEDGE.md) in the same
-commit. Working rules are in [CLAUDE.md](../CLAUDE.md).
+here to one line per decision plus a pointer. In the same commit, its
+decisions become ADRs in [adr/](adr/README.md) and its findings, traps and
+commits go to [PROJECT_KNOWLEDGE.md](PROJECT_KNOWLEDGE.md). Working rules
+are in [CLAUDE.md](../CLAUDE.md).
 
 ## Long-term goals
 
