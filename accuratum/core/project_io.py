@@ -12,7 +12,10 @@ On load:
 - a ``project.json`` without ``title``/``subtitle`` (saved before they
   existed) gets the default texts;
 - one without ``label_lang`` (saved before issue #18) gets the default
-  language. Its saved label texts are kept as they are.
+  language. Its saved label texts are kept as they are;
+- an older format ``version`` (2) loads as it is and is saved back as
+  :data:`~accuratum.core.project.PROJECT_VERSION`; a newer one, written by
+  a newer accuratum, is refused (:func:`read_project_json`).
 
 The folder is self-contained (issue #60, ADR-0017). An overlay image is
 stored in ``project.json`` in one of three forms:
@@ -103,20 +106,13 @@ def load_project(directory: str | Path) -> Project:
     Raises:
         StaleProjectError: If the spec was edited after its geometry was
             computed, or the ``npz`` belongs to another spec.
-        ValueError: If the project declares a newer format version, its
+        ValueError: If a newer accuratum saved the project, its
             spec is malformed or out of bounds, or an image path leads out
             of *directory*.
         FileNotFoundError: If there is no ``project.json``.
     """
     directory = Path(directory)
-    data = json.loads((directory / PROJECT_FILE).read_text(encoding="utf-8"))
-    version = data.get("version", PROJECT_VERSION)
-    if version > PROJECT_VERSION:
-        raise ValueError(
-            f"project in {directory} declares version {version}; this build only "
-            f"understands up to {PROJECT_VERSION}. Upgrade the package."
-        )
-
+    data = read_project_json(directory)
     spec = spec_from_dict(data["spec"])
     expected = spec_hash(spec)
     if data.get("spec_hash") != expected:
@@ -147,6 +143,26 @@ def load_project(directory: str | Path) -> Project:
     if not dataset.is_file():
         _save_dataset(project, directory)
     return project
+
+
+def read_project_json(directory: str | Path) -> dict[str, Any]:
+    """The parsed ``project.json`` of *directory*, once its format version is known to be readable.
+
+    Older versions are read as they are (the loaders fill in what they
+    lack); :func:`save_project` writes :data:`PROJECT_VERSION`.
+
+    Raises:
+        ValueError: If the file is not JSON, or a newer accuratum saved it.
+        FileNotFoundError: If there is no ``project.json``.
+    """
+    data = json.loads((Path(directory) / PROJECT_FILE).read_text(encoding="utf-8"))
+    version = data.get("version", PROJECT_VERSION)
+    if version > PROJECT_VERSION:
+        raise ValueError(
+            f"this project was saved by a newer accuratum (format {version}; this one reads up to "
+            f"{PROJECT_VERSION}). Upgrade accuratum (pip install -U accuratum)."
+        )
+    return data
 
 
 def _write_atomically(path: Path, text: str) -> None:

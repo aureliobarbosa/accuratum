@@ -1231,6 +1231,35 @@ def test_regenerate_with_a_logo_saves_it(tmp_path):
     assert _logo(tmp_path) == "images/logo.png"
 
 
+@pytest.mark.parametrize("extra", [["--regenerate"], ["--logo", "accuratum:fig/logo.png"]])
+def test_a_format_2_project_is_upgraded_to_3_when_written_back(tmp_path, extra):
+    from accuratum.cli import main
+
+    _generate()
+    _set_version(tmp_path / AUTO_DIR, 2)
+    assert main(["--project", AUTO_DIR, *extra]) == 0
+    assert json.loads((tmp_path / AUTO_DIR / PROJECT_FILE).read_text())["version"] == 3
+
+
+@pytest.mark.parametrize("extra", [[], ["--regenerate"], ["--logo", "accuratum:fig/logo.png"]])
+def test_a_project_from_a_newer_accuratum_is_refused_and_left_alone(tmp_path, extra):
+    from accuratum.cli import main
+
+    _generate()
+    _set_version(tmp_path / AUTO_DIR, 4)
+    before = (tmp_path / AUTO_DIR / PROJECT_FILE).read_text()
+    with pytest.raises(SystemExit, match="newer accuratum .* Upgrade accuratum"):
+        main(["--project", AUTO_DIR, *extra])
+    assert (tmp_path / AUTO_DIR / PROJECT_FILE).read_text() == before
+    assert not (tmp_path / AUTO_DIR / (PROJECT_FILE + ".bak")).exists()
+
+
+def _set_version(folder, version):
+    data = json.loads((folder / PROJECT_FILE).read_text())
+    data["version"] = version
+    (folder / PROJECT_FILE).write_text(json.dumps(data))
+
+
 def test_image_help_says_what_project_saves():
     help_text = " ".join(build_parser().format_help().split())
     assert "With --project, --logo and --compass are saved in the project" in help_text

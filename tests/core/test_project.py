@@ -166,14 +166,36 @@ def test_dataset_from_another_spec_is_rejected(tmp_path):
         load_project(tmp_path / "a")
 
 
+def _set_version(folder, version):
+    path = folder / PROJECT_FILE
+    data = json.loads(path.read_text())
+    data["version"] = version
+    path.write_text(json.dumps(data))
+
+
+def test_projects_are_saved_as_format_3(tmp_path):
+    save_project(_project(), tmp_path)
+    assert json.loads((tmp_path / PROJECT_FILE).read_text())["version"] == 3
+
+
 def test_future_version_is_rejected(tmp_path):
     save_project(_project(), tmp_path)
-    path = tmp_path / PROJECT_FILE
-    data = json.loads(path.read_text())
-    data["version"] = 999
-    path.write_text(json.dumps(data))
-    with pytest.raises(ValueError, match="version"):
+    _set_version(tmp_path, 4)
+    with pytest.raises(ValueError, match=r"newer accuratum \(format 4; this one reads up to 3\)\. Upgrade accuratum"):
         load_project(tmp_path)
+
+
+def test_a_format_2_project_loads_and_is_saved_back_as_format_3(tmp_path):
+    save_project(_project(), tmp_path)
+    _set_version(tmp_path, 2)
+    save_project(load_project(tmp_path), tmp_path)
+    assert json.loads((tmp_path / PROJECT_FILE).read_text())["version"] == 3
+
+
+@pytest.mark.parametrize("folder", sorted((Path(__file__).parents[2] / "example-projects").iterdir()))
+def test_the_example_projects_load(folder):
+    project = load_project(folder)
+    assert project.plot.polylines and project.plot.labels
 
 
 def test_missing_dataset_is_rebuilt_and_labels_kept(tmp_path):

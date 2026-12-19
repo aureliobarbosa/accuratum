@@ -23,7 +23,14 @@ from accuratum.core.spec import SundialSpec, spec_hash, spec_to_dict
 from accuratum.defaults.labels import DEFAULT_LABEL_LANG
 
 PROJECT_FORMAT = "accuratum-project"
-PROJECT_VERSION = 2
+PROJECT_VERSION = 3
+"""The ``version`` of ``project.json`` this build writes, and the newest it reads.
+
+3 (after 0.6.0): custom images live in the folder, at paths relative to it
+(ADR-0017), and ``--project DIR --logo X`` saves the new image there.
+2: labels as plain data (ADR-0003). A version 2 folder loads as it is and
+is written back as 3 the next time it is saved.
+"""
 LABEL_DECIMALS = 4
 
 

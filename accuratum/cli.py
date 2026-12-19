@@ -14,7 +14,6 @@ Two modes:
 """
 
 import argparse
-import json
 import math
 import os
 import re
@@ -34,7 +33,14 @@ from accuratum.core.builder import build_plot
 from accuratum.core.hints import LINE_STYLES, RenderHints
 from accuratum.core.plot import Plot
 from accuratum.core.project import Project, hints_from_dict
-from accuratum.core.project_io import PROJECT_FILE, StaleProjectError, images_found_in, load_project, save_project
+from accuratum.core.project_io import (
+    PROJECT_FILE,
+    StaleProjectError,
+    images_found_in,
+    load_project,
+    read_project_json,
+    save_project,
+)
 from accuratum.core.spec import (
     DAY_STEP_RANGE,
     DEFAULT_ORIENTATION,
@@ -790,11 +796,12 @@ def _regenerate(
     (an absolute path saved before issue #60).
 
     Raises:
-        ValueError: If the saved spec is malformed or out of bounds, or an
-            image path leads out of the folder.
+        ValueError: If a newer accuratum saved the project, the saved spec
+            is malformed or out of bounds, or an image path leads out of the
+            folder.
         SystemExit: If an overlay image is missing.
     """
-    data = json.loads((folder / PROJECT_FILE).read_text(encoding="utf-8"))
+    data = read_project_json(folder)
     label_lang = label_lang or data.get("label_lang", DEFAULT_LABEL_LANG)
     spec = spec_from_dict(data["spec"])
     old_title, old_subtitle = default_title(spec), default_subtitle(spec)
