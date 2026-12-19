@@ -1,8 +1,11 @@
 # Accuratum — what's left to do
 
-> **Status (2026-12-19):** Steps 0–5.5, 7 and 8 are closed; the live
-> release is 0.5.2. The library/CLI phase is done (#37 #39 #40 #41 #46
-> #47 #48 #49 #51 #52 #60 #65 #67 #68), not yet released. The website redesign
+> **Status (2026-12-19):** Steps 0–5.5, 7 and 8 are closed. The
+> library/CLI phase is done (#37 #39 #40 #41 #46 #47 #48 #49 #51 #52 #60
+> #65 #67 #68) and released as `v0.6.0`
+> ([PROJECT_KNOWLEDGE.md § Release 0.6.0](PROJECT_KNOWLEDGE.md#release-060-2026-12-19));
+> the live site is still `site-v0.5.2`, and `site-v0.6.0` follows the
+> gallery approval below. The website redesign
 > #50 is done (form, paper at the download step, A2; see
 > [PROJECT_KNOWLEDGE.md § Website redesign](PROJECT_KNOWLEDGE.md#website-redesign-issue-50-2026-12-19)).
 > **Left from it:** the owner approves the redrawn gallery

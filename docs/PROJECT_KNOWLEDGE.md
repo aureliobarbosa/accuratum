@@ -2867,3 +2867,57 @@ Commit 9c832a9; the contract is
   used a non-existent `logo.png`; save now copies custom images, so it
   uses a bundled path.
 
+
+## Release 0.6.0 (2026-12-19)
+
+- **Library first, site later**, as 0.4.0: `v0.6.0` is tagged on its own
+  (owner's decision); `site-v0.6.0` waits. Both `pyproject.toml` files say
+  0.6.0 (ADR-0008: a bump edits both and the lock, edfd289), so the next
+  site deploy needs no bump. Until then the live site is `site-v0.5.2`.
+- **Why a minor bump:** new CLI options and renamed flags (the old names
+  still work, with a warning), a new spec field (`orientation`), project
+  folders that hold their own images, and a horizon cut that is no
+  longer fixed.
+- **CLI:** the wizard (`--wizard`, `-i`, or a bare run in a terminal,
+  #49, ADR-0014); every option described in `--help` (#41) and grouped by
+  topic with examples (#46); grid flags named after what they space
+  (`--dayline-spacing`, `--dayline-points`, `--hourline-spacing`,
+  `--hourline-sampling`; #48, ADR-0011); `--paper` (#37, ADR-0010);
+  `--orientation south-up|north-up` with the all-black `compass_S.png` /
+  `compass_N.png` roses (#51, ADR-0013); `--min-sun-altitude` from 10° to
+  30° (#40, ADR-0015); `--footer` (#38); an unknown `--timezone` is a
+  usage error (#68); hour-line spacings must divide the hour (#47,
+  ADR-0012).
+- **Library:** docstrings everywhere, enforced by ruff pydocstyle (#67);
+  portable project folders that copy custom images into `images/` (#60,
+  ADR-0017); the expected astropy warnings silenced where the library
+  calls astropy (#65); a test guarding that `core/` never imports
+  matplotlib (#56); the outdated notebooks deleted (#57); subtitle kinds
+  (coordinates, months, solstices, none) without the year (#50).
+- **Process:** decisions as ADRs (#42), the backlog and unfinished tasks
+  moved to GitHub issues with a label scheme (#43–#45), DEVELOPERS.md
+  rewritten for 0.6 (#52).
+- **Committed but not deployed, for `site-v0.6.0`:** the redesign (#50:
+  Design, Images and Texts fieldsets, designs, orientation, subtitle
+  kinds, paper chosen at the download, A2), the paper picker and the
+  two-page PDF printed on one sheet (#37), large uploads shrunk instead of
+  refused (#39), the landing phrase and Draw buttons (#62), the site
+  address under every drawing (#38), the cookie-free usage counters (#54).
+  Before that tag: the owner approves the redrawn gallery and it is
+  committed (the #9 trap). After the deploy: the one-time `gcloud` steps
+  of `web/docs/USAGE.md`.
+- **Checks before the tag (local):** 612 library and 340 website tests,
+  ruff clean. The wheel was built from a `git archive` of HEAD, because
+  `uv_build` packs every file under `accuratum/`, tracked or not: a build
+  in the working tree picked up the untracked `fig/unb_basic_black.jpg`.
+  CI builds from a clean checkout, so the release is safe. The wheel holds
+  `fig/compass_N.png`, `compass_S.png`, `logo.png`, `unb_basic.jpg`, no
+  `rosa.png` (only a legacy alias in `defaults/overlays.py` maps old
+  projects' `accuratum:fig/rosa.png` to `compass_S.png`). Installed on
+  Python 3.12 in a fresh venv with an empty `HOME`: `--help`, a Brasília
+  project, an A4 PDF from it (842×595 pt), north-up, and CI's own smoke
+  command all ran; nothing was downloaded.
+- **Trap: CI's smoke test still uses `--line-points` and `--time-step`.**
+  They are deprecated aliases now, so it passes with two warnings. Only
+  the owner edits `ci.yml`; switch it to `--dayline-points` and
+  `--hourline-spacing` before the aliases are removed.
