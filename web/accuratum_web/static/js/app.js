@@ -307,7 +307,7 @@ async function generate(event) {
   data.set("lon", state.place.lon);
   data.set("year", pages[0].year); // the first page; the server adds the next half-year
   data.set("period", pages[0].period);
-  for (const name of ["dayline_color", "hourline_color", "title0", "subtitle0", "title1", "subtitle1"]) {
+  for (const name of ["paper", "dayline_color", "hourline_color", "title0", "subtitle0", "title1", "subtitle1"]) {
     data.set(name, f[name].value);
   }
   data.set("lang", I18N.lang); // the date labels follow the page's language

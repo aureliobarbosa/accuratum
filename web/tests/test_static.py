@@ -332,6 +332,26 @@ def test_the_sundial_request_sends_the_page_language():
     assert 'data.set("lang", I18N.lang)' in body
 
 
+# --- the PDF's paper (issue #37) ---------------------------------------------------
+
+
+def test_the_paper_dropdown_offers_the_sites_papers_a4_first():
+    from accuratum_web.sundial import DEFAULT_PAPER, PAPERS
+
+    details = re.search(r'<section id="view-details".*?</section>', HTML, re.S).group(0)
+    select = re.search(r'<select name="paper"[^>]*>(.*?)</select>', details, re.S)
+    assert select, "no paper dropdown in the details form"
+    assert re.findall(r'<option value="([^"]+)"', select.group(1)) == list(PAPERS)
+    assert PAPERS[0] == DEFAULT_PAPER  # the first option is the one shown
+    assert 'data-i18n="details.paper"' in details
+
+
+def test_the_sundial_request_sends_the_paper():
+    body = re.search(r"async function generate\(.*?\n}", JS, re.S).group(0)
+    names = re.search(r"for \(const name of \[(.*?)\]\)", body).group(1)
+    assert '"paper"' in names
+
+
 # --- the first half-year (issue #5) ---------------------------------------------
 
 
