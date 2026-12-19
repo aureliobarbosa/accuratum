@@ -32,6 +32,8 @@ for a library that other sundial types can plug into.
   same public API.
 - A fix that touches what is drawn belongs in `core/` or `defaults/`; a
   fix in the renderer is a fix of *how* it is drawn.
+- The no-matplotlib rule is enforced by `tests/core/test_no_matplotlib.py`
+  (#56): a static scan of `core/` plus a fresh-interpreter import check.
 
 ## Alternatives considered
 

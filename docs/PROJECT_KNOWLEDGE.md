@@ -134,6 +134,16 @@ Resolved by Step 1: the hand-edit round trip, and whether `dx/dy` moves both
 endpoints (each endpoint is now its own label). The Inkscape check moved to
 PLAN Step 2 (dropped with the SVG backend), and the matplotlib guard test is issue #56.
 
+**The guard test (#56, 2026-12-19):** `tests/core/test_no_matplotlib.py`
+enforces the rule two ways. A static AST scan of `accuratum/core/**/*.py`
+catches a direct `import matplotlib` even inside a function the import
+never runs; a fresh interpreter (`subprocess`, so pytest's own imports
+don't leak in) imports every module found by `pkgutil.walk_packages` and
+checks `sys.modules`, which catches indirect imports. New modules are
+covered without editing the test. Both passed on the first run; a planted
+import made both fail. A ruff `TID251` ban was not added: the scan does
+the same and the subprocess check covers what lint can't.
+
 ## Project folders and editable labels
 
 PLAN Step 1, 2026-09-28. Commits: 3c1cfa3 (labels), f6effd8 (project I/O),
