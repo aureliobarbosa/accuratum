@@ -108,6 +108,16 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help=f"Image to write (.png, .pdf, .svg). Defaults to {DEFAULT_OUTPUT_NAME} in the project folder.",
     )
+    parser.add_argument(
+        "--paper",
+        type=str.lower,
+        choices=tuple(matplotlib_backend.PAPER_SIZES_MM),
+        default=None,
+        help=(
+            "Put the drawing on this sheet, landscape, scaled to fit within 10 mm margins (any format). "
+            "Default: the page is cropped to the drawing, so its size changes with the place."
+        ),
+    )
     parser.add_argument("--plumb-length", type=float, default=1.0)
     parser.add_argument(
         "--year",
@@ -421,15 +431,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     project, folder = _open(args) if args.project is not None else _generate(args)
     hints = _resolved(_render_hints(args, project.render))
     output = args.output or str(folder / DEFAULT_OUTPUT_NAME)
-    _save(_titled(project.plot, args), hints, output)
+    _save(_titled(project.plot, args), hints, output, paper=args.paper)
     print(f"Saved Accuratum clock to {output}")
     return 0
 
 
-def _save(plot: Plot, hints: RenderHints, output: str) -> None:
+def _save(plot: Plot, hints: RenderHints, output: str, paper: str | None = None) -> None:
     """Render with matplotlib; the extension (.png, .pdf, .svg, ...) picks the format."""
     fig, _ = matplotlib_backend.render(plot, hints)
-    fig.savefig(output, dpi=200, bbox_inches="tight")
+    matplotlib_backend.save(fig, output, paper=paper)
 
 
 __all__ = ["build_parser", "main", "parse_lat_long", "parse_rect", "resolve_location"]

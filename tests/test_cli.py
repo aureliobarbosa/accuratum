@@ -371,6 +371,34 @@ def test_main_saves_pdf_output(tmp_path):
     assert out.read_bytes().startswith(b"%PDF")
 
 
+# --- paper size (issue #37) --------------------------------------------------
+
+
+def test_parser_paper_defaults_to_none_for_a_page_cropped_to_the_drawing():
+    assert build_parser().parse_args(["--lat-long=0,0"]).paper is None
+
+
+def test_parser_paper_takes_a_known_sheet_in_any_case():
+    assert build_parser().parse_args(["--lat-long=0,0", "--paper", "A3"]).paper == "a3"
+    assert build_parser().parse_args(["--lat-long=0,0", "--paper", "letter"]).paper == "letter"
+
+
+def test_parser_rejects_an_unknown_paper():
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["--lat-long=0,0", "--paper", "b5"])
+
+
+def test_paper_makes_the_pdf_page_that_sheet(tmp_path):
+    import re
+
+    from accuratum.cli import main
+
+    _generate()
+    assert main(["--project", AUTO_DIR, "-o", "a4.pdf", "--paper", "a4"]) == 0
+    (box,) = re.findall(rb"/MediaBox \[ 0 0 ([\d.]+) ([\d.]+) \]", (tmp_path / "a4.pdf").read_bytes())
+    assert (float(box[0]), float(box[1])) == pytest.approx((297 / 25.4 * 72, 210 / 25.4 * 72), abs=0.01)
+
+
 # --- project folders ---------------------------------------------------------
 
 LATLONG = "--lat-long=-15.6,-47.65"
