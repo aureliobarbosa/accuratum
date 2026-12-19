@@ -100,7 +100,9 @@ with `hidden` (labels the placement heuristic suppressed are kept, hidden),
 or append a new one: `{"text": "...", "x": 0, "y": 3}`.
 
 **Texts.** `--title` and `--subtitle` default to the place name (or its
-coordinates) and the dates; `''` leaves one out.
+coordinates) and the dates; `''` leaves one out. `--footer TEXT` adds a
+line of small grey text under the scale bars (the website puts its address
+there); there is none by default.
 
 **Design.** Line colors (any matplotlib color, saved as `#rrggbb`),
 `--dayline-style`, label size, labels black instead of the line color

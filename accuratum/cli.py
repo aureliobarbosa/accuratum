@@ -343,6 +343,13 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Text under the title. Defaults to the timeframe's dates. '' for none. With --project: this run only.",
     )
+    texts.add_argument(
+        "--footer",
+        default=None,
+        metavar="TEXT",
+        help="Small grey text under the scale bars, e.g. a web address. None by default. "
+        "Saved in a new project; with --project: this run only, '' for none.",
+    )
     design = parser.add_argument_group(
         "Design", "Saved in a new project. With --project they apply to this run only, except --label-lang."
     )
@@ -657,6 +664,7 @@ def _render_hints(
         label_color_from_line=(
             args.label_line_color if args.label_line_color is not None else base.label_color_from_line
         ),
+        footer=(args.footer or None) if args.footer is not None else base.footer,
     )
 
 

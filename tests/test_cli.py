@@ -221,7 +221,7 @@ OPTION_GROUPS = {
     "Location and time": {"--wizard", "location", "--lat-long", "--year", "--period", "--timezone"},
     "Output": {"--output", "--paper"},
     "Project folders": {"--project-dir", "--force", "--project", "--regenerate"},
-    "Texts": {"--title", "--subtitle"},
+    "Texts": {"--title", "--subtitle", "--footer"},
     "Design": {
         "--dayline-color",
         "--hourline-color",
@@ -643,6 +643,39 @@ def test_saved_label_line_color_is_kept_without_the_flag(tmp_path):
     with patch("accuratum.cli._save") as save:
         main(["--project", AUTO_DIR])
     assert save.call_args.args[1].label_color_from_line is False
+
+
+def test_no_footer_in_new_projects_by_default(tmp_path):
+    _generate()
+    render = json.loads((tmp_path / AUTO_DIR / PROJECT_FILE).read_text())["render"]
+    assert render["footer"] is None
+
+
+def test_footer_is_saved(tmp_path):
+    _generate("--footer=example.org")
+    render = json.loads((tmp_path / AUTO_DIR / PROJECT_FILE).read_text())["render"]
+    assert render["footer"] == "example.org"
+
+
+def test_footer_flag_overrides_a_saved_project_and_empty_removes_it(tmp_path):
+    from accuratum.cli import main
+
+    _generate("--footer=example.org")
+    with patch("accuratum.cli._save") as save:
+        main(["--project", AUTO_DIR, "--footer", "other.org"])
+    assert save.call_args.args[1].footer == "other.org"
+    with patch("accuratum.cli._save") as save:
+        main(["--project", AUTO_DIR, "--footer", ""])
+    assert not save.call_args.args[1].footer
+
+
+def test_saved_footer_is_kept_without_the_flag(tmp_path):
+    from accuratum.cli import main
+
+    _generate("--footer=example.org")
+    with patch("accuratum.cli._save") as save:
+        main(["--project", AUTO_DIR])
+    assert save.call_args.args[1].footer == "example.org"
 
 
 def _labels(tmp_path):
