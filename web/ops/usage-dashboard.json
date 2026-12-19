@@ -1,0 +1,299 @@
+{
+  "displayName": "Accuratum usage",
+  "mosaicLayout": {
+    "columns": 48,
+    "tiles": [
+      {
+        "xPos": 0,
+        "yPos": 0,
+        "width": 48,
+        "height": 5,
+        "widget": {
+          "title": "Accuratum usage",
+          "text": {
+            "content": "Counts from the site's usage log lines (issue #54, ADR-0016): no cookies, no IPs, no places. Set the time range (top right) to 30 days or more. Wheel downloads: [pypistats.org/packages/accuratum](https://pypistats.org/packages/accuratum).",
+            "format": "MARKDOWN"
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 5,
+        "width": 16,
+        "height": 8,
+        "widget": {
+          "title": "Sundials drawn, last 30 days",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "timeSeriesFilter": {
+                "filter": "metric.type=\"logging.googleapis.com/user/accuratum_usage\" AND resource.type=\"cloud_run_revision\" AND metric.label.event=\"sundial_generated\"",
+                "aggregation": {
+                  "alignmentPeriod": "2592000s",
+                  "perSeriesAligner": "ALIGN_SUM",
+                  "crossSeriesReducer": "REDUCE_SUM",
+                  "groupByFields": []
+                }
+              }
+            },
+            "sparkChartView": {
+              "sparkChartType": "SPARK_BAR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 16,
+        "yPos": 5,
+        "width": 16,
+        "height": 8,
+        "widget": {
+          "title": "Downloads, last 30 days",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "timeSeriesFilter": {
+                "filter": "metric.type=\"logging.googleapis.com/user/accuratum_usage\" AND resource.type=\"cloud_run_revision\" AND metric.label.event=\"download\"",
+                "aggregation": {
+                  "alignmentPeriod": "2592000s",
+                  "perSeriesAligner": "ALIGN_SUM",
+                  "crossSeriesReducer": "REDUCE_SUM",
+                  "groupByFields": []
+                }
+              }
+            },
+            "sparkChartView": {
+              "sparkChartType": "SPARK_BAR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 32,
+        "yPos": 5,
+        "width": 16,
+        "height": 8,
+        "widget": {
+          "title": "Sundials refused, last 30 days",
+          "scorecard": {
+            "timeSeriesQuery": {
+              "timeSeriesFilter": {
+                "filter": "metric.type=\"logging.googleapis.com/user/accuratum_usage\" AND resource.type=\"cloud_run_revision\" AND metric.label.event=\"sundial_refused\"",
+                "aggregation": {
+                  "alignmentPeriod": "2592000s",
+                  "perSeriesAligner": "ALIGN_SUM",
+                  "crossSeriesReducer": "REDUCE_SUM",
+                  "groupByFields": []
+                }
+              }
+            },
+            "sparkChartView": {
+              "sparkChartType": "SPARK_BAR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 13,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Sundials drawn per day",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "metric.type=\"logging.googleapis.com/user/accuratum_usage\" AND resource.type=\"cloud_run_revision\" AND metric.label.event=\"sundial_generated\"",
+                    "aggregation": {
+                      "alignmentPeriod": "86400s",
+                      "perSeriesAligner": "ALIGN_SUM",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": []
+                    }
+                  }
+                },
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "86400s"
+              }
+            ],
+            "yAxis": {
+              "label": "per day",
+              "scale": "LINEAR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 13,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Downloads per day, by format",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "metric.type=\"logging.googleapis.com/user/accuratum_usage\" AND resource.type=\"cloud_run_revision\" AND metric.label.event=\"download\"",
+                    "aggregation": {
+                      "alignmentPeriod": "86400s",
+                      "perSeriesAligner": "ALIGN_SUM",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": [
+                        "metric.label.format"
+                      ]
+                    }
+                  }
+                },
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "86400s"
+              }
+            ],
+            "yAxis": {
+              "label": "per day",
+              "scale": "LINEAR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 29,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Sundials by page language",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "metric.type=\"logging.googleapis.com/user/accuratum_usage\" AND resource.type=\"cloud_run_revision\" AND metric.label.event=\"sundial_generated\"",
+                    "aggregation": {
+                      "alignmentPeriod": "86400s",
+                      "perSeriesAligner": "ALIGN_SUM",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": [
+                        "metric.label.lang"
+                      ]
+                    }
+                  }
+                },
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "86400s"
+              }
+            ],
+            "yAxis": {
+              "label": "per day",
+              "scale": "LINEAR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 29,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Sundials by paper",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "metric.type=\"logging.googleapis.com/user/accuratum_usage\" AND resource.type=\"cloud_run_revision\" AND metric.label.event=\"sundial_generated\"",
+                    "aggregation": {
+                      "alignmentPeriod": "86400s",
+                      "perSeriesAligner": "ALIGN_SUM",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": [
+                        "metric.label.paper"
+                      ]
+                    }
+                  }
+                },
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "86400s"
+              }
+            ],
+            "yAxis": {
+              "label": "per day",
+              "scale": "LINEAR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 0,
+        "yPos": 45,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Sundials by hemisphere and latitude band",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "metric.type=\"logging.googleapis.com/user/accuratum_usage\" AND resource.type=\"cloud_run_revision\" AND metric.label.event=\"sundial_generated\"",
+                    "aggregation": {
+                      "alignmentPeriod": "86400s",
+                      "perSeriesAligner": "ALIGN_SUM",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": [
+                        "metric.label.hemisphere",
+                        "metric.label.lat_band"
+                      ]
+                    }
+                  }
+                },
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "86400s"
+              }
+            ],
+            "yAxis": {
+              "label": "per day",
+              "scale": "LINEAR"
+            }
+          }
+        }
+      },
+      {
+        "xPos": 24,
+        "yPos": 45,
+        "width": 24,
+        "height": 16,
+        "widget": {
+          "title": "Sundials refused, by reason",
+          "xyChart": {
+            "dataSets": [
+              {
+                "timeSeriesQuery": {
+                  "timeSeriesFilter": {
+                    "filter": "metric.type=\"logging.googleapis.com/user/accuratum_usage\" AND resource.type=\"cloud_run_revision\" AND metric.label.event=\"sundial_refused\"",
+                    "aggregation": {
+                      "alignmentPeriod": "86400s",
+                      "perSeriesAligner": "ALIGN_SUM",
+                      "crossSeriesReducer": "REDUCE_SUM",
+                      "groupByFields": [
+                        "metric.label.reason"
+                      ]
+                    }
+                  }
+                },
+                "plotType": "STACKED_BAR",
+                "minAlignmentPeriod": "86400s"
+              }
+            ],
+            "yAxis": {
+              "label": "per day",
+              "scale": "LINEAR"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

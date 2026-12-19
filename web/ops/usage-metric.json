@@ -1,0 +1,57 @@
+{
+  "name": "accuratum_usage",
+  "description": "Accuratum site usage events, one per sundial drawn, refused or downloaded (issue #54, ADR-0016).",
+  "filter": "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"accuratum-web\" AND jsonPayload.event=(\"sundial_generated\" OR \"sundial_refused\" OR \"download\")",
+  "metricDescriptor": {
+    "metricKind": "DELTA",
+    "valueType": "INT64",
+    "unit": "1",
+    "displayName": "Accuratum usage events",
+    "labels": [
+      {
+        "key": "event",
+        "valueType": "STRING",
+        "description": "sundial_generated, sundial_refused or download"
+      },
+      {
+        "key": "lang",
+        "valueType": "STRING",
+        "description": "the page's language (sundial_generated)"
+      },
+      {
+        "key": "paper",
+        "valueType": "STRING",
+        "description": "the PDF's sheet (sundial_generated)"
+      },
+      {
+        "key": "hemisphere",
+        "valueType": "STRING",
+        "description": "N or S (sundial_generated)"
+      },
+      {
+        "key": "lat_band",
+        "valueType": "STRING",
+        "description": "|latitude| in 15-degree bands, e.g. 15-30 (sundial_generated)"
+      },
+      {
+        "key": "reason",
+        "valueType": "STRING",
+        "description": "invalid, rate_limited or busy (sundial_refused)"
+      },
+      {
+        "key": "format",
+        "valueType": "STRING",
+        "description": "pdf or svg (download)"
+      }
+    ]
+  },
+  "labelExtractors": {
+    "event": "EXTRACT(jsonPayload.event)",
+    "lang": "EXTRACT(jsonPayload.lang)",
+    "paper": "EXTRACT(jsonPayload.paper)",
+    "hemisphere": "EXTRACT(jsonPayload.hemisphere)",
+    "lat_band": "EXTRACT(jsonPayload.lat_band)",
+    "reason": "EXTRACT(jsonPayload.reason)",
+    "format": "EXTRACT(jsonPayload.format)"
+  }
+}
