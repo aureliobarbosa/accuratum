@@ -1,7 +1,9 @@
 """Default title and subtitle texts, used when the project doesn't set its own.
 
-They are resolved at render time, not saved: renaming ``location.name`` in
-``project.json`` renames a default title too.
+:func:`~accuratum.core.builder.build_plot` puts them in the ``Plot`` and
+``project.json`` saves them. A project saved before titles existed gets
+them on load, and ``--regenerate`` replaces a saved text only while it
+still equals the old default, so a hand-edited title survives.
 """
 
 from accuratum.core.spec import SundialSpec

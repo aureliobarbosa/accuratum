@@ -27,8 +27,12 @@ def default_render_hints() -> RenderHints:
 def resolve_image_path(path: str) -> str:
     """Turn an ``accuratum:`` path into a file path inside the installed package.
 
-    Raises ``ValueError`` if it points outside the package (``accuratum:../..``),
-    since project files may come from someone else."""
+    Any other path is returned unchanged.
+
+    Raises:
+        ValueError: If it points outside the package (``accuratum:../..``),
+            since project files may come from someone else.
+    """
     if not path.startswith(PACKAGE_PREFIX):
         return path
     root = Path(str(files("accuratum"))).resolve()

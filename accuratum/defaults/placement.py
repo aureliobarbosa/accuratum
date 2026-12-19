@@ -1,10 +1,11 @@
 """Default endpoint placement and collision suppression.
 
-Heuristic ported from the ``labels`` branch (see ``docs/LESSONS_LABELS.md``):
+Heuristic ported from the ``labels`` branch (see ``docs/PROJECT_KNOWLEDGE.md``
+§ Label placement lessons):
 
-- Daylines: ``MM/DD`` label to the LEFT of the first sample, to the RIGHT
-  of the last. 1-D collision check on ``|Δy|``.
-- Hourlines: ``HHh`` label BELOW the lower endpoint, ABOVE the upper one.
+- Daylines: the date label sits outside each end, LEFT of the leftmost
+  endpoint and RIGHT of the rightmost. 1-D collision check on ``|Δy|``.
+- Hourlines: the hour label (``7h``) sits BELOW the lower endpoint, ABOVE the upper one.
   The side comes from geometry, not from sample order: a line runs up in
   the Dec→Jun frame and down in the Jun→Dec frame (issue #4: "below the
   first sample" put both labels on the drawing there). 1-D collision check
@@ -78,11 +79,13 @@ Box = tuple[float, float, float, float]  # x0, y0, x1, y1
 
 
 def font_size_in_data_units(polylines: list[Polyline], hints: RenderHints | None = None) -> float:
-    """One em of label text in data units, as the matplotlib renderer draws
-    *polylines* with *hints* (the defaults if ``None``).
+    """One em of label text in data units, as the matplotlib renderer draws *polylines*.
 
-    The axes keep an equal aspect, so the scale is set by whichever side of
-    ``axes_rect`` the drawing (plus matplotlib's margins) fills first."""
+    *hints* gives the figure size, axes rect and font size (the defaults if
+    ``None``). The axes keep an equal aspect, so the scale is set by
+    whichever side of ``axes_rect`` the drawing (plus matplotlib's margins)
+    fills first. Returns 0.0 when there is nothing finite to draw.
+    """
     hints = hints or RenderHints()
     finite = [(p.xs[ok], p.ys[ok]) for p in polylines if (ok := np.isfinite(p.xs) & np.isfinite(p.ys)).any()]
     if not finite:
@@ -98,7 +101,15 @@ def font_size_in_data_units(polylines: list[Polyline], hints: RenderHints | None
 
 
 def text_box(x: float, y: float, text: str, ha: str, va: str, em: float) -> Box:
-    """The box matplotlib draws *text* in, anchored at ``(x, y)``."""
+    """The box matplotlib draws *text* in, anchored at ``(x, y)``.
+
+    *ha* and *va* are matplotlib's alignments; *em* is the font size in data
+    units. Widths come from :data:`CHAR_WIDTH_EM`, an estimate of DejaVu
+    Sans, so the box is close but not exact.
+
+    Returns:
+        ``(x0, y0, x1, y1)`` in data units.
+    """
     width = sum(CHAR_WIDTH_EM.get(c, DEFAULT_CHAR_WIDTH_EM) for c in text) * em
     height = TEXT_HEIGHT_EM * em
     x0 = {"left": x, "right": x - width}.get(ha, x - width / 2)
@@ -138,11 +149,13 @@ def _hits_segments(box: Box, segs: np.ndarray) -> bool:
 
 
 def _beyond(poly: Polyline, end: str, reach: float) -> tuple[float, float] | None:
-    """Unit vector along which *poly* would continue past its *end*, taken
-    over at least *reach* of the line so a kink in the last samples doesn't
-    swing it; ``None`` for a line too short to have a direction. A line
-    broken by NaN (issue #28) is read only up to the break nearest *end*:
-    the part before it may lie anywhere on the dial."""
+    """Unit vector along which *poly* would continue past its *end* (``"start"``/``"end"``).
+
+    It is taken over at least *reach* (data units) of the line so a kink in
+    the last samples doesn't swing it; ``None`` for a line too short to
+    have a direction. A line broken by NaN (issue #28) is read only up to
+    the break nearest *end*: the part before it may lie anywhere on the dial.
+    """
     pts = np.column_stack([poly.xs, poly.ys])
     if end == "start":
         pts = pts[::-1]
@@ -168,10 +181,12 @@ def _aligned(ux: float, uy: float) -> tuple[str, str]:
 
 
 def _grow(box: Box, by: float) -> Box:
+    """*box* widened by *by* on every side."""
     return (box[0] - by, box[1] - by, box[2] + by, box[3] + by)
 
 
 def _overlap(a: Box, b: Box) -> bool:
+    """Whether boxes *a* and *b* share interior area (touching edges don't count)."""
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
@@ -197,14 +212,27 @@ def place_labels(
 ) -> list[Label]:
     """Resolve label texts to ``Label`` objects with absolute positions.
 
-    *dayline_labels* and *hourline_labels* are aligned with *polylines*
-    (entries are ``None`` for unlabeled rows). The function walks
-    daylines first so hour labels yield to day labels on collision.
-    Hidden labels don't count as placed, so they never block others.
+    Each text gets two labels, one per endpoint of its line; the rules are
+    in the module docstring. The function walks daylines first so hour
+    labels yield to day labels on collision. Hidden labels don't count as
+    placed, so they never block others.
 
-    *em* is the label font size in data units; ``None`` estimates it for the
-    default render hints, ``0`` turns the text-box checks off.
-    *plumb_length* sets the default *plumb_exclusion* radius.
+    Args:
+        polylines: The lines to label, as :func:`~accuratum.core.builder.build_plot` makes them.
+        dayline_labels: Texts aligned with *polylines*; ``None`` for unlabelled rows.
+        hourline_labels: Same, for hour lines.
+        data_extent: Largest side of the drawing (see :func:`~accuratum.core.plot.data_extent`).
+        tolerance: How close two anchors on one side may come before the
+            later label is hidden; ``None`` means ``0.04 * data_extent``.
+        plumb_exclusion: Radius around the plumb inside which hour labels
+            are hidden; ``None`` means :data:`PLUMB_EXCLUSION` plumb lengths.
+        em: The label font size in data units; ``None`` estimates it for the
+            default render hints, ``0`` turns the text-box checks off.
+        plumb_length: Sets the default *plumb_exclusion* radius.
+
+    Returns:
+        Labels in placement order (daylines first), suppressed ones with
+        ``hidden=True``.
     """
     if tolerance is None:
         tolerance = 0.04 * data_extent
@@ -223,9 +251,12 @@ def place_labels(
     def _clear_spot(
         x: float, y: float, text: str, ha: str, va: str, beyond: tuple[float, float] | None
     ) -> tuple[float, float, str, str, Box | None]:
-        """The first anchor out from ``(x, y)`` whose box clears every line:
-        along the default side first, then along *beyond*. Returns the anchor,
-        its alignment and box; the first candidate and ``None`` if none clears."""
+        """The first anchor out from ``(x, y)`` whose box clears every line.
+
+        Searches along the default side first, then along *beyond*. Returns
+        the anchor, its alignment and box; the first candidate and ``None``
+        if none clears.
+        """
         default = ({"left": 1.0, "right": -1.0}.get(ha, 0.0), {"bottom": 1.0, "top": -1.0}.get(va, 0.0))
         tries = [(default, ha, va)] + ([(beyond, *_aligned(*beyond))] if beyond else [])
         steps = round((MAX_PUSH_EM - GAP_EM) / PUSH_STEP_EM)
@@ -250,6 +281,13 @@ def place_labels(
         exclusion: float,
         beyond: tuple[float, float] | None,
     ) -> None:
+        """Append the label for the endpoint ``(x, y)`` to ``out``, hidden if it collides.
+
+        *axis* is the coordinate the 1-D anchor check compares (``"y"`` for
+        daylines, ``"x"`` for hourlines); *exclusion* is the plumb disk's
+        radius (0 for none). A visible label is recorded in ``placed`` and
+        ``boxes`` so later ones yield to it.
+        """
         side = va if axis == "x" else ha
         hidden = (exclusion > 0.0 and math.hypot(x, y) < exclusion) or any(
             (abs(px - x) < tolerance if axis == "x" else abs(py - y) < tolerance)

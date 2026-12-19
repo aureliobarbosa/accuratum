@@ -5,7 +5,8 @@ parallel list of label strings (or ``None`` for rows that should not be
 labeled). Placement (positions + collision suppression) is a separate
 pass in :mod:`accuratum.defaults.placement`.
 
-Rules (ported from the ``labels`` branch — see ``docs/LESSONS_LABELS.md``):
+Rules (ported from the ``labels`` branch — see ``docs/PROJECT_KNOWLEDGE.md``
+§ Label placement lessons):
 
 - Daylines: one date label per local-month transition. The first
   dayline whose local month differs from the last labeled one gets the
@@ -39,7 +40,11 @@ def check_label_lang(lang: str) -> None:
 
 
 def date_label(month: int, day: int, lang: str = DEFAULT_LABEL_LANG) -> str:
-    """A dayline's text in *lang*: ``Dec 21`` in English, ``21/12`` otherwise."""
+    """A dayline's text in *lang*: ``Dec 21`` in English, ``21/12`` otherwise.
+
+    Raises:
+        ValueError: If *lang* is not in :data:`LABEL_LANGUAGES`.
+    """
     check_label_lang(lang)
     if lang == "en":
         return f"{ENGLISH_MONTHS[month - 1]} {day}"
@@ -47,7 +52,11 @@ def date_label(month: int, day: int, lang: str = DEFAULT_LABEL_LANG) -> str:
 
 
 def select_dayline_labels(polylines: list[Polyline], lang: str = DEFAULT_LABEL_LANG) -> list[str | None]:
-    """Return labels parallel to *polylines*, written in *lang*. Non-dayline rows yield ``None``."""
+    """Return date labels parallel to *polylines*, written in *lang*.
+
+    Only the first dayline of each local month gets a text (see the module
+    docstring); other daylines and non-dayline rows yield ``None``.
+    """
     labels: list[str | None] = []
     last_month: int | None = None
     for poly in polylines:
@@ -69,7 +78,7 @@ def select_hourline_labels(
     polylines: list[Polyline],
     time_step_minutes: int,
 ) -> list[str | None]:
-    """Return labels parallel to *polylines*. Non-hourline rows yield ``None``.
+    """Return hour labels parallel to *polylines*; unlabelled and non-hourline rows yield ``None``.
 
     A row is labeled iff its ``minute_offset`` lies in ``[-time_step/2,
     time_step/2)``: rows ``time_step`` apart put exactly one row in that
