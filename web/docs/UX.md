@@ -185,7 +185,8 @@ That is the end of the flow.
   The click is limited to ±75° of latitude.
 - **The place name for the title** needs reverse geocoding (coordinates →
   name). Do it from the browser, or from the server with a cache and
-  1 req/s. Otherwise the title falls back to the coordinates.
+  1 req/s. Otherwise the title falls back to the coordinates. Done in
+  the browser (`reverseGeocode` in `static/js/app.js`).
 
 ## Open questions
 
@@ -196,9 +197,9 @@ are placeholders for now; a carousel of university sundials instead of a
 photo; a search box next to the map.
 
 1. **One-line description** of Accuratum for the landing page: the owner
-   supplies it.
+   supplies it (#62).
 2. ~~Carousel universities~~: answered by issue #22, where the owner chose
    the gallery's places; each image shows the half-year in progress.
-3. **Where the search runs:** in the visitor's browser (the request goes
-   from their IP, with nothing to rate-limit on the server), or on the
-   server (with a cache and 1 req/s for the whole app).
+3. ~~Where the search runs~~: in the visitor's browser (the request goes
+   from their IP, with nothing to rate-limit on the server); the CSP
+   allows `connect-src` to Nominatim only for that (`app.py`).

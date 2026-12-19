@@ -220,10 +220,11 @@ PLAN Step 3, 2026-09-29. Commit bd3bc8d.
   −54.8°, 51.5° and 56°: dates show on both sides everywhere, so the
   planned rule was dropped. The Planaltina example went from 25 to 16
   hidden labels of 36.
-- **Seen but not fixed:** at high latitudes the hour labels are sparse and
-  some sit mid-drawing (Ushuaia 09h), the logo overlaps the top-left date
-  when the drawing fills the axes (Edinburgh), and Edinburgh gets a
-  duplicate `12h` (backlog).
+- **Seen but not fixed here:** at high latitudes the hour labels are
+  sparse and some sit mid-drawing (Ushuaia 09h), the logo overlaps the
+  top-left date when the drawing fills the axes (Edinburgh), and Edinburgh
+  gets a duplicate `12h`. Fixed since: the duplicate by Step 4, the logo
+  by Step 5.1, sparse labels by issue #13; labels mid-drawing are #64.
 
 ## SVG backend dropped (Step 2)
 
@@ -923,7 +924,7 @@ default grid, both half-years run one after the other.
 - **Unchanged:** Dec→Jun drawings, including both example projects
   (period 0). Hour lines that start or end mid-drawing (sun under the 10°
   cut, e.g. Toronto 07h/18h) still put their label inside the dial; that
-  needs more than a side rule.
+  needs more than a side rule (#64).
 
 **Follow-up: text boxes** (owner's review on the same branch). Most hour
 labels still touched a line with one corner ("0" or "h"), and a few hit a
@@ -985,8 +986,8 @@ curve under it is slanted.
   README is rewritten) is in CLAUDE.md.
 - **Technical content moved to `docs/DEVELOPERS.md`,** for now a verbatim
   copy of the old Install, CLI, Project folders, Library and Development
-  sections, with relative links (it is not on PyPI). Improving it is left to
-  a future issue; its Development section still says `uv sync --extra dev`,
+  sections, with relative links (it is not on PyPI). Improving it is
+  issue #52; its Development section still says `uv sync --extra dev`,
   older than CLAUDE.md's command.
 - **Absolute URLs everywhere in both READMEs** (`raw.githubusercontent.com`
   for images, `github.com/.../blob/main/` for links), because `README.md`
@@ -1370,7 +1371,8 @@ session for the owner, who approved the plan; all are reversible.
   page and the carousel.
 - **No captions or descriptions** (owner: they would need translating).
   The `alt` is the place's name, the only way screen readers learn it.
-- **No invitation text or LinkedIn link yet.** The "send a photo of your
+- **No invitation text or LinkedIn link yet** (added later with the
+  Contact page, issue #2). The "send a photo of your
   sundial to the developer via LinkedIn" line waits for the owner to review
   a Portuguese draft. **Trap:** `test_no_scripts_or_styles_from_other_sites`
   allows only `https://github.com/` links in `index.html`, so a LinkedIn
@@ -1473,7 +1475,8 @@ session for the owner, who approved the plan; all are reversible.
   `solstice_instant` is `lru_cache`d, so each warning appears in
   whichever test first computes that solstice; per-test marks would
   depend on test order. The library suite still shows the same warnings
-  (14, from the USNO checks in `test_astronomy.py` and two CLI tests).
+  (14, from the USNO checks in `test_astronomy.py` and two CLI tests;
+  filtering them is #65).
 
 ## Python versions: floor 3.12, site on 3.15 (2026-12-08)
 
@@ -2174,3 +2177,11 @@ direction).
   already #51 and got the context as a comment. The tutorial (#15) was
   closed as not planned by the owner on 2026-12-18, so only its field
   tests became an issue (#63). Pointers in this file now name the issues.
+- **Unfinished tasks outside the backlog** (#44), from grepping the docs
+  for "not fixed", "still", "later", "open questions" and the code for
+  TODO/FIXME (none): labels mid-drawing (#64), the library's expected
+  test warnings (#65), the meeting and the paper (#66); DEVELOPERS.md's
+  rewrite was already #52, and the 10° cut decision went to #40 as a
+  comment. Items found already done (the high-latitude "seen but not
+  fixed" list, the gallery invitation, where the search and reverse
+  geocoding run) were marked done where they are written.

@@ -240,7 +240,7 @@ See [PROJECT_KNOWLEDGE.md § Website groundwork](PROJECT_KNOWLEDGE.md#website-gr
 - The image is built and smoke-tested only in GitHub Actions (no Docker in
   the dev container).
 - Next, outside the code: call the collaborators for a meeting and start
-  the paper (goal 5).
+  the paper (goal 5), issue #66.
 
 See [PROJECT_KNOWLEDGE.md § Hosting](PROJECT_KNOWLEDGE.md#hosting-step-7).
 

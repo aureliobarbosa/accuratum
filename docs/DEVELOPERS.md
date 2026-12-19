@@ -2,7 +2,7 @@
 
 > **First version.** This file is, for now, a copy of the technical sections
 > of the old `README.md` (install, CLI, project folders, library usage,
-> development). It will be improved in a later issue. The project's
+> development). It will be improved in issue #52. The project's
 > internals and decisions are in [PROJECT_KNOWLEDGE.md](PROJECT_KNOWLEDGE.md)
 > and the working rules in [CLAUDE.md](../CLAUDE.md).
 
