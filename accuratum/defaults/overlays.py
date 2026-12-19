@@ -3,25 +3,70 @@
 Package images are stored in project files as ``accuratum:<path>``, so a
 project folder works on any machine with the package installed. Both
 default overlays sit in the header band above ``RenderHints.axes_rect``.
+
+The default compass follows the drawing's orientation (issue #51): S up
+over a south-up dial, N up over a north-up one, so it always points the
+way the drawing does (``docs/adr/0013-north-up-is-south-up-turned-180.md``).
 """
 
+from dataclasses import replace
 from importlib.resources import files
 from pathlib import Path
 
 from accuratum.core.hints import Overlay, RenderHints
+from accuratum.core.spec import DEFAULT_ORIENTATION, ORIENTATIONS
 
 PACKAGE_PREFIX = "accuratum:"
 DEFAULT_LABEL_FONTSIZE = 7.0
 ACCURATUM_LOGO = PACKAGE_PREFIX + "fig/logo.png"  # the project's own logo
-DEFAULT_OVERLAYS = {
-    "logo": Overlay(image_path=PACKAGE_PREFIX + "fig/unb_basic.jpg", rect=(0.12, 0.82, 0.12, 0.12), name="logo"),
-    "compass": Overlay(image_path=PACKAGE_PREFIX + "fig/rosa.png", rect=(0.78, 0.82, 0.12, 0.12), name="compass"),
+COMPASS_IMAGES = {
+    "south_up": PACKAGE_PREFIX + "fig/rosa.png",
+    "north_up": PACKAGE_PREFIX + "fig/compass_north_up.png",
 }
+"""The bundled compass rose for each orientation of :data:`~accuratum.core.spec.ORIENTATIONS`."""
+_LOGO_RECT = (0.12, 0.82, 0.12, 0.12)
+_COMPASS_RECT = (0.78, 0.82, 0.12, 0.12)
 
 
-def default_render_hints() -> RenderHints:
-    """Render settings for a new project: the default overlays and label size."""
-    return RenderHints(overlays=list(DEFAULT_OVERLAYS.values()), label_fontsize=DEFAULT_LABEL_FONTSIZE)
+def default_overlays(orientation: str = DEFAULT_ORIENTATION) -> dict[str, Overlay]:
+    """The default logo and compass by name, with the compass for *orientation*.
+
+    Raises:
+        ValueError: If *orientation* is not one of :data:`~accuratum.core.spec.ORIENTATIONS`.
+    """
+    if orientation not in ORIENTATIONS:
+        raise ValueError(f"orientation must be one of {', '.join(ORIENTATIONS)}, got {orientation!r}.")
+    return {
+        "logo": Overlay(image_path=PACKAGE_PREFIX + "fig/unb_basic.jpg", rect=_LOGO_RECT, name="logo"),
+        "compass": Overlay(image_path=COMPASS_IMAGES[orientation], rect=_COMPASS_RECT, name="compass"),
+    }
+
+
+DEFAULT_OVERLAYS = default_overlays()  # south up, the default orientation
+
+
+def default_render_hints(orientation: str = DEFAULT_ORIENTATION) -> RenderHints:
+    """Render settings for a new project: the default overlays for *orientation* and the label size.
+
+    Raises:
+        ValueError: If *orientation* is unknown.
+    """
+    overlays = list(default_overlays(orientation).values())
+    return RenderHints(overlays=overlays, label_fontsize=DEFAULT_LABEL_FONTSIZE)
+
+
+def matching_compass(hints: RenderHints, orientation: str) -> RenderHints:
+    """*hints* with a bundled compass swapped for the one of *orientation*.
+
+    For a project whose orientation was edited: a default compass of the
+    other orientation would point the wrong way. Any other image, chosen by
+    the user, is kept as given.
+    """
+    overlays = [
+        replace(o, image_path=COMPASS_IMAGES[orientation]) if o.image_path in COMPASS_IMAGES.values() else o
+        for o in hints.overlays
+    ]
+    return replace(hints, overlays=overlays)
 
 
 def resolve_image_path(path: str) -> str:

@@ -42,3 +42,57 @@ def test_the_accuratum_logo_ships_with_the_package():
     assert ACCURATUM_LOGO.startswith(PACKAGE_PREFIX)
     with open(resolve_image_path(ACCURATUM_LOGO), "rb") as f:
         assert f.read(4) == b"\x89PNG"
+
+
+# --- the compass follows the orientation (issue #51) ---------------------------
+
+
+def test_each_orientation_has_its_own_bundled_compass():
+    from accuratum.core.spec import ORIENTATIONS
+    from accuratum.defaults.overlays import COMPASS_IMAGES
+
+    assert set(COMPASS_IMAGES) == set(ORIENTATIONS)
+    assert COMPASS_IMAGES["south_up"] == PACKAGE_PREFIX + "fig/rosa.png"
+    assert len(set(COMPASS_IMAGES.values())) == len(ORIENTATIONS)
+    for path in COMPASS_IMAGES.values():
+        with open(resolve_image_path(path), "rb") as f:
+            assert f.read(4) == b"\x89PNG"
+
+
+def test_default_overlays_are_the_south_up_ones():
+    from accuratum.defaults.overlays import default_overlays
+
+    assert default_overlays() == DEFAULT_OVERLAYS == default_overlays("south_up")
+
+
+def test_north_up_default_hints_carry_the_north_up_compass_in_the_same_place():
+    from accuratum.defaults.overlays import COMPASS_IMAGES
+
+    south = {o.name: o for o in default_render_hints().overlays}
+    north = {o.name: o for o in default_render_hints("north_up").overlays}
+    assert north["compass"].image_path == COMPASS_IMAGES["north_up"]
+    assert north["compass"].rect == south["compass"].rect
+    assert north["logo"] == south["logo"]
+
+
+def test_unknown_orientation_is_rejected():
+    with pytest.raises(ValueError, match="orientation"):
+        default_render_hints("east_up")
+
+
+@pytest.mark.parametrize("old, new", [("south_up", "north_up"), ("north_up", "south_up")])
+def test_matching_compass_swaps_a_default_compass_for_the_new_orientation(old, new):
+    from accuratum.defaults.overlays import COMPASS_IMAGES, matching_compass
+
+    hints = matching_compass(default_render_hints(old), new)
+    assert {o.name: o.image_path for o in hints.overlays}["compass"] == COMPASS_IMAGES[new]
+
+
+def test_matching_compass_keeps_a_compass_chosen_by_the_user():
+    from dataclasses import replace
+
+    from accuratum.defaults.overlays import matching_compass
+
+    base = default_render_hints()
+    mine = replace(base, overlays=[replace(o, image_path="/home/me/rose.png") for o in base.overlays])
+    assert matching_compass(mine, "north_up") == mine
