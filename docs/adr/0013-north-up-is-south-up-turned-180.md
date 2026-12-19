@@ -1,6 +1,9 @@
 # ADR-0013: North up is the south-up drawing turned 180°, chosen in the spec
 
 - **Status:** Accepted (2026-12-19)
+- **Amended 2026-12-19:** the bundled roses are the owner's all-black
+  `fig/compass_S.png` and `fig/compass_N.png`; old project paths to
+  `rosa.png` / `compass_north_up.png` resolve to them (`RETIRED_IMAGES`).
 - **Issue:** #51
 
 ## Context
@@ -24,8 +27,8 @@ put the morning on the wrong side, so north up must be a rotation too.
   projects from ≤ 0.5.2 have no field, load as south up and keep their
   hash. `project.json` always writes the field, so it can be edited.
 - **The default compass follows the orientation** (`COMPASS_IMAGES` in
-  `defaults/overlays.py`): `fig/rosa.png` (S up) and
-  `fig/compass_north_up.png` (N up). A user's compass is used as given;
+  `defaults/overlays.py`): `fig/compass_S.png` (S up) and
+  `fig/compass_N.png` (N up), the same all-black rose. A user's compass is used as given;
   `--regenerate` swaps only a bundled one.
 - **CLI:** `--orientation {south-up,north-up}` in "Geometry and grid";
   with `--project` it needs `--regenerate`, like `--label-lang`.

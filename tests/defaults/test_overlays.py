@@ -52,7 +52,10 @@ def test_each_orientation_has_its_own_bundled_compass():
     from accuratum.defaults.overlays import COMPASS_IMAGES
 
     assert set(COMPASS_IMAGES) == set(ORIENTATIONS)
-    assert COMPASS_IMAGES["south_up"] == PACKAGE_PREFIX + "fig/rosa.png"
+    assert COMPASS_IMAGES == {
+        "south_up": PACKAGE_PREFIX + "fig/compass_S.png",
+        "north_up": PACKAGE_PREFIX + "fig/compass_N.png",
+    }
     assert len(set(COMPASS_IMAGES.values())) == len(ORIENTATIONS)
     for path in COMPASS_IMAGES.values():
         with open(resolve_image_path(path), "rb") as f:
@@ -96,3 +99,30 @@ def test_matching_compass_keeps_a_compass_chosen_by_the_user():
     base = default_render_hints()
     mine = replace(base, overlays=[replace(o, image_path="/home/me/rose.png") for o in base.overlays])
     assert matching_compass(mine, "north_up") == mine
+
+
+# --- retired bundled compasses still load ---------------------------------------
+
+
+@pytest.mark.parametrize(
+    "old, orientation", [("accuratum:fig/rosa.png", "south_up"), ("accuratum:fig/compass_north_up.png", "north_up")]
+)
+def test_a_retired_bundled_compass_resolves_to_its_replacement(old, orientation):
+    # Projects saved before the compasses were renamed point at files that are gone.
+    from accuratum.defaults.overlays import COMPASS_IMAGES
+
+    assert resolve_image_path(old) == resolve_image_path(COMPASS_IMAGES[orientation])
+    assert os.path.isfile(resolve_image_path(old))
+
+
+@pytest.mark.parametrize("old", ["accuratum:fig/rosa.png", "accuratum:fig/compass_north_up.png"])
+@pytest.mark.parametrize("orientation", ["south_up", "north_up"])
+def test_matching_compass_replaces_a_retired_bundled_compass(old, orientation):
+    from dataclasses import replace
+
+    from accuratum.defaults.overlays import COMPASS_IMAGES, matching_compass
+
+    base = default_render_hints()
+    saved = replace(base, overlays=[replace(o, image_path=old) if o.name == "compass" else o for o in base.overlays])
+    hints = matching_compass(saved, orientation)
+    assert {o.name: o.image_path for o in hints.overlays}["compass"] == COMPASS_IMAGES[orientation]

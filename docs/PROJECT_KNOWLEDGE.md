@@ -2395,7 +2395,14 @@ direction).
   unchanged to `fig/compass_north_up.png` (the bundled N-up rose);
   `rosa.png` stays the S-up default. `compass_S.png` looks like its
   intended black-S replacement, which would make the pair match; left to
-  the owner. uv_build ships every file under `accuratum/`, so a wheel
+  the owner. **Settled the same day** (owner: "the standard for the images
+  is the one totally black"): `compass_north_up.png` was renamed
+  `compass_N.png`, the owner's `compass_S.png` became the S-up default and
+  `rosa.png` was deleted. Saved projects still name the old files, so
+  `RETIRED_IMAGES` maps them to the new ones in `resolve_image_path`, and
+  `matching_compass` counts them as bundled (`--regenerate` rewrites the
+  path). The website serves `DEFAULT_OVERLAYS["compass"]`, so it followed
+  without a change. uv_build ships every file under `accuratum/`, so a wheel
   built from a working tree also ships untracked images there.
 - **Regenerate swaps a bundled compass** (`matching_compass`): editing the
   orientation by hand would otherwise leave an S-up rose over a north-up

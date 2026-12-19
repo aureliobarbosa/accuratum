@@ -710,7 +710,7 @@ def test_default_overlays_are_stored_as_package_paths(tmp_path):
     _generate()
     render = json.loads((tmp_path / AUTO_DIR / PROJECT_FILE).read_text())["render"]
     paths = {o["name"]: o["image_path"] for o in render["overlays"]}
-    assert paths == {"logo": "accuratum:fig/unb_basic.jpg", "compass": "accuratum:fig/rosa.png"}
+    assert paths == {"logo": "accuratum:fig/unb_basic.jpg", "compass": "accuratum:fig/compass_S.png"}
 
 
 def test_hand_edited_label_is_rendered(tmp_path):
@@ -933,7 +933,7 @@ def test_a_compass_given_by_flag_is_used_as_given_in_north_up(tmp_path):
     from accuratum.defaults.overlays import resolve_image_path
 
     mine = tmp_path / "mine.png"
-    mine.write_bytes(open(resolve_image_path("accuratum:fig/rosa.png"), "rb").read())
+    mine.write_bytes(open(resolve_image_path("accuratum:fig/compass_S.png"), "rb").read())
     _generate("--orientation", "north-up", "--compass", str(mine))
     assert _compass(tmp_path) == str(mine)
 
@@ -959,6 +959,33 @@ def test_regenerate_with_orientation_turns_the_drawing_and_its_compass(tmp_path)
     assert north.spec.orientation == "north_up"
     assert _compass(tmp_path) == COMPASS_IMAGES["north_up"]
     np.testing.assert_allclose(north.plot.polylines[0].xs, -south.polylines[0].xs)
+
+
+def _set_compass(folder, path):
+    data = json.loads((folder / PROJECT_FILE).read_text())
+    for overlay in data["render"]["overlays"]:
+        if overlay["name"] == "compass":
+            overlay["image_path"] = path
+    (folder / PROJECT_FILE).write_text(json.dumps(data))
+
+
+def test_a_project_with_the_retired_rosa_compass_still_renders(tmp_path):
+    from accuratum.cli import main
+
+    _generate()
+    _set_compass(tmp_path / AUTO_DIR, "accuratum:fig/rosa.png")
+    assert main(["--project", AUTO_DIR, "-o", "old.png"]) == 0
+    assert (tmp_path / "old.png").is_file()
+
+
+def test_regenerate_replaces_a_retired_bundled_compass(tmp_path):
+    from accuratum.cli import main
+    from accuratum.defaults.overlays import COMPASS_IMAGES
+
+    _generate()
+    _set_compass(tmp_path / AUTO_DIR, "accuratum:fig/rosa.png")
+    main(["--project", AUTO_DIR, "--regenerate"])
+    assert _compass(tmp_path) == COMPASS_IMAGES["south_up"]
 
 
 def test_regenerate_after_editing_the_orientation_swaps_the_default_compass(tmp_path):
