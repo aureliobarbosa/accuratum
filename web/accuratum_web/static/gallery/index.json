@@ -2,96 +2,324 @@
   {
     "name": "Brasília",
     "image": "brasilia.png",
-    "subtitle": "21/06/2026 → 21/12/2026"
+    "subtitle": "21/06 → 21/12",
+    "style": {
+      "palette": "grey",
+      "dayline_color": "#666666",
+      "hourline_color": "#000000",
+      "dayline_style": "dashed",
+      "hourline_minutes": 20,
+      "dayline_days": 7,
+      "min_sun_altitude": 10.0,
+      "orientation": "south_up",
+      "labels": true,
+      "logo": "accuratum:fig/unb_basic_black.jpg"
+    }
   },
   {
     "name": "Toronto",
     "image": "toronto.png",
-    "subtitle": "21/06/2026 → 21/12/2026"
+    "subtitle": "21/06 → 21/12",
+    "style": {
+      "palette": "sepia",
+      "dayline_color": "#8c6d46",
+      "hourline_color": "#3e2a14",
+      "dayline_style": "dashdot",
+      "hourline_minutes": 30,
+      "dayline_days": 7,
+      "min_sun_altitude": 25.0,
+      "orientation": "south_up",
+      "labels": true,
+      "logo": "accuratum:fig/logo.png"
+    }
   },
   {
     "name": "Juneau",
     "image": "juneau.png",
-    "subtitle": "21/06/2026 → 21/12/2026"
+    "subtitle": "21/06 → 21/12",
+    "style": {
+      "palette": "orange-purple",
+      "dayline_color": "#b35806",
+      "hourline_color": "#542788",
+      "dayline_style": "solid",
+      "hourline_minutes": 15,
+      "dayline_days": 5,
+      "min_sun_altitude": 15.0,
+      "orientation": "south_up",
+      "labels": true,
+      "logo": "accuratum:fig/logo.png"
+    }
   },
   {
     "name": "New York",
     "image": "new-york.png",
-    "subtitle": "21/06/2026 → 21/12/2026"
+    "subtitle": "21/06 → 21/12",
+    "style": {
+      "palette": "navy",
+      "dayline_color": "#4d6a8a",
+      "hourline_color": "#0b2545",
+      "dayline_style": "dotted",
+      "hourline_minutes": 15,
+      "dayline_days": 14,
+      "min_sun_altitude": 15.0,
+      "orientation": "south_up",
+      "labels": true,
+      "logo": "accuratum:fig/logo.png"
+    }
   },
   {
     "name": "Santiago",
     "image": "santiago.png",
-    "subtitle": "21/06/2026 → 21/12/2026"
+    "subtitle": "21/06 → 21/12",
+    "style": {
+      "palette": "earth",
+      "dayline_color": "#a6611a",
+      "hourline_color": "#018571",
+      "dayline_style": "solid",
+      "hourline_minutes": 20,
+      "dayline_days": 7,
+      "min_sun_altitude": 20.0,
+      "orientation": "north_up",
+      "labels": true,
+      "logo": "accuratum:fig/logo.png"
+    }
   },
   {
     "name": "Caracas",
     "image": "caracas.png",
-    "subtitle": "21/06/2026 → 21/12/2026"
+    "subtitle": "21/06 → 21/12",
+    "style": {
+      "palette": "grey",
+      "dayline_color": "#666666",
+      "hourline_color": "#000000",
+      "dayline_style": "dotted",
+      "hourline_minutes": 20,
+      "dayline_days": 7,
+      "min_sun_altitude": 10.0,
+      "orientation": "south_up",
+      "labels": false,
+      "logo": "accuratum:fig/logo.png"
+    }
   },
   {
     "name": "Buenos Aires",
     "image": "buenos-aires.png",
-    "subtitle": "21/06/2026 → 21/12/2026"
+    "subtitle": "21/06 → 21/12",
+    "style": {
+      "palette": "classic",
+      "dayline_color": "#d55e00",
+      "hourline_color": "#0072b2",
+      "dayline_style": "dashdot",
+      "hourline_minutes": 30,
+      "dayline_days": 7,
+      "min_sun_altitude": 30.0,
+      "orientation": "south_up",
+      "labels": true,
+      "logo": "accuratum:fig/logo.png"
+    }
   },
   {
     "name": "Lisbon",
     "image": "lisbon.png",
-    "subtitle": "21/06/2026 → 21/12/2026"
+    "subtitle": "21/06 → 21/12",
+    "style": {
+      "palette": "pink-green",
+      "dayline_color": "#c51b7d",
+      "hourline_color": "#276419",
+      "dayline_style": "solid",
+      "hourline_minutes": 60,
+      "dayline_days": 7,
+      "min_sun_altitude": 20.0,
+      "orientation": "south_up",
+      "labels": true,
+      "logo": "accuratum:fig/logo.png"
+    }
   },
   {
     "name": "Paris",
     "image": "paris.png",
-    "subtitle": "21/06/2026 → 21/12/2026"
+    "subtitle": "21/06 → 21/12",
+    "style": {
+      "palette": "purple-green",
+      "dayline_color": "#762a83",
+      "hourline_color": "#1b7837",
+      "dayline_style": "dashed",
+      "hourline_minutes": 30,
+      "dayline_days": 5,
+      "min_sun_altitude": 20.0,
+      "orientation": "south_up",
+      "labels": true,
+      "logo": "accuratum:fig/logo.png"
+    }
   },
   {
     "name": "Moscow",
     "image": "moscow.png",
-    "subtitle": "21/06/2026 → 21/12/2026"
+    "subtitle": "21/06 → 21/12",
+    "style": {
+      "palette": "red-blue",
+      "dayline_color": "#b2182b",
+      "hourline_color": "#2166ac",
+      "dayline_style": "solid",
+      "hourline_minutes": 15,
+      "dayline_days": 5,
+      "min_sun_altitude": 15.0,
+      "orientation": "south_up",
+      "labels": true,
+      "logo": "accuratum:fig/logo.png"
+    }
   },
   {
     "name": "Stockholm",
     "image": "stockholm.png",
-    "subtitle": "21/06/2026 → 21/12/2026"
+    "subtitle": "21/06 → 21/12",
+    "style": {
+      "palette": "black",
+      "dayline_color": "#000000",
+      "hourline_color": "#000000",
+      "dayline_style": "dashdot",
+      "hourline_minutes": 30,
+      "dayline_days": 5,
+      "min_sun_altitude": 15.0,
+      "orientation": "north_up",
+      "labels": true,
+      "logo": "accuratum:fig/logo.png"
+    }
   },
   {
     "name": "Cairo",
     "image": "cairo.png",
-    "subtitle": "21/06/2026 → 21/12/2026"
+    "subtitle": "21/06 → 21/12",
+    "style": {
+      "palette": "pink-green",
+      "dayline_color": "#c51b7d",
+      "hourline_color": "#276419",
+      "dayline_style": "solid",
+      "hourline_minutes": 30,
+      "dayline_days": 7,
+      "min_sun_altitude": 10.0,
+      "orientation": "south_up",
+      "labels": true,
+      "logo": "accuratum:fig/logo.png"
+    }
   },
   {
     "name": "Luanda",
     "image": "luanda.png",
-    "subtitle": "21/06/2026 → 21/12/2026"
+    "subtitle": "21/06 → 21/12",
+    "style": {
+      "palette": "navy",
+      "dayline_color": "#4d6a8a",
+      "hourline_color": "#0b2545",
+      "dayline_style": "dotted",
+      "hourline_minutes": 20,
+      "dayline_days": 7,
+      "min_sun_altitude": 15.0,
+      "orientation": "south_up",
+      "labels": true,
+      "logo": "accuratum:fig/logo.png"
+    }
   },
   {
     "name": "Johannesburg",
     "image": "johannesburg.png",
-    "subtitle": "21/06/2026 → 21/12/2026"
+    "subtitle": "21/06 → 21/12",
+    "style": {
+      "palette": "classic",
+      "dayline_color": "#d55e00",
+      "hourline_color": "#0072b2",
+      "dayline_style": "dotted",
+      "hourline_minutes": 60,
+      "dayline_days": 14,
+      "min_sun_altitude": 10.0,
+      "orientation": "north_up",
+      "labels": true,
+      "logo": "accuratum:fig/logo.png"
+    }
   },
   {
     "name": "New Delhi",
     "image": "new-delhi.png",
-    "subtitle": "21/06/2026 → 22/12/2026"
+    "subtitle": "21/06 → 22/12",
+    "style": {
+      "palette": "red-blue",
+      "dayline_color": "#b2182b",
+      "hourline_color": "#2166ac",
+      "dayline_style": "solid",
+      "hourline_minutes": 30,
+      "dayline_days": 7,
+      "min_sun_altitude": 25.0,
+      "orientation": "south_up",
+      "labels": true,
+      "logo": "accuratum:fig/logo.png"
+    }
   },
   {
     "name": "Tokyo",
     "image": "tokyo.png",
-    "subtitle": "21/06/2026 → 22/12/2026"
+    "subtitle": "21/06 → 22/12",
+    "style": {
+      "palette": "grey",
+      "dayline_color": "#666666",
+      "hourline_color": "#000000",
+      "dayline_style": "dotted",
+      "hourline_minutes": 20,
+      "dayline_days": 14,
+      "min_sun_altitude": 20.0,
+      "orientation": "north_up",
+      "labels": true,
+      "logo": "accuratum:fig/logo.png"
+    }
   },
   {
     "name": "Beijing",
     "image": "beijing.png",
-    "subtitle": "21/06/2026 → 22/12/2026"
+    "subtitle": "21/06 → 22/12",
+    "style": {
+      "palette": "purple-green",
+      "dayline_color": "#762a83",
+      "hourline_color": "#1b7837",
+      "dayline_style": "dotted",
+      "hourline_minutes": 30,
+      "dayline_days": 7,
+      "min_sun_altitude": 20.0,
+      "orientation": "south_up",
+      "labels": false,
+      "logo": "accuratum:fig/logo.png"
+    }
   },
   {
     "name": "Sydney",
     "image": "sydney.png",
-    "subtitle": "21/06/2026 → 22/12/2026"
+    "subtitle": "21/06 → 22/12",
+    "style": {
+      "palette": "sepia",
+      "dayline_color": "#8c6d46",
+      "hourline_color": "#3e2a14",
+      "dayline_style": "dashed",
+      "hourline_minutes": 30,
+      "dayline_days": 10,
+      "min_sun_altitude": 30.0,
+      "orientation": "north_up",
+      "labels": true,
+      "logo": "accuratum:fig/logo.png"
+    }
   },
   {
     "name": "Estação Antártica Comandante Ferraz",
     "image": "estacao-antartica-comandante-ferraz.png",
-    "subtitle": "21/06/2026 → 21/12/2026"
+    "subtitle": "21/06 → 21/12",
+    "style": {
+      "palette": "earth",
+      "dayline_color": "#a6611a",
+      "hourline_color": "#018571",
+      "dayline_style": "dashed",
+      "hourline_minutes": 30,
+      "dayline_days": 14,
+      "min_sun_altitude": 15.0,
+      "orientation": "north_up",
+      "labels": true,
+      "logo": "accuratum:fig/logo.png"
+    }
   }
 ]

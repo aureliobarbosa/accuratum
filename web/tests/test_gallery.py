@@ -368,6 +368,12 @@ def test_the_published_gallery_is_complete():
         assert (Path(GALLERY_DIR) / entry["image"]).is_file()
     # No image of a place that left the list is still shipped.
     assert sorted(p.name for p in Path(GALLERY_DIR).glob("*.png")) == sorted(e["image"] for e in index)
+    # Each image says how it was drawn (issue #75); Brasília in its fixed style.
+    styles = {e["name"]: Style(**e["style"]) for e in index}
+    assert styles["Brasília"] == BRASILIA_STYLE
+    for place in PLACES:
+        styles[place.name].grid(GRID)  # within the library's bounds
+        assert styles[place.name].min_sun_altitude <= max_sun_altitude(place.lat), place.name
 
 
 @pytest.mark.parametrize(
