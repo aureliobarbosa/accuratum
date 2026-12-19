@@ -2529,3 +2529,39 @@ direction).
   no meta description).
 - `test_the_landing_phrase_and_both_buttons_say_draw` pins the three
   strings in every locale.
+
+## Site address under the drawing (issue #38, 2026-12-19)
+
+- **The owner chose the address alone**, no logo or mark: the issue first
+  asked for the site's mark at the bottom-left, then a comment settled on
+  the web address. It is printed as `accuratum.web.app`, without
+  `https://`: shorter and easier to read and type from paper, browsers add
+  the scheme, and `.app` is an HSTS-preloaded domain, so it opens over
+  https anyway.
+- **A generic library hint, not a site special case:**
+  `RenderHints.footer: str | None = None`. The default keeps CLI output and
+  saved projects unchanged; it round-trips in `project.json`'s `render`
+  section like any hint, and an old project loads with `None`
+  (`hints_from_dict` fills missing keys). No ADR: it adds an optional key,
+  not a contract.
+- **Placement:** one scale-bar gap (`SCALE_BAR_PAD * data_extent`) under
+  the horizontal scale bar, left-aligned with the vertical bar's line,
+  `va="top"`, 6 pt grey `#808080`, `gid="footer"`. It is placed in
+  data units like the bars, not with a point offset: `fit_to_paper`
+  scales fonts and markers but not offsets, so a point offset would slide
+  into the bar's end caps on a large sheet. The gap clears the caps
+  (3 pt). `_draw_scale_bars` now returns the bars' outer corner for it.
+  Drawn unclipped outside the frozen limits, so the tight crop and
+  `fit_to_paper`'s margins take it in (tested on A4 for a tall drawing).
+  `parse_math=False`: a `$` is shown as typed.
+- **CLI:** `--footer TEXT` in the Texts group (cheap: one field in
+  `_render_hints`). Saved in a new project like the design flags; with
+  `--project` it applies to that run, `''` removes a saved one.
+- **Site:** `sundial.SITE_ADDRESS` goes into every page's hints in
+  `_hints`, so the PNG previews, both PDF pages and the SVGs carry it.
+  It is not a `SundialRequest` field: visitors can't change it (tested).
+- **Gallery images were not redrawn**: the site redesign (#50) will
+  regenerate them.
+- Commits: 4aca071 (hint + renderer), 8d1dd74 (CLI), 2356dc6 (site).
+  Checked visually on the site's output for Brasília (both PDF pages and
+  a PNG preview) and Tromsø (69.65° N).

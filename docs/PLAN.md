@@ -3,8 +3,9 @@
 > **Status (2026-12-19):** Steps 0–5.5, 7 and 8 are closed; the live
 > release is 0.5.2. The library/CLI phase is done (#37 #39 #40 #41 #46
 > #47 #48 #49 #51 #52 #67 #68), not yet released. **Next: the website
-> phase**, #38 and #50 (with the #37 site notes on #50), then the
-> collaborators' meeting and the paper. New work is a GitHub issue,
+> phase**: #50 (with the #37 site notes on it), then the collaborators'
+> meeting and the paper. #38 (the site address under every drawing) is
+> done; the gallery images get it when #50 redraws them. New work is a GitHub issue,
 > labelled as in CLAUDE.md.
 
 This file holds only what is **still to do**. When a step closes, it shrinks
