@@ -45,11 +45,12 @@ nada.
 1. **Escolha o local.** Procure uma cidade, universidade ou endereço, ou
    clique no mapa.
 2. **Personalize.** Escolha o semestre inicial (o que está em curso, se
-   você não mudar), o título e o subtítulo, as cores das linhas e, se
-   quiser, o seu próprio logotipo.
-3. **Gere o relógio.** Leva até um minuto.
-4. **Baixe o PDF.** Ele traz dois semestres seguidos, um por página,
-   cada um de solstício a solstício, prontos para imprimir.
+   você não mudar), um design para as linhas, o título e o subtítulo e,
+   se quiser, o seu próprio logotipo.
+3. **Desenhe.** Leva até um minuto.
+4. **Baixe o PDF** no papel que escolher (A4, A3, A2 ou Carta). Ele traz
+   dois semestres seguidos, um por página, cada um de solstício a
+   solstício, prontos para imprimir.
 
 As duas barrinhas no canto inferior esquerdo de cada desenho têm o
 comprimento da altura do gnômon. Imprima o relógio no tamanho que quiser
