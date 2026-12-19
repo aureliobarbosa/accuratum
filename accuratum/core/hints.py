@@ -16,8 +16,12 @@ LINE_STYLES = ("solid", "dashed", "dotted", "dashdot")
 class Overlay:
     """An image drawn over the figure; ``rect`` is in figure coords (0-1).
 
+    ``image_path`` is a file path, or ``accuratum:fig/...`` for an image
+    bundled with the package. A project folder stores other images inside
+    itself, relative to it (:mod:`accuratum.core.project_io`).
+
     ``name`` (e.g. ``"logo"``) lets the CLI replace one overlay of a saved
-    project by flag.
+    project by flag, and names the copy a project folder keeps.
     """
 
     image_path: str

@@ -34,7 +34,7 @@ from accuratum.core.builder import build_plot
 from accuratum.core.hints import LINE_STYLES, RenderHints
 from accuratum.core.plot import Plot
 from accuratum.core.project import Project, hints_from_dict
-from accuratum.core.project_io import PROJECT_FILE, StaleProjectError, load_project, save_project
+from accuratum.core.project_io import PROJECT_FILE, StaleProjectError, images_found_in, load_project, save_project
 from accuratum.core.spec import (
     DAY_STEP_RANGE,
     DEFAULT_ORIENTATION,
@@ -669,7 +669,11 @@ def _render_hints(
 
 
 def _portable_path(path: str) -> str:
-    """*path* made absolute: user-given image paths are stored so, and the project works from any directory."""
+    """*path* made absolute, so it names the same file whatever the project folder.
+
+    Saving the project copies the file into the folder and stores it
+    relative to it (:func:`accuratum.core.project_io.save_project`).
+    """
     return os.path.abspath(path)
 
 
@@ -747,9 +751,13 @@ def _regenerate(folder: Path, label_lang: str | None = None, orientation: str | 
     edits are lost (#59), hand-edited titles are kept (:func:`_kept`).
     *orientation* replaces the spec's; a bundled compass is swapped for the
     one of the (new or edited) orientation, a user's compass is kept.
+    Custom images are copied into the folder if they aren't in it yet
+    (an absolute path saved before issue #60).
 
     Raises:
-        ValueError: If the saved spec is malformed or out of bounds.
+        ValueError: If the saved spec is malformed or out of bounds, or an
+            image path leads out of the folder.
+        SystemExit: If an overlay image is missing.
     """
     data = json.loads((folder / PROJECT_FILE).read_text(encoding="utf-8"))
     label_lang = label_lang or data.get("label_lang", DEFAULT_LABEL_LANG)
@@ -759,7 +767,8 @@ def _regenerate(folder: Path, label_lang: str | None = None, orientation: str | 
         spec.timeframe = solstice_timeframe(spec.year, spec.period, ZoneInfo(spec.location.timezone))
     if orientation is not None:
         spec.orientation = orientation
-    render = matching_compass(hints_from_dict(data.get("render", {})), spec.orientation)
+    render = images_found_in(matching_compass(hints_from_dict(data.get("render", {})), spec.orientation), folder)
+    _resolved(render)  # fail on a missing image before the slow computation
     shutil.copyfile(folder / PROJECT_FILE, folder / (PROJECT_FILE + ".bak"))
     plot = build_plot(spec, label_lang)
     plot = replace(

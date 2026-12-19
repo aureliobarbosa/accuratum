@@ -1,4 +1,5 @@
 import json
+import shutil
 from datetime import datetime
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
@@ -969,7 +970,7 @@ def test_a_compass_given_by_flag_is_used_as_given_in_north_up(tmp_path):
     mine = tmp_path / "mine.png"
     mine.write_bytes(open(resolve_image_path("accuratum:fig/compass_S.png"), "rb").read())
     _generate("--orientation", "north-up", "--compass", str(mine))
-    assert _compass(tmp_path) == str(mine)
+    assert (tmp_path / AUTO_DIR / _compass(tmp_path)).read_bytes() == mine.read_bytes()
 
 
 def test_orientation_with_project_needs_regenerate(tmp_path):
@@ -1065,3 +1066,81 @@ def test_min_sun_altitude_help_says_what_it_does():
     help_text = " ".join(build_parser().format_help().split())
     assert "--min-sun-altitude DEGREES" in help_text
     assert "shorter shadows" in help_text
+
+
+# --- portable project folders (issue #60) -------------------------------------
+
+
+def _bundled_copy(tmp_path, name="mine.png"):
+    from accuratum.defaults.overlays import resolve_image_path
+
+    mine = tmp_path / "elsewhere" / name
+    mine.parent.mkdir(exist_ok=True)
+    mine.write_bytes(open(resolve_image_path("accuratum:fig/compass_S.png"), "rb").read())
+    return mine
+
+
+def _logo(tmp_path, folder=AUTO_DIR) -> str:
+    render = json.loads((tmp_path / folder / PROJECT_FILE).read_text())["render"]
+    return {o["name"]: o["image_path"] for o in render["overlays"]}["logo"]
+
+
+def test_a_folder_with_a_custom_logo_renders_after_it_is_moved(tmp_path):
+    from accuratum.cli import main
+
+    mine = _bundled_copy(tmp_path)
+    _generate("--logo", str(mine))
+    assert _logo(tmp_path) == "images/logo.png"
+    mine.unlink()
+    shutil.move(tmp_path / AUTO_DIR, tmp_path / "moved")
+    assert main(["--project", "moved", "-o", "again.png"]) == 0
+    assert (tmp_path / "again.png").is_file()
+
+
+def test_regenerate_copies_an_old_absolute_image_into_the_folder(tmp_path):
+    from accuratum.cli import main
+
+    mine = _bundled_copy(tmp_path)
+    _generate()
+    _set_logo(tmp_path / AUTO_DIR, str(mine))
+    main(["--project", AUTO_DIR, "--regenerate"])
+    assert _logo(tmp_path) == "images/logo.png"
+    assert (tmp_path / AUTO_DIR / "images" / "logo.png").read_bytes() == mine.read_bytes()
+
+
+def test_regenerate_with_a_missing_old_image_is_a_clear_error(tmp_path):
+    from accuratum.cli import main
+
+    _generate()
+    _set_logo(tmp_path / AUTO_DIR, str(tmp_path / "gone.png"))
+    with pytest.raises(SystemExit, match="error: logo file not found: .*gone.png"):
+        main(["--project", AUTO_DIR, "--regenerate"])
+
+
+@pytest.mark.parametrize("regenerate", [[], ["--regenerate"]])
+def test_an_image_path_leading_out_of_the_folder_is_refused(tmp_path, regenerate):
+    from accuratum.cli import main
+
+    _bundled_copy(tmp_path)
+    _generate()
+    _set_logo(tmp_path / AUTO_DIR, "../elsewhere/mine.png")
+    with pytest.raises(SystemExit, match="error: .*project.json: logo image .* outside the project folder"):
+        main(["--project", AUTO_DIR, *regenerate])
+
+
+def test_a_logo_given_with_project_is_for_that_run_only(tmp_path):
+    from accuratum.cli import main
+
+    mine = _bundled_copy(tmp_path)
+    _generate()
+    main(["--project", AUTO_DIR, "--logo", str(mine)])
+    assert _logo(tmp_path) == "accuratum:fig/unb_basic.jpg"
+    assert not (tmp_path / AUTO_DIR / "images").exists()
+
+
+def _set_logo(folder, path):
+    data = json.loads((folder / PROJECT_FILE).read_text())
+    for overlay in data["render"]["overlays"]:
+        if overlay["name"] == "logo":
+            overlay["image_path"] = path
+    (folder / PROJECT_FILE).write_text(json.dumps(data))

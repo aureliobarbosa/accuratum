@@ -1,6 +1,8 @@
 import json
+import shutil
 from dataclasses import replace
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -9,7 +11,14 @@ import pytest
 from accuratum.core.hints import Overlay, RenderHints
 from accuratum.core.plot import Label, Plot, Polyline
 from accuratum.core.project import Project
-from accuratum.core.project_io import DATASET_FILE, PROJECT_FILE, StaleProjectError, load_project, save_project
+from accuratum.core.project_io import (
+    DATASET_FILE,
+    IMAGES_DIR,
+    PROJECT_FILE,
+    StaleProjectError,
+    load_project,
+    save_project,
+)
 from accuratum.core.spec import GridConfig, Location, SundialSpec, TimeFrame
 
 TZ_SP = ZoneInfo("America/Sao_Paulo")
@@ -39,7 +48,7 @@ def _project() -> Project:
         subtitle="",
     )
     render = RenderHints(
-        overlays=[Overlay("logo.png", (0.1, 0.8, 0.1, 0.1))],
+        overlays=[Overlay("accuratum:fig/unb_basic.jpg", (0.1, 0.8, 0.1, 0.1))],
         label_fontsize=9.0,
         axes_rect=(0.1, 0.1, 0.8, 0.6),
         title_xy=(0.4, 0.9),
@@ -315,3 +324,131 @@ def test_footer_round_trips_through_project_json():
     from accuratum.core.project import hints_from_dict
 
     assert hints_from_dict(asdict(RenderHints(footer="accuratum.web.app"))).footer == "accuratum.web.app"
+
+
+# --- custom images live in the folder (issue #60) ----------------------------
+
+LOGO = (0.1, 0.8, 0.1, 0.1)
+COMPASS = (0.8, 0.8, 0.1, 0.1)
+
+
+def _with_overlays(*overlays: Overlay) -> Project:
+    project = _project()
+    project.render = replace(project.render, overlays=list(overlays))
+    return project
+
+
+def _image(path, content: bytes = b"image bytes"):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content)
+    return path
+
+
+def _saved_paths(folder) -> dict[str, str]:
+    data = json.loads((folder / PROJECT_FILE).read_text())
+    return {o["name"]: o["image_path"] for o in data["render"]["overlays"]}
+
+
+def test_a_custom_image_is_copied_into_the_folder_and_saved_relative(tmp_path):
+    mine = _image(tmp_path / "elsewhere" / "My Logo.PNG", b"logo")
+    save_project(_with_overlays(Overlay(str(mine), LOGO, "logo")), tmp_path / "p")
+    assert _saved_paths(tmp_path / "p") == {"logo": f"{IMAGES_DIR}/logo.PNG"}
+    assert (tmp_path / "p" / IMAGES_DIR / "logo.PNG").read_bytes() == b"logo"
+
+
+def test_a_moved_folder_still_finds_its_images(tmp_path):
+    mine = _image(tmp_path / "elsewhere" / "logo.png", b"logo")
+    save_project(_with_overlays(Overlay(str(mine), LOGO, "logo")), tmp_path / "p")
+    mine.unlink()
+    shutil.move(tmp_path / "p", tmp_path / "moved")
+    (overlay,) = load_project(tmp_path / "moved").render.overlays
+    assert Path(overlay.image_path).read_bytes() == b"logo"
+    assert Path(overlay.image_path).resolve() == (tmp_path / "moved" / IMAGES_DIR / "logo.png").resolve()
+
+
+def test_bundled_images_are_saved_as_they_are_and_nothing_is_copied(tmp_path):
+    save_project(_project(), tmp_path)
+    assert list(_saved_paths(tmp_path).values()) == ["accuratum:fig/unb_basic.jpg"]
+    assert not (tmp_path / IMAGES_DIR).exists()
+
+
+def test_saving_a_loaded_project_again_keeps_its_relative_paths(tmp_path):
+    mine = _image(tmp_path / "elsewhere" / "logo.png")
+    save_project(_with_overlays(Overlay(str(mine), LOGO, "logo")), tmp_path / "p")
+    save_project(load_project(tmp_path / "p"), tmp_path / "p")
+    assert _saved_paths(tmp_path / "p") == {"logo": f"{IMAGES_DIR}/logo.png"}
+    assert sorted(p.name for p in (tmp_path / "p" / IMAGES_DIR).iterdir()) == ["logo.png"]
+
+
+def test_a_loaded_project_saved_elsewhere_takes_its_images_along(tmp_path):
+    mine = _image(tmp_path / "elsewhere" / "logo.png", b"logo")
+    save_project(_with_overlays(Overlay(str(mine), LOGO, "logo")), tmp_path / "a")
+    save_project(load_project(tmp_path / "a"), tmp_path / "b")
+    assert (tmp_path / "b" / IMAGES_DIR / "logo.png").read_bytes() == b"logo"
+
+
+def test_an_image_already_in_the_folder_is_saved_relative_without_a_copy(tmp_path):
+    inside = _image(tmp_path / "p" / "art" / "seal.png")
+    save_project(_with_overlays(Overlay(str(inside), LOGO, "logo")), tmp_path / "p")
+    assert _saved_paths(tmp_path / "p") == {"logo": "art/seal.png"}
+    assert not (tmp_path / "p" / IMAGES_DIR).exists()
+
+
+def test_two_images_with_the_same_file_name_get_one_file_each(tmp_path):
+    logo = _image(tmp_path / "a" / "image.png", b"logo")
+    compass = _image(tmp_path / "b" / "image.png", b"compass")
+    save_project(
+        _with_overlays(Overlay(str(logo), LOGO, "logo"), Overlay(str(compass), COMPASS, "compass")), tmp_path / "p"
+    )
+    paths = _saved_paths(tmp_path / "p")
+    assert paths == {"logo": f"{IMAGES_DIR}/logo.png", "compass": f"{IMAGES_DIR}/compass.png"}
+    assert (tmp_path / "p" / paths["compass"]).read_bytes() == b"compass"
+
+
+def test_a_copy_never_overwrites_an_image_another_overlay_uses(tmp_path):
+    kept = _image(tmp_path / "p" / IMAGES_DIR / "compass.png", b"the logo, oddly named")
+    other = _image(tmp_path / "elsewhere" / "rose.png", b"compass")
+    project = _with_overlays(Overlay(str(kept), LOGO, "logo"), Overlay(str(other), COMPASS, "compass"))
+    save_project(project, tmp_path / "p")
+    paths = _saved_paths(tmp_path / "p")
+    assert paths["logo"] == f"{IMAGES_DIR}/compass.png"
+    assert paths["compass"] != paths["logo"]
+    assert kept.read_bytes() == b"the logo, oddly named"
+    assert (tmp_path / "p" / paths["compass"]).read_bytes() == b"compass"
+
+
+def test_an_unnamed_overlay_is_copied_under_a_generic_name(tmp_path):
+    mine = _image(tmp_path / "elsewhere" / "seal.jpg")
+    save_project(_with_overlays(Overlay(str(mine), LOGO)), tmp_path / "p")
+    assert (tmp_path / "p" / IMAGES_DIR / "overlay.jpg").is_file()
+
+
+def test_a_missing_custom_image_is_a_clear_error_on_save(tmp_path):
+    missing = tmp_path / "nope.png"
+    with pytest.raises(FileNotFoundError, match=r"logo image not found: .*nope\.png"):
+        save_project(_with_overlays(Overlay(str(missing), LOGO, "logo")), tmp_path / "p")
+
+
+def test_an_old_absolute_path_still_loads_and_is_copied_in_on_the_next_save(tmp_path):
+    mine = _image(tmp_path / "elsewhere" / "logo.png", b"logo")
+    save_project(_project(), tmp_path / "p")
+    path = tmp_path / "p" / PROJECT_FILE
+    data = json.loads(path.read_text())
+    data["render"]["overlays"] = [{"image_path": str(mine), "rect": list(LOGO), "name": "logo"}]
+    path.write_text(json.dumps(data))
+    project = load_project(tmp_path / "p")
+    assert project.render.overlays[0].image_path == str(mine)
+    save_project(project, tmp_path / "p")
+    assert _saved_paths(tmp_path / "p") == {"logo": f"{IMAGES_DIR}/logo.png"}
+
+
+@pytest.mark.parametrize("escape", ["../outside.png", "images/../../outside.png"])
+def test_a_relative_path_that_leaves_the_folder_is_rejected(tmp_path, escape):
+    _image(tmp_path / "outside.png")
+    save_project(_project(), tmp_path / "p")
+    path = tmp_path / "p" / PROJECT_FILE
+    data = json.loads(path.read_text())
+    data["render"]["overlays"] = [{"image_path": escape, "rect": list(LOGO), "name": "logo"}]
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="logo image .* outside the project folder"):
+        load_project(tmp_path / "p")
