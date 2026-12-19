@@ -1,5 +1,5 @@
 # Allow-list: the image gets only what the Dockerfile copies. Anything new in
-# the repo (notebooks, projects, local venvs) stays out by default.
+# the repo (projects, local venvs) stays out by default.
 *
 !pyproject.toml
 !uv.lock

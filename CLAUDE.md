@@ -28,9 +28,6 @@ uv run accuratum --help
 (cd web && uv run uvicorn accuratum_web.app:app --reload)   # website at http://127.0.0.1:8000
 ```
 
-Prototype notebooks live in `notebooks/`. They are for exploration, not
-production code.
-
 ## Working conventions
 
 - **Branches:** the developer works either on `main` or on a branch.
@@ -78,7 +75,7 @@ production code.
   `uv run ruff check --fix`, then `uv run ruff format`.
 - **Docstrings:** every module and public function and class in the
   library (`accuratum/`) carries a Google-style docstring; ruff's `D`
-  rules enforce it (tests, `web/` and notebooks are exempt). Say what it
+  rules enforce it (tests, `web/` and `scripts/` are exempt). Say what it
   is for, units and what it raises; the *why* stays in `docs/`.
 - **One issue per Claude session is preferred.** Close a session once its
   issue is done and recorded in `docs/`, and start the next issue in a fresh

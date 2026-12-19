@@ -34,15 +34,14 @@ uv run ruff check . && uv run ruff format --check .   # what CI enforces
 Before a commit, run `uv run ruff check --fix` and `uv run ruff format`.
 Every module, public function and class in `accuratum/` needs a
 Google-style docstring; ruff's `D` rules check it (tests, `web/` and
-notebooks are exempt). CI runs only on pull requests and `v*` tags, so a
+`scripts/` are exempt). CI runs only on pull requests and `v*` tags, so a
 push to `main` is not checked: run the checks yourself.
 
 The code is a pure-data pipeline, `SundialSpec → build_plot → Plot →
 renderer` ([ADR-0002](adr/0002-pure-data-pipeline.md)); `core/` imports
 no matplotlib and does no I/O. The module map is in
 [CLAUDE.md § Architecture](../CLAUDE.md#architecture). `tests/` mirrors
-the package. Prototype notebooks in `notebooks/` are for exploration only
-and are not shipped.
+the package.
 
 To use the released package instead: `pip install accuratum`, or
 `uv tool install accuratum` for just the command.

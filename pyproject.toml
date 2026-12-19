@@ -47,7 +47,6 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "ipykernel>=7.4",
     "pytest>=9.1",
     "pytest-mock>=3.16",
     "ruff>=0.17.6",
@@ -76,9 +75,6 @@ addopts = "--tb=short"
 [tool.ruff]
 target-version = "py312"
 line-length = 120
-extend-exclude = [
-    "*.ipynb",
-]
 
 [tool.ruff.lint]
 # D: every module, public function and class of the library has a docstring (issue #67).
@@ -91,7 +87,6 @@ convention = "google"
 # Docstrings are required in the library only; web/ is its own project.
 "tests/**" = ["D"]
 "web/**" = ["D"]
-"notebooks/**" = ["D"]
 "scripts/**" = ["D"]
 
 [tool.ruff.lint.isort]

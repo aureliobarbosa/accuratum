@@ -144,6 +144,14 @@ covered without editing the test. Both passed on the first run; a planted
 import made both fail. A ruff `TID251` ban was not added: the scan does
 the same and the subprocess check covers what lint can't.
 
+**The notebooks deleted (#57, 2026-12-19):** `notebooks/accuratum.ipynb`
+still imported the v0.1 modules the rewrite deleted, so it no longer ran.
+The owner chose to delete `notebooks/` rather than port it; an example
+notebook may come back later on the current API. The `ipykernel` dev
+dependency, the ruff `*.ipynb` exclude and `notebooks/**` exemption, the
+`.ipynb_checkpoints` ignore and the dev container's Jupyter kernel, port
+and extension went with it.
+
 ## Project folders and editable labels
 
 PLAN Step 1, 2026-09-28. Commits: 3c1cfa3 (labels), f6effd8 (project I/O),
@@ -2272,7 +2280,8 @@ direction).
   of…" stay. `tests/**`, `web/**`, `notebooks/**` and `scripts/**` are
   exempt through `per-file-ignores`. `web/pyproject.toml` has no ruff
   section, so ruff run from `web/` also reads the root config, and the
-  `web/**` pattern still applies there.
+  `web/**` pattern still applies there. (`notebooks/` and its exemption
+  were deleted later by #57.)
 - **Scope:** ruff D asks only for public names and magic methods
   (`__post_init__` included). Non-trivial private helpers got at least
   one line anyway. 41 docstrings added, about 54 rewritten (one-line
