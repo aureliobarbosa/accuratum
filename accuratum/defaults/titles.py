@@ -7,14 +7,18 @@ still equals the old default, so a hand-edited title survives.
 
 The website (issue #50) picks its subtitle by *kind* instead of free text:
 :func:`subtitle_text` writes the place's coordinates, the half-year's months
-or its solstices' dates, in one of the label languages.
+or its solstices' dates (without the year), in one of the label languages.
+The CLI's :func:`default_subtitle` is separate and unchanged.
 """
 
+from datetime import datetime
+
 from accuratum.core.spec import SundialSpec
-from accuratum.defaults.labels import check_label_lang
+from accuratum.defaults.labels import check_label_lang, date_label
 
 SUBTITLE_KINDS = ("location", "months", "solstices")
-"""What a subtitle can say: the coordinates, the months (``December → June``) or the solstices' dates."""
+"""What a subtitle can say: the coordinates, the months (``December → June``)
+or the solstices' dates (``21/12 → 21/06``)."""
 DEFAULT_SUBTITLE_KIND = "solstices"
 
 MONTH_NAMES = {
@@ -29,8 +33,12 @@ MONTH_NAMES = {
 }  # fmt: skip
 """Month names in each label language, written as inside a sentence (lower case but in English)."""
 
-DATE_FORMATS = {"pt-BR": "%d/%m/%Y", "en": "%m/%d/%Y", "es": "%d/%m/%Y", "fr": "%d/%m/%Y"}
-"""Each label language's usual numeric date (issue #19): the day first, but in English."""
+
+def _day_and_month(moment: datetime, lang: str) -> str:
+    """``21/06``, day first with two digits; English names the month, ``Jun 21``, as its date labels do."""
+    if lang == "en":
+        return date_label(moment.month, moment.day, lang)
+    return f"{moment:%d/%m}"
 
 
 def coordinates_text(lat: float, lon: float) -> str:
@@ -58,8 +66,8 @@ def subtitle_text(spec: SundialSpec, kind: str, lang: str) -> str:
       the spec may have none, and the title usually holds it);
     - ``"months"``: the months of the timeframe's ends, ``December → June``
       (``Dezembro → junho`` in Portuguese), one per half-year;
-    - ``"solstices"``: the timeframe's local dates, the language's way,
-      ``21/12/2025 → 21/06/2026`` (``12/21/2025 → 06/21/2026`` in English).
+    - ``"solstices"``: the timeframe's local dates without the year, the
+      language's way, ``21/12 → 21/06`` (``Dec 21 → Jun 21`` in English).
 
     Raises:
         ValueError: If *kind* is not in :data:`SUBTITLE_KINDS` or *lang* is
@@ -74,5 +82,5 @@ def subtitle_text(spec: SundialSpec, kind: str, lang: str) -> str:
         first = months[start.month - 1]
         return f"{first[0].upper()}{first[1:]} → {months[end.month - 1]}"
     if kind == "solstices":
-        return f"{start.strftime(DATE_FORMATS[lang])} → {end.strftime(DATE_FORMATS[lang])}"
+        return f"{_day_and_month(start, lang)} → {_day_and_month(end, lang)}"
     raise ValueError(f"subtitle kind must be one of {', '.join(SUBTITLE_KINDS)}, got {kind!r}.")

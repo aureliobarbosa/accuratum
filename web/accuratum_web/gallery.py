@@ -8,7 +8,7 @@ Generated once, not per visit, and served as static files::
 Each image is the first page of what the website draws for a visitor who
 reads Portuguese and changes no setting (issue #50): the half-year in
 progress on the day it is generated, titled with its place, the default
-design, subtitle (the solstices' dates, ``21/06/2026 → 21/12/2026``),
+design, subtitle (the solstices' dates, ``21/06 → 21/12``),
 compass and orientation, date labels in pt-BR and the site's address
 underneath (issue #38). It goes through the site's own
 :func:`~accuratum_web.sundial.page_jobs`, so a new default reaches the

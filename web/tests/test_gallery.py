@@ -99,7 +99,7 @@ def test_each_place_lies_in_its_own_time_zone(name, zone):
 
 @pytest.mark.parametrize(
     "name, expected",
-    [("Brasília", "21/06/2027 → 21/12/2027"), ("Tokyo", "21/06/2027 → 22/12/2027")],
+    [("Brasília", "21/06 → 21/12"), ("Tokyo", "21/06 → 22/12")],
 )
 def test_subtitles_are_written_the_way_the_website_writes_them_in_portuguese(name, expected):
     # The site's default subtitle kind, its solstices, with each place's own dates (issue #21):
@@ -132,7 +132,7 @@ def test_generate_writes_one_image_per_place_and_an_index(tmp_path, monkeypatch)
     assert [e["name"] for e in index] == ["Brasília", "Toronto"]
     for entry in index:
         assert (tmp_path / entry["image"]).read_bytes().startswith(b"\x89PNG")
-        assert entry["subtitle"] == "21/06/2026 → 21/12/2026"
+        assert entry["subtitle"] == "21/06 → 21/12"
     assert [(p.title, p.subtitle) for p in drawn] == [(e["name"], e["subtitle"]) for e in index]
     # Date labels in Portuguese, like the subtitle: 21/9, not Sep 21.
     dates = [label.text for plot in drawn for label in plot.labels if "/" in label.text or " " in label.text]

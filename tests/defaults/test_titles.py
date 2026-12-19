@@ -73,15 +73,26 @@ def test_the_months_subtitle_names_the_half_years_months(lang, dec_jun, jun_dec)
 @pytest.mark.parametrize(
     ("lang", "expected"),
     [
-        ("pt-BR", "21/12/2025 → 21/06/2026"),
-        ("en", "12/21/2025 → 06/21/2026"),
-        ("es", "21/12/2025 → 21/06/2026"),
-        ("fr", "21/12/2025 → 21/06/2026"),
+        ("pt-BR", "21/12 → 21/06"),
+        ("en", "Dec 21 → Jun 21"),
+        ("es", "21/12 → 21/06"),
+        ("fr", "21/12 → 21/06"),
     ],
 )
-def test_the_solstices_subtitle_writes_both_dates_the_local_way(lang, expected):
-    # The site's subtitle since issue #19: the solstices' local dates, joined by an arrow.
+def test_the_solstices_subtitle_writes_both_dates_the_local_way_without_the_year(lang, expected):
+    # The site's subtitle since issue #19: the solstices' local dates, joined by an
+    # arrow. The owner dropped the year (issue #50); English names the month, as
+    # the date labels do.
     assert subtitle_text(_spec(), "solstices", lang) == expected
+
+
+def test_the_solstices_subtitle_keeps_each_places_own_day():
+    # December 2026's solstice is on the 22nd in Tokyo (issue #21).
+    tz = ZoneInfo("Asia/Tokyo")
+    frame = TimeFrame(start=datetime(2026, 6, 21, tzinfo=tz), end=datetime(2026, 12, 22, tzinfo=tz))
+    spec = SundialSpec(location=Location(lat=35.68, lon=139.69, timezone="Asia/Tokyo"), timeframe=frame)
+    assert subtitle_text(spec, "solstices", "pt-BR") == "21/06 → 22/12"
+    assert subtitle_text(spec, "solstices", "en") == "Jun 21 → Dec 22"
 
 
 @pytest.mark.parametrize(("kind", "lang"), [("dates", "en"), ("location", "de"), ("", "en")])

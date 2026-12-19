@@ -34,8 +34,8 @@ from accuratum_web.sundial import (
     upcoming_half_years,
 )
 
-FIRST_PAGE = "21/12/2025 → 21/06/2026"  # the default subtitle of each page: its solstices
-SECOND_PAGE = "21/06/2026 → 21/12/2026"
+FIRST_PAGE = "21/12 → 21/06"  # the default subtitle of each page: its solstices
+SECOND_PAGE = "21/06 → 21/12"
 FAST_GRID = GridConfig(dayline_day_step_days=30, line_points=20, hourline_day_step_days=10, time_step_minutes=60)
 
 
@@ -174,8 +174,8 @@ def test_both_pages_share_the_title_and_each_gets_its_own_subtitle_of_the_kind()
 @pytest.mark.parametrize(
     ("kind", "lang", "subtitles"),
     [
-        ("solstices", "pt-BR", ("21/12/2025 → 21/06/2026", "21/06/2026 → 21/12/2026")),
-        ("solstices", "en", ("12/21/2025 → 06/21/2026", "06/21/2026 → 12/21/2026")),
+        ("solstices", "pt-BR", ("21/12 → 21/06", "21/06 → 21/12")),
+        ("solstices", "en", ("Dec 21 → Jun 21", "Jun 21 → Dec 21")),
         ("location", "fr", ("15.78° S, 47.92° W", "15.78° S, 47.92° W")),
         ("months", "en", ("December → June", "June → December")),
     ],
@@ -426,9 +426,9 @@ def test_upcoming_half_years_use_the_local_solstice_dates():
     [
         (
             "pt-BR",
-            {"location": "15.78° S, 47.92° W", "months": "Junho → dezembro", "solstices": "21/06/2026 → 21/12/2026"},
+            {"location": "15.78° S, 47.92° W", "months": "Junho → dezembro", "solstices": "21/06 → 21/12"},
         ),
-        ("en", {"location": "15.78° S, 47.92° W", "months": "June → December", "solstices": "06/21/2026 → 12/21/2026"}),
+        ("en", {"location": "15.78° S, 47.92° W", "months": "June → December", "solstices": "Jun 21 → Dec 21"}),
     ],
 )
 def test_upcoming_half_years_carry_each_kind_of_subtitle_in_the_pages_language(lang, expected):
