@@ -201,8 +201,18 @@ app (`POST /api/sundial`), `static/` the page (plain JS, translations in
 
 The page's flow is fixed in [web/docs/UX.md](../web/docs/UX.md). The
 gallery PNGs in `static/gallery/` are committed output: regenerate them
-with `(cd web && uv run python -m accuratum_web.gallery)` when the drawing
-changes (add a folder, `... gallery OUT_DIR`, to look at them first). The site is deployed by `deploy.yml` on a `site-v*` tag.
+when the drawing changes, and at each solstice for the new half-year:
+
+```bash
+(cd web && uv run python -m accuratum_web.gallery)                         # fresh random styles
+(cd web && uv run python -m accuratum_web.gallery --seed 34438)            # the committed run's styles
+(cd web && uv run python -m accuratum_web.gallery ../agent-out/gallery)    # elsewhere, to look first
+```
+
+Every place but Brasília gets a style drawn at random
+([ADR-0018](adr/0018-gallery-in-random-styles-brasilia-fixed.md)). Each
+run prints its seed and every place's style, and `index.json` keeps each
+image's style. All 19 take about half a minute. The site is deployed by `deploy.yml` on a `site-v*` tag.
 
 **Usage metrics:** the site logs one anonymous JSON line per sundial,
 refusal and download, counted on a Cloud Monitoring dashboard; the

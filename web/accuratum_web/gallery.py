@@ -158,7 +158,7 @@ class Style:
         )
 
     def describe(self) -> str:
-        """One line for the terminal: ``grey, dashed day lines every 7 days, ...``."""
+        """One line for the terminal: ``grey (#666666 days, #000000 hours), dashed day lines every 7 days, ...``."""
         return ", ".join(
             [
                 f"{self.palette} ({self.dayline_color} days, {self.hourline_color} hours)",

@@ -56,3 +56,4 @@ Don't write one for a bug fix, a measurement or a trap. Those go to
 | [0015](0015-horizon-cut-from-10-to-30-degrees.md) | The horizon cut is `GridConfig.horizon_degrees`, 10° to 30° (default 10°), `--min-sun-altitude`; ±75° stays | Accepted |
 | [0016](0016-usage-counted-from-log-lines-without-cookies.md) | Site usage is counted from whitelisted JSON log lines and a Cloud Monitoring dashboard; no cookies, no IPs, no database | Accepted |
 | [0017](0017-project-folders-hold-their-own-images.md) | A project folder holds its own images: custom ones are copied to `images/` and saved relative to the folder; paths that lead out are refused; `--project DIR --logo X` saves the image; format 3 | Accepted |
+| [0018](0018-gallery-in-random-styles-brasilia-fixed.md) | The gallery draws each place in a random style (spacings, palette, dashes, horizon cut, orientation, labels); Brasília is fixed in black and grey with UnB's black logo; `--seed N` repeats a run | Accepted |

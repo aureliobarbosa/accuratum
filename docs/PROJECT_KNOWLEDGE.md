@@ -1389,6 +1389,9 @@ Commits c5e9738 (CLI), d4c2a04 (request and `GET /api/half-years`),
 Commits 122f454 (page), 96f80d6 (random carousel), e649858 (19 places),
 00c9cea (regenerated images). The open choices were made by the lead
 session for the owner, who approved the plan; all are reversible.
+**Since #75** every place but Brasília is drawn in a random style, and
+Brasília in black and grey with UnB's black logo (§ Gallery in random
+styles below).
 
 - **A Gallery page between About and Contact** (`#/gallery`,
   `nav.gallery`: Galeria, Gallery, Galería, Galerie, right after
@@ -2994,3 +2997,47 @@ amendments to [ADR-0017](adr/0017-project-folders-hold-their-own-images.md).
   Installed on Python 3.12 in a fresh venv with an empty `HOME`:
   `accuratum --version` printed `accuratum 0.6.1` and exited 0, and a
   Brasília generation saved a project whose provenance says 0.6.1.
+
+## Gallery in random styles (issue #75, 2026-12-19)
+
+Commits 65fcc7b (greyscale overlays), d88acb3 (`hide_labels`), e418d9b
+(the styles), 196e6f7 (the images). The decision is
+[ADR-0018](adr/0018-gallery-in-random-styles-brasilia-fixed.md); the
+owner's request came through the lead session.
+
+- **Brasília** keeps the site's defaults in the "grey" design (hour lines
+  `#000000`, day lines `#666666`, dashed) with UnB's black logo,
+  `fig/unb_basic_black.jpg`: the owner's file, committed as is (54 kB,
+  a 1383×354 greyscale JPEG). It is in the package now, so the wheel
+  grows by 54 kB. The site's form doesn't offer it.
+- **Trap: a greyscale image came out purple and yellow.** matplotlib reads
+  a one-channel JPEG as a 2-D array, and `imshow` paints a 2-D array with
+  its default colormap (viridis). The renderer now stacks such an image
+  into RGB (65fcc7b). A CLI `--logo` had the same bug; the site's uploads
+  were spared because `sanitize_image` re-encodes them as RGBA.
+- **No labels:** `accuratum.core.plot.hide_labels(plot)` marks every date
+  and hour label `hidden`, as a hand edit of `project.json` does (custom
+  labels only on request). It is not a render hint, so `project.json`'s
+  render section didn't change.
+- **Horizon cut capped by latitude** (`ALTITUDE_CAPS`): at most 20° from
+  45° and 15° from 55° (Paris; Juneau, Moscow, Stockholm, Ferraz). The
+  library's "nothing to draw" error can't happen in a half-year within
+  ±75°, whose highest noon sun is at least 38.4°, so nothing is resampled.
+  The cap is for looks: a 30° cut at 59° N keeps about two of six months.
+- **First trial, rejected (seed 415788):** one palette drawn per place gave
+  four all-black dials of 18 (Caracas, Cairo, New Delhi, Beijing), and
+  Juneau's navy solid day lines blended into its hour lines. Since then
+  the palettes are dealt from a shuffled deck, and the one-hue palettes
+  (`ONE_HUE`: grey, black, navy, sepia) never get solid day lines.
+- **Committed run: `--seed 34438`**, June → December 2026, the half-year
+  in progress on 2026-12-19, two days before the solstice. Two of 18
+  without labels (Caracas, Beijing), six north up (Santiago, Stockholm,
+  Johannesburg, Tokyo, Sydney, Ferraz). 19 PNGs, 3.5 MB (was 4.1 MB),
+  26 s for all 19 on the dev container (3.5 min before #34). Each run prints the
+  seed, and `index.json` keeps each image's `style`.
+- **Looked at:** all 19 on a contact sheet (`agent-out/gallery-sheet.png`),
+  and at full size Brasília, Juneau, Cairo, Caracas, New York, Stockholm
+  and Ferraz. Dotted day lines (0.5 pt) are faint at 120 dpi but visible;
+  kept, since they are a library style.
+- **After 2026-12-21** the half-year in progress is December → June 2027;
+  `--seed 34438` redraws it in the same styles.

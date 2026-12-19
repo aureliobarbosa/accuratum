@@ -75,19 +75,21 @@ Antártica Comandante Ferraz (Antarctica). All are within ±75° of latitude.
   translating, and the owner wants to keep it simple for now.
 - **Each image** shows the half-year in progress on the day the images are
   generated, titled with the place's name, with the Accuratum logo
-  (Brasília keeps UnB's). It is the first page of what the website draws
-  for a visitor reading Portuguese who changes no other setting (#50):
-  the default design, subtitle (`21/06 → 21/12`; the published images
-  still show the year until the gallery is regenerated), compass and
-  orientation, date labels like `21/6`, and the site's address under
-  the drawing. The script goes through the site's own request path, so
-  a new default reaches the gallery on its next run.
+  (Brasília keeps UnB's, in black). It goes through the site's own
+  request path for a visitor reading Portuguese, so the subtitle
+  (`21/06 → 21/12`), the compass, date labels like `21/6` and the site's
+  address under the drawing are what the site draws.
+- **Each place in its own style** (#75,
+  [ADR-0018](../../docs/adr/0018-gallery-in-random-styles-brasilia-fixed.md)):
+  Brasília is fixed, the site's defaults in black and grey; every other
+  place gets line spacings, colors, dashes, horizon cut, orientation and,
+  now and then, no labels, drawn at random on each run.
 - **Generated once, not per visit**, by `web/accuratum_web/gallery.py`
-  (`cd web && uv run python -m accuratum_web.gallery [OUT_DIR]`; without
-  `OUT_DIR` it replaces `static/gallery/`), and served as static files
+  (`cd web && uv run python -m accuratum_web.gallery [OUT_DIR] [--seed N]`;
+  without `OUT_DIR` it replaces `static/gallery/`), and served as static files
   with their list, `gallery/index.json`. Rerun it after any change to the
-  drawing, and at each solstice for the new half-year. The owner approves
-  new images before they are committed.
+  drawing, and at each solstice for the new half-year (`--seed` keeps the
+  styles). The owner approves new images before they are committed.
 - **Later:** photos of real Accuratum sundials.
 
 ## 2. Location
