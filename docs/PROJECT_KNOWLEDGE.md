@@ -205,7 +205,8 @@ The Planaltina example lives in `example-projects/fup_planaltina_2026_p0/`.
 - **Overwrite protection.** Generating into a folder that already holds a
   `project.json` needs `--force`.
 - **Render settings.** CLI render flags override the saved `render` settings
-  for that run only; they are not written back. `Overlay` gained a `name`
+  for that run only; they are not written back. Exception since the #60
+  follow-up: a `--logo`/`--compass` image is saved (ADR-0017). `Overlay` gained a `name`
   (`logo`, `compass`), so a flag replaces the right one.
 - **Image paths.** Package images are stored as `accuratum:fig/...` and
   resolved at render time. User images were stored as absolute paths, which
@@ -414,7 +415,8 @@ PLAN Steps 5.2 and 5.3, 2026-09-29. Commits a6f7cf3 (first version),
   have had to copy CLI code, and `"title": null` didn't show what was
   drawn. It never left the machine, so there is no migration.
 - **Flags.** `--title`/`--subtitle` are saved when generating. With
-  `--project` they apply to that run only, like every render flag.
+  `--project` they apply to that run only, like every render flag but
+  the images.
 - **`--regenerate`** keeps a text edited by hand and recomputes one still
   equal to the old default, so a new `period` updates the subtitle.
   **Trap:** "old default" comes from the spec as it is in `project.json`,
@@ -2854,15 +2856,14 @@ Commit 9c832a9; the contract is
 - **Collisions.** A copy target that another overlay of the same project
   still uses (say the logo is `images/compass.png`) becomes
   `compass-2.png`. A stale `images/logo.jpg` left by an earlier `.png`
-  logo is not deleted; it is harmless.
+  logo was first kept; since the follow-up below it is deleted.
 - **Old folders.** An absolute path still loads and renders; the next
   save, `--regenerate`, copies it in. `--regenerate` now checks the
   images before computing (`error: logo file not found: ...`), as
   generate already did.
-- **Not changed.** `--project DIR --logo X` is for that run only and
-  copies nothing (ADR-0003). The website never saves a folder (ADR-0007).
-  `version` stays 2: an older build reading a new folder only fails with
-  "logo file not found: images/logo.png".
+- **Not changed.** The website never saves a folder (ADR-0007).
+  `--project DIR --logo X` was for that run only and `version` stayed 2;
+  both changed in the follow-up below.
 - **Trap.** The test fixture `_project()` in `tests/core/test_project.py`
   used a non-existent `logo.png`; save now copies custom images, so it
   uses a bundled path.
@@ -2921,3 +2922,39 @@ Commit 9c832a9; the contract is
   They are deprecated aliases now, so it passes with two warnings. Only
   the owner edits `ci.yml`; switch it to `--dayline-points` and
   `--hourline-spacing` before the aliases are removed.
+
+
+## Images saved with --project; format 3 (issue #60 follow-up, 2026-12-19)
+
+Commits 91ff031 (saving) and f4530ca (format 3); the decisions are
+amendments to [ADR-0017](adr/0017-project-folders-hold-their-own-images.md).
+
+- **Where.** `cli._open` calls `_save_images` after `load_project` when
+  `--logo`/`--compass` is given; `--regenerate` passes the same images
+  to `_regenerate`. Both go through `_with_overlays`, which
+  `_render_hints` now also uses, but without the rects: `--logo-rect`
+  stays for that run. `_resolved` checks the file before anything is
+  written, so a missing image leaves `project.json` untouched.
+- **Round trip.** An image save is `load_project` then `save_project`, so
+  everything `Project` holds survives (hand-moved labels, `hidden`, an
+  edited title; tested). Keys a user added by hand that `Project` doesn't
+  know are dropped, as on `--regenerate`.
+- **Deleting the old copy** is generic in `save_project`
+  (`_copies_used_by`): it reads the `project.json` it is about to
+  replace, so `generate --force` over an old project cleans its copies
+  too. Only resolved paths under `images/` count; a malformed old file
+  counts as using nothing. Same-suffix replacements overwrite in place
+  (the old copy isn't "taken", as only the new overlays count).
+- **Atomic write.** `project.json` was written with `write_text`; now
+  `project.json.tmp` plus `os.replace`, the temp file removed on failure.
+  The npz is still written directly (it is recomputed if missing).
+- **Bundled by name.** `--logo accuratum:fig/logo.png` used to become
+  `<cwd>/accuratum:fig/logo.png` through `os.path.abspath`;
+  `_portable_path` now keeps the prefix.
+- **Version check.** It moved to `project_io.read_project_json`, which
+  `_regenerate` now uses too: before, `--regenerate` read `project.json`
+  itself, skipped the check, and would have rewritten a newer folder as
+  an older format.
+- **Example projects** (`example-projects/*`) stay format 2, with
+  bundled images only; `test_the_example_projects_load` keeps format 2
+  loading honest. Rewriting them would add nothing.

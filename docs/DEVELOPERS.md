@@ -83,18 +83,23 @@ accuratum --lat-long=-15.78,-47.92 -o brasilia.pdf --paper a4
 (`--project-dir` to choose, `--force` to overwrite): `project.json`
 (spec, render settings, title, labels, all hand-editable) and
 `polylines.npz` (the lines). `--project DIR` draws a folder again without
-recomputing; render flags then apply to that run only. After editing the
+recomputing; render flags then apply to that run only, except `--logo`
+and `--compass`, which are saved in it. After editing the
 spec in `project.json`, `--project` refuses until `--regenerate`, which
 recomputes the lines and labels (label edits are lost, an edited title is
 kept, the old file stays as `project.json.bak`). A `--logo` or `--compass`
 image is copied into the folder's `images/` and saved relative to it, so
-the folder can be moved or sent as it is. The format is
+the folder can be moved or sent as it is; a bundled one is named
+`accuratum:fig/<file>`. Replacing it with `--project DIR --logo X`
+deletes the old copy. Folders are format 3; format 2 ones (0.6.0) load
+and are upgraded the next time accuratum writes them. The format is
 [ADR-0003](adr/0003-project-folder-format.md) and
 [ADR-0017](adr/0017-project-folders-hold-their-own-images.md).
 
 ```bash
 accuratum --project lat-15.78_lon-47.92_2026_p1 -o panel.svg
 accuratum --project lat-15.78_lon-47.92_2026_p1 --regenerate --label-lang en
+accuratum --project lat-15.78_lon-47.92_2026_p1 --logo my_school.png   # saved for good
 ```
 
 In `project.json`, move a label by editing its `x`/`y`, hide or restore it

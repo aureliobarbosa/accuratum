@@ -2,7 +2,8 @@
 
 - **Status:** Accepted (2026-09-28; recorded 2026-12-19)
 - **Amended 2026-12-19:** custom overlay images are copied into the
-  folder and saved relative to it ([ADR-0017](0017-project-folders-hold-their-own-images.md), #60).
+  folder and saved relative to it ([ADR-0017](0017-project-folders-hold-their-own-images.md), #60);
+  `--project DIR --logo X`/`--compass X` save the image; format `version` 3.
 - **Issue:** PLAN Step 1
 
 ## Context
@@ -15,7 +16,8 @@ compute; drawing it takes a fraction of a second.
 ## Decision
 
 - A run is saved like a simulation result, in one folder:
-  - `project.json`: `format`, `version: 2`, `provenance`, `spec`,
+  - `project.json`: `format`, `version: 3` (2 is still read),
+    `provenance`, `spec`,
     `spec_hash`, `render` settings, and the `labels` one per line;
   - `polylines.npz`: flat `x`/`y`/`offsets` arrays plus per-line keys and
     the `spec_hash`, loaded with `allow_pickle=False`.
@@ -27,7 +29,8 @@ compute; drawing it takes a fraction of a second.
   (the CLI asks for `--regenerate`); an npz from another spec is
   rejected; a missing npz is recomputed and the labels kept.
 - `--project DIR` renders without recomputing; render flags override
-  `render` for that run only.
+  `render` for that run only, except a `--logo`/`--compass` image, which
+  is saved ([ADR-0017](0017-project-folders-hold-their-own-images.md)).
 
 ## Consequences
 
