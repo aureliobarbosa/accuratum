@@ -235,8 +235,19 @@ class _HelpFormatter(argparse.HelpFormatter):
         return super()._fill_text(text, width, indent)
 
 
+def _installed_version(pkg: str) -> str:
+    """*pkg*'s installed version, or ``"unknown"``; the pyproject version is the only source."""
+    try:
+        return version(pkg)
+    except PackageNotFoundError:
+        return "unknown"
+
+
 def build_parser() -> argparse.ArgumentParser:
-    """The ``accuratum`` argument parser; cross-flag rules are checked in :func:`_parse_args`."""
+    """The ``accuratum`` argument parser; cross-flag rules are checked in :func:`_parse_args`.
+
+    ``--help`` and ``--version`` are its only options outside a topic group.
+    """
     parser = argparse.ArgumentParser(
         prog="accuratum",
         description=(
@@ -245,6 +256,12 @@ def build_parser() -> argparse.ArgumentParser:
         ),
         epilog=_EXAMPLES,
         formatter_class=_HelpFormatter,
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {_installed_version('accuratum')}",
+        help="Print the accuratum version and exit.",
     )
     location_time = parser.add_argument_group(
         "Location and time", "A place name or --lat-long, and the half-year to draw. Or --wizard to be asked."
@@ -623,17 +640,9 @@ def _default_project_dir(spec: SundialSpec) -> Path:
 
 def _provenance() -> dict[str, str]:
     """The project's ``provenance``: accuratum and astropy versions, and the local creation time."""
-
-    def _version(pkg: str) -> str:
-        """*pkg*'s installed version, or ``"unknown"``."""
-        try:
-            return version(pkg)
-        except PackageNotFoundError:
-            return "unknown"
-
     return {
-        "accuratum": _version("accuratum"),
-        "astropy": _version("astropy"),
+        "accuratum": _installed_version("accuratum"),
+        "astropy": _installed_version("astropy"),
         "created": datetime.now().astimezone().isoformat(timespec="seconds"),
     }
 
@@ -882,6 +891,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     ``--wizard`` alone, or no arguments at all on a terminal, runs the
     wizard instead (ADR-0014); with no terminal, no arguments stays an error.
+    ``--help`` and ``--version`` print and exit 0 through ``SystemExit``.
 
     Returns:
         The exit status: 0, or the wizard's. Errors exit through ``SystemExit`` with a message.

@@ -245,7 +245,7 @@ OPTION_GROUPS = {
 
 
 def test_options_are_grouped_by_topic():
-    """Issue #46: every argument but --help sits in a named group, in this order."""
+    """Issue #46: every argument but --help and --version sits in a named group, in this order."""
     import argparse
 
     parser = build_parser()
@@ -259,8 +259,43 @@ def test_options_are_grouped_by_topic():
         }
         assert visible == OPTION_GROUPS[group.title]
     grouped = {id(a) for g in named for a in g._group_actions}
-    ungrouped = [a.dest for a in parser._actions if id(a) not in grouped and a.dest != "help"]
+    ungrouped = [a.dest for a in parser._actions if id(a) not in grouped and a.dest not in ("help", "version")]
     assert ungrouped == []
+
+
+def test_version_prints_the_installed_version_and_exits_0(capsys):
+    """Issue #74: `accuratum --version` -> `accuratum X.Y.Z`, from the package metadata."""
+    from importlib.metadata import version
+
+    from accuratum.cli import main
+
+    with pytest.raises(SystemExit) as exc:
+        main(["--version"])
+    assert exc.value.code == 0
+    assert capsys.readouterr().out == f"accuratum {version('accuratum')}\n"
+
+
+def test_version_on_a_terminal_does_not_start_the_wizard(capsys):
+    """ADR-0014 starts the wizard on a bare run only; --version needs no location either."""
+    from accuratum.cli import main
+
+    with (
+        patch("accuratum.cli._interactive", return_value=True),
+        patch("accuratum.wizard.run_wizard") as wizard,
+        patch("accuratum.cli.location_to_latitude_longitude") as geocoder,
+        pytest.raises(SystemExit) as exc,
+    ):
+        main(["--version"])
+    assert exc.value.code == 0
+    wizard.assert_not_called()
+    geocoder.assert_not_called()
+    assert capsys.readouterr().out.startswith("accuratum ")
+
+
+def test_version_sits_beside_help_in_the_top_level_options():
+    parser = build_parser()
+    (top,) = [g for g in parser._action_groups if g.title == "options"]
+    assert {o for a in top._group_actions for o in a.option_strings} == {"-h", "--help", "--version"}
 
 
 def test_help_ends_with_examples():

@@ -25,6 +25,7 @@ uv run ruff check . && uv run ruff format --check .    # what CI enforces
 uv run accuratum --lat-long=-15.78,-47.92 --year 2026   # generate a project folder (negative coords need '=')
 uv run accuratum --project lat-15.78_lon-47.92_2026_p0 -o panel.svg   # .png/.pdf/.svg, all via matplotlib
 uv run accuratum --help
+uv run accuratum --version                             # "accuratum X.Y.Z", from pyproject.toml
 (cd web && uv run uvicorn accuratum_web.app:app --reload)   # website at http://127.0.0.1:8000
 ```
 

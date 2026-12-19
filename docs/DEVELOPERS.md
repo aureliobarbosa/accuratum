@@ -50,7 +50,8 @@ To use the released package instead: `pip install accuratum`, or
 
 `uv run accuratum --help` lists every option, in the groups below. Each
 run computes the dial, saves it as a project folder and draws
-`accuratum.png` in it.
+`accuratum.png` in it. `accuratum --version` prints the installed
+version, e.g. `accuratum 0.6.1`.
 
 **The wizard.** `accuratum --wizard` (`-i`), or a bare `accuratum` on a
 terminal, asks for the place, half-year, orientation, hour-line spacing,
