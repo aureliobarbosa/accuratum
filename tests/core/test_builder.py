@@ -409,3 +409,59 @@ def test_north_up_labels_turn_with_the_drawing(both_orientations):
 def test_north_up_keeps_the_title_and_subtitle(both_orientations):
     south, north = both_orientations
     assert (north.title, north.subtitle) == (south.title, south.subtitle)
+
+
+# --- the horizon cut is a parameter (issue #40) -----------------------------------
+
+
+@pytest.mark.parametrize("cut", [10.0, 20.0, 30.0])
+def test_no_shadow_is_longer_than_the_horizon_cut_allows(cut):
+    from dataclasses import replace
+
+    spec = SundialSpec(location=LONDON, timeframe=LONDON_FRAME, grid=replace(FAST_GRID, horizon_degrees=cut))
+    plot = build_plot(spec)
+    radii = np.concatenate([np.hypot(p.xs, p.ys) for p in plot.polylines])
+    radii = radii[np.isfinite(radii)]
+    # The sunrise/sunset search and astropy's altitude differ by a few arcseconds.
+    assert radii.max() <= 1.0 / np.tan(np.radians(cut)) * (1 + 1e-3)
+    assert {p.kind for p in plot.polylines} == {"dayline", "hourline"}
+
+
+def test_a_higher_cut_drops_more_winter_days_at_london():
+    from dataclasses import replace
+
+    def dates(cut):
+        spec = SundialSpec(location=LONDON, timeframe=LONDON_FRAME, grid=replace(FAST_GRID, horizon_degrees=cut))
+        return [p.metadata["date"] for p in build_plot(spec).polylines if p.kind == "dayline"]
+
+    # Noon at the December solstice is 15° high in London: under a 20° cut.
+    assert "2026-12-21" in dates(10.0)
+    assert "2026-12-21" not in dates(20.0)
+
+
+def test_a_frame_with_the_sun_always_under_the_cut_is_a_clear_error():
+    """A hand-made polar-night frame leaves nothing to draw."""
+    tz = ZoneInfo("UTC")
+    spec = SundialSpec(
+        location=Location(lat=70.0, lon=20.0, timezone="UTC"),
+        timeframe=TimeFrame(start=datetime(2026, 12, 1, tzinfo=tz), end=datetime(2026, 12, 31, tzinfo=tz)),
+        grid=FAST_GRID,
+    )
+    with pytest.raises(ValueError, match="10° horizon cut"):
+        build_plot(spec)
+
+
+@pytest.mark.parametrize("lat", [MAX_LATITUDE, -MAX_LATITUDE])
+@pytest.mark.parametrize("start, end", [((2025, 12, 21), (2026, 6, 21)), ((2026, 6, 21), (2026, 12, 21))])
+def test_the_highest_cut_still_draws_both_half_years_at_the_latitude_limit(lat, start, end):
+    """At ±75° the summer-solstice sun peaks at 38.4°, so a 30° cut keeps weeks around it."""
+    from dataclasses import replace
+
+    tz = ZoneInfo("UTC")
+    spec = SundialSpec(
+        location=Location(lat=lat, lon=0.0, timezone="UTC"),
+        timeframe=TimeFrame(start=datetime(*start, tzinfo=tz), end=datetime(*end, tzinfo=tz)),
+        grid=replace(FAST_GRID, dayline_day_step_days=7, hourline_day_step_days=7, horizon_degrees=30.0),
+    )
+    plot = build_plot(spec)
+    assert {p.kind for p in plot.polylines} == {"dayline", "hourline"}

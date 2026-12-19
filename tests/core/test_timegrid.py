@@ -76,6 +76,15 @@ def test_hourline_grid_skips_days_without_sun():
     assert (~np.isnat(grid)).any()
 
 
+def test_hourline_grid_has_no_rows_when_the_sun_never_clears_the_cut():
+    # Issue #40: a frame in the polar night, or under a high cut, has no hour to draw.
+    utc = ZoneInfo("UTC")
+    polar_night = TimeFrame(start=datetime(2026, 12, 1, tzinfo=utc), end=datetime(2026, 12, 31, tzinfo=utc))
+    grid = hourline_grid(polar_night, Location(lat=70.0, lon=20.0, timezone="UTC"), WEEKLY_GRID)
+    assert grid.dtype == np.dtype("datetime64[s]")
+    assert grid.shape[0] == 0
+
+
 @pytest.mark.parametrize("lon", [-170.0, -120.0, 120.0, 170.0])
 def test_hourline_grid_where_the_local_day_straddles_utc_midnight(lon):
     """Sunsets after 00 UTC used to wrap to the next date and empty the grid."""

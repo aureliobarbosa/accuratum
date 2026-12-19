@@ -49,7 +49,9 @@ def build_plot(spec: SundialSpec, label_lang: str = DEFAULT_LABEL_LANG) -> Plot:
 
     Raises:
         ValueError: If ``spec.sundial_type`` is not ``"accuratum"`` or
-            *label_lang* is unknown; checked before the slow part.
+            *label_lang* is unknown (checked before the slow part), or if
+            the sun never clears ``spec.grid.horizon_degrees`` in the
+            timeframe.
     """
     if spec.sundial_type != "accuratum":
         raise ValueError(f"unsupported sundial_type: {spec.sundial_type!r}")
@@ -97,6 +99,9 @@ def _polylines(spec: SundialSpec, interpolation: u.Quantity | None) -> list[Poly
     points is interpolated on that grid; ``None`` computes it exactly at
     every point. Rows with no sun above the horizon cut are dropped, and a
     gap inside a row becomes a NaN (see :func:`_breaks`).
+
+    Raises:
+        ValueError: If no row has the sun above the cut: nothing to draw.
     """
     tz = ZoneInfo(spec.location.timezone)
     frame = build_altaz_frame(spec.location.lat, spec.location.lon)
@@ -105,6 +110,10 @@ def _polylines(spec: SundialSpec, interpolation: u.Quantity | None) -> list[Poly
     # One astropy call for every point: the per-call overhead is large, and
     # the interpolator shares its grid between neighbouring rows.
     rows = [row[~np.isnat(row)] for row in [*dl_grid, *hl_grid]]
+    if not any(row.size for row in rows):
+        raise ValueError(
+            f"the sun never clears the {spec.grid.horizon_degrees:g}° horizon cut in this timeframe: nothing to draw."
+        )
     astrom = erfa_astrom.set(ErfaAstromInterpolator(interpolation)) if interpolation is not None else nullcontext()
     with astrom:
         alt, az = get_sun_altaz(np.concatenate(rows), frame)

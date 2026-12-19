@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from accuratum.core.astronomy import solstice_instant
 
-# Past ~75.5° the summer sun stays above the 10° horizon cut nearly all day,
+# Past ~75.5° the summer sun stays above a 10° horizon cut nearly all day,
 # and the hour lines of one clock hour start to repeat. Up to here the dial
 # is only shortened: the winter weeks with the sun below the cut drop out.
 MAX_LATITUDE = 75.0
@@ -39,7 +39,11 @@ LINE_POINTS_RANGE = (2, 10_000)
 # "10h" (issue #47, docs/adr/0012-hourline-spacing-divides-the-hour.md).
 TIME_STEP_MINUTES_CHOICES = (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60, 120, 180, 240)
 DAY_STEP_RANGE = (1, 183)
-HORIZON_DEGREES_RANGE = (0.0, 45.0)
+# The horizon cut (issue #40, docs/adr/0015-horizon-cut-from-10-to-30-degrees.md):
+# never under 10° (shadows past 5.7 plumb lengths, blurred and blocked by
+# terrain), and at most 30°, so that at MAX_LATITUDE the summer-solstice sun
+# (38.4° high at noon) still clears it for weeks in either half-year.
+HORIZON_DEGREES_RANGE = (10.0, 30.0)
 # Which way the drawing faces (issue #51). Both are the ground seen from
 # above, turned so that south or north is up; north up is south up turned
 # 180°, never a mirror (docs/adr/0013-north-up-is-south-up-turned-180.md).
@@ -138,8 +142,11 @@ class GridConfig:
         time_step_minutes: Minutes between two hour lines, one of
             :data:`TIME_STEP_MINUTES_CHOICES` (a divisor of 60, or 120, 180, 240) so that a
             line falls on every labelled hour; 20 gives three per hour (``--hourline-spacing``).
-        horizon_degrees: Solar altitude, in degrees, below which nothing is drawn. Fixed at
-            10° by default; see ``docs/adr/0005-fixed-10-degree-horizon-cut.md``.
+        horizon_degrees: Solar altitude, in degrees, below which nothing is drawn: the
+            horizon cut, from 10° (the default) to 30° (:data:`HORIZON_DEGREES_RANGE`). A higher
+            cut gives shorter shadows, so a smaller panel, and drops more of the early and late
+            hours and of the high-latitude winter (``--min-sun-altitude``; see
+            ``docs/adr/0015-horizon-cut-from-10-to-30-degrees.md``).
 
     Raises:
         ValueError: On construction, if a field is outside its ``*_RANGE`` bounds, or

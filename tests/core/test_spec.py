@@ -257,6 +257,9 @@ INVALID = [
     ("grid.hourline_day_step_days", 184),
     ("grid.horizon_degrees", NAN),
     ("grid.horizon_degrees", -1.0),
+    ("grid.horizon_degrees", 0),
+    ("grid.horizon_degrees", 9.9),  # 10° is the floor (issue #40)
+    ("grid.horizon_degrees", 30.1),
     ("grid.horizon_degrees", 46.0),
     ("plumb_length", 0.0),
     ("plumb_length", -1.0),
@@ -283,7 +286,9 @@ def test_spec_from_dict_rejects_invalid_inputs(path, value):
         ("grid.line_points", 2),
         ("grid.line_points", 10_000),
         ("grid.time_step_minutes", 240),
-        ("grid.horizon_degrees", 0),
+        ("grid.horizon_degrees", 10),
+        ("grid.horizon_degrees", 30),
+        ("grid.horizon_degrees", 22.5),
         ("plumb_length", 3),
         ("year", 1901),
         ("year", 2100),
@@ -333,3 +338,27 @@ def test_spec_from_dict_reports_malformed_data_as_value_error(mutate):
     mutate(data)
     with pytest.raises(ValueError, match="spec"):
         spec_from_dict(data)
+
+
+# --- the horizon cut (issue #40) --------------------------------------------------
+
+
+def test_the_horizon_cut_defaults_to_10_degrees_from_10_to_30():
+    from accuratum.core.spec import HORIZON_DEGREES_RANGE
+
+    assert GridConfig().horizon_degrees == 10.0
+    assert HORIZON_DEGREES_RANGE == (10.0, 30.0)
+
+
+def test_a_spec_without_a_horizon_cut_loads_as_10_degrees_with_the_same_hash():
+    data = _dict_with("grid.horizon_degrees", 10.0)
+    del data["grid"]["horizon_degrees"]
+    spec = spec_from_dict(data)
+    assert spec.grid.horizon_degrees == 10.0
+    assert spec_hash(spec) == spec_hash(spec_from_dict(_dict_with("grid.horizon_degrees", 10.0)))
+
+
+def test_a_higher_horizon_cut_changes_the_hash():
+    assert spec_hash(spec_from_dict(_dict_with("grid.horizon_degrees", 20.0))) != spec_hash(
+        spec_from_dict(_dict_with("grid.horizon_degrees", 10.0))
+    )

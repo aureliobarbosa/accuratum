@@ -75,6 +75,7 @@ def hourline_grid(timeframe: TimeFrame, location: Location, grid: GridConfig) ->
     Out-of-window samples (before sunrise / after sunset on a given day,
     relative to ``grid.horizon_degrees``) are masked as ``NaT`` so callers
     can drop them per row. So are whole days when the sun stays below it.
+    With no day above the cut, the grid has no rows.
     """
     first, last = _frame_days(timeframe)
     day_step = np.timedelta64(grid.hourline_day_step_days, "D")
@@ -88,6 +89,8 @@ def hourline_grid(timeframe: TimeFrame, location: Location, grid: GridConfig) ->
     # Minutes after local mean midnight. Days without sun above the cut are
     # NaT; they'd poison min/max.
     lit = ~np.isnat(rises.ravel())
+    if not lit.any():
+        return np.empty((0, days.size), dtype="datetime64[s]")
     sunrise_min = (rises.ravel()[lit] - midnights[lit]).astype("timedelta64[m]").astype(int) + 1
     sunset_min = (sets.ravel()[lit] - midnights[lit]).astype("timedelta64[m]").astype(int) - 1
 
