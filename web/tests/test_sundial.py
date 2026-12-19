@@ -16,6 +16,7 @@ from accuratum_web.sundial import (
     MAX_IMAGE_SIDE,
     MAX_TEXT_LENGTH,
     PNG_DPI,
+    SITE_ADDRESS,
     PageTexts,
     SundialRequest,
     build_pages,
@@ -149,6 +150,26 @@ def test_date_labels_are_written_in_the_requested_language():
 
 
 # --- the files ---------------------------------------------------------------
+
+
+def test_every_page_carries_the_site_address_as_its_footer(tmp_path):
+    """Issue #38: the address goes under the scale bars of every preview, PDF page and SVG."""
+    assert SITE_ADDRESS == "accuratum.web.app"
+    jobs = page_jobs(_request(logo=_png()), grid=FAST_GRID, image_dir=tmp_path)
+    assert [job.hints.footer for job in jobs] == [SITE_ADDRESS, SITE_ADDRESS]
+
+
+def test_the_visitor_cannot_change_the_footer():
+    from dataclasses import fields
+
+    assert "footer" not in {f.name for f in fields(SundialRequest)}
+
+
+def test_the_site_address_is_printed_on_both_pdf_pages_and_svgs():
+    result = make_sundial(_request(), grid=FAST_GRID)
+    assert all(SITE_ADDRESS in page.extract_text() for page in PdfReader(io.BytesIO(result.pdf)).pages)
+    with zipfile.ZipFile(io.BytesIO(result.svg_zip)) as archive:
+        assert all(SITE_ADDRESS in archive.read(name).decode("utf-8") for name in archive.namelist())
 
 
 def test_make_sundial_returns_two_pngs_and_a_two_page_pdf():

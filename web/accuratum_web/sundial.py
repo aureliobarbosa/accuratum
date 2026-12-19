@@ -53,6 +53,7 @@ PNG_DPI = 150
 PAPERS = ("a4", "a3", "letter")  # the PDF's sheet (issue #37); the library knows more
 DEFAULT_PAPER = "a4"
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")
+SITE_ADDRESS = "accuratum.web.app"  # every drawing's footer (issue #38); no https://, .app forces it
 
 
 @dataclass(frozen=True)
@@ -186,7 +187,12 @@ def upcoming_half_years(lat: float, lon: float, today: date | None = None) -> li
 
 
 def _hints(request: SundialRequest, image_dir: Path | None) -> RenderHints:
-    hints = replace(default_render_hints(), dayline_color=request.dayline_color, hourline_color=request.hourline_color)
+    hints = replace(
+        default_render_hints(),
+        dayline_color=request.dayline_color,
+        hourline_color=request.hourline_color,
+        footer=SITE_ADDRESS,
+    )
     overlays = []
     for overlay in hints.overlays:
         upload = getattr(request, overlay.name, None)
