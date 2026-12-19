@@ -53,6 +53,11 @@ class RenderHints:
     the scale bars use ``label_color``. Font sizes and ``line_width`` are
     in points.
 
+    ``footer`` is a line of small grey text at the drawing's bottom left,
+    under the scale bars (issue #38): the website puts its address there.
+    ``None`` or ``""`` draws nothing; it is shown as typed, never parsed
+    as math.
+
     Raises:
         ValueError: On construction, if ``dayline_style`` is not in
             :data:`LINE_STYLES`.
@@ -72,6 +77,7 @@ class RenderHints:
     subtitle_xy: tuple[float, float] = (0.51, 0.85)
     title_fontsize: float = 14.0
     subtitle_fontsize: float = 10.0
+    footer: str | None = None
 
     def __post_init__(self) -> None:
         """Reject an unknown ``dayline_style``."""

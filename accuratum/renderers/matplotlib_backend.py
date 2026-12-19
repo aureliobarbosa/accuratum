@@ -29,8 +29,8 @@ def render(plot: Plot, hints: RenderHints | None = None) -> tuple[Figure, Axes]:
     """Render *plot* to a matplotlib ``(Figure, Axes)``.
 
     Draws the lines, the visible labels, the overlays, the header texts
-    (shrunk to fit between the overlays), the plumb mark and the scale
-    bars. Uses a bare ``Figure``, not pyplot, so it is safe across threads.
+    (shrunk to fit between the overlays), the plumb mark, the scale bars
+    and the footer, if any. Uses a bare ``Figure``, not pyplot, so it is safe across threads.
     Save the result with :func:`save`.
 
     Args:
@@ -92,7 +92,9 @@ def render(plot: Plot, hints: RenderHints | None = None) -> tuple[Figure, Axes]:
     xp, yp = plot.plumb_xy
     ax.scatter(xp, yp, s=10, facecolors="none", edgecolors="k", linewidths=0.5, zorder=5)
 
-    _draw_scale_bars(fig, ax, plot, hints)
+    corner = _draw_scale_bars(fig, ax, plot, hints)
+    if hints.footer:
+        _draw_footer(ax, corner, plot, hints.footer)
     return fig, ax
 
 
@@ -101,7 +103,7 @@ SCALE_BAR_WIDTH = 0.8  # points
 SCALE_BAR_CAP = 6.0  # length of the perpendicular end caps, in points
 
 
-def _draw_scale_bars(fig: Figure, ax: Axes, plot: Plot, hints: RenderHints) -> None:
+def _draw_scale_bars(fig: Figure, ax: Axes, plot: Plot, hints: RenderHints) -> tuple[float, float]:
     """Draw a horizontal and a vertical bar, each one plumb (gnomon) long.
 
     They have perpendicular end caps, like a map's scale bar.
@@ -113,6 +115,10 @@ def _draw_scale_bars(fig: Figure, ax: Axes, plot: Plot, hints: RenderHints) -> N
     and break the label size estimate the placement heuristic relies on
     (``defaults/placement.font_size_in_data_units``). Outputs are saved
     with ``bbox_inches="tight"``, which takes the bars in.
+
+    Returns:
+        The bars' outer corner in data units: the vertical bar's x and the
+        horizontal bar's y.
     """
     ax.set_xlim(ax.get_xlim())
     ax.set_ylim(ax.get_ylim())
@@ -134,6 +140,34 @@ def _draw_scale_bars(fig: Figure, ax: Axes, plot: Plot, hints: RenderHints) -> N
     }
     ax.plot([left, left + length], [bottom - pad] * 2, marker="|", gid="scale-bar-x", **style)
     ax.plot([left - pad] * 2, [bottom, bottom + length], marker="_", gid="scale-bar-y", **style)
+    return left - pad, bottom - pad
+
+
+FOOTER_FONTSIZE = 6.0  # points: smaller than the labels, it must not compete with the dial
+FOOTER_COLOR = "#808080"
+
+
+def _draw_footer(ax: Axes, corner: tuple[float, float], plot: Plot, text: str) -> None:
+    """Write *text* small and grey under the horizontal scale bar, left-aligned with the vertical one.
+
+    It goes one scale-bar gap (``SCALE_BAR_PAD``) below the bar, in data
+    units like the bars, so it keeps its place when :func:`fit_to_paper`
+    scales the figure; the gap clears the bar's end caps. Drawn unclipped
+    outside the frozen axes limits, so a tight save takes it in.
+    """
+    x, y = corner
+    ax.text(
+        x,
+        y - SCALE_BAR_PAD * plot.data_extent,
+        text,
+        fontsize=FOOTER_FONTSIZE,
+        color=FOOTER_COLOR,
+        ha="left",
+        va="top",
+        clip_on=False,
+        parse_math=False,
+        gid="footer",
+    )
 
 
 HEADER_PAD = 0.01  # figure fraction kept free on each side of the header texts

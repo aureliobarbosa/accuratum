@@ -296,3 +296,22 @@ def test_a_frame_saved_before_the_exact_solstices_still_loads(tmp_path):
     project = replace(project, spec=replace(project.spec, location=tokyo, timeframe=old, period=1))
     save_project(project, tmp_path)
     assert load_project(tmp_path).spec.timeframe == old
+
+
+def test_no_footer_by_default():
+    """Issue #38: the footer is opt-in; CLI output and saved projects don't change."""
+    assert RenderHints().footer is None
+
+
+def test_old_project_without_a_footer_loads_without_one():
+    from accuratum.core.project import hints_from_dict
+
+    assert hints_from_dict({"label_color": "black"}).footer is None
+
+
+def test_footer_round_trips_through_project_json():
+    from dataclasses import asdict
+
+    from accuratum.core.project import hints_from_dict
+
+    assert hints_from_dict(asdict(RenderHints(footer="accuratum.web.app"))).footer == "accuratum.web.app"

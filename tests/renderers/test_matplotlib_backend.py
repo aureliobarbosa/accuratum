@@ -229,6 +229,63 @@ def test_scale_bars_keep_the_drawing_scale_and_land_in_a_tight_save(width, heigh
         assert tight.x0 <= box.x0 and box.x1 <= tight.x1 and tight.y0 <= box.y0 and box.y1 <= tight.y1
 
 
+# --- footer (issue #38) --------------------------------------------------------
+
+
+def _footer(ax):
+    return [text for text in ax.texts if text.get_gid() == "footer"]
+
+
+def test_no_footer_unless_one_is_given():
+    fig, ax = render(_with_label(_outline(12.0, 5.0), 1.0))
+    assert _footer(ax) == []
+
+
+def test_an_empty_footer_draws_nothing():
+    fig, ax = render(_with_label(_outline(12.0, 5.0), 1.0), RenderHints(footer=""))
+    assert _footer(ax) == []
+
+
+@pytest.mark.parametrize("width, height", [(12.0, 5.0), (4.0, 11.0)])
+def test_the_footer_sits_below_the_scale_bars_at_their_left(width, height):
+    """Bottom-left, clear of both bars and their end caps, and inside a tight save."""
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    fig, ax = render(_with_label(_outline(width, height), 1.0), RenderHints(footer="accuratum.web.app"))
+    (footer,) = _footer(ax)
+    assert footer.get_text() == "accuratum.web.app"
+    canvas = FigureCanvasAgg(fig)
+    canvas.draw()
+    renderer = canvas.get_renderer()
+    text = footer.get_window_extent(renderer)
+    bars = {gid: bar.get_window_extent(renderer) for gid, bar in _bars(ax).items()}
+    assert text.y1 < min(bar.y0 for bar in bars.values())  # under the horizontal bar's caps
+    bar_x = ax.transData.transform((_bars(ax)["scale-bar-y"].get_xdata()[0], 0))[0]
+    assert text.x0 == pytest.approx(bar_x, abs=2)  # left-aligned with the vertical bar's line
+    tight = fig.get_tightbbox(renderer)
+    box = text.transformed(fig.dpi_scale_trans.inverted())
+    assert tight.y0 <= box.y0 and tight.x0 <= box.x0
+
+
+def test_the_footer_is_shown_as_typed_not_parsed_as_math():
+    fig, ax = render(_outline(12.0, 5.0), RenderHints(footer="$5 a print"))
+    (footer,) = _footer(ax)
+    assert footer.get_parse_math() is False
+
+
+def test_the_footer_stays_within_the_paper_margins():
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    from accuratum.renderers.matplotlib_backend import PAPER_MARGIN_MM, fit_to_paper
+
+    fig, ax = render(_with_label(_outline(4.0, 11.0, "T", "S"), 1.0), RenderHints(footer="accuratum.web.app"))
+    (footer,) = _footer(ax)
+    margin = PAPER_MARGIN_MM / 25.4
+    with fit_to_paper(fig, "a4") as page:
+        box = footer.get_window_extent(FigureCanvasAgg(fig).get_renderer()).transformed(fig.dpi_scale_trans.inverted())
+    assert box.x0 >= page.x0 + margin - 0.01 and box.y0 >= page.y0 + margin - 0.01
+
+
 def test_render_leaves_pyplot_alone_and_saves_without_it():
     # pyplot's global figure list isn't thread-safe; the website renders in parallel threads.
     import io
