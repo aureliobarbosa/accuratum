@@ -2271,6 +2271,16 @@ direction).
   `docs/LESSONS_LABELS.md` lives on as § Label placement lessons; titles
   are saved in `project.json`, not resolved at render time.
 - **Found, not fixed:** an unknown `--timezone` crashes with a traceback
-  (#68).
+  (#68, fixed below).
 - Commits 745ed69 (core), 199d7cc (projections, defaults), d58ce6a
   (renderer, CLI, geocoder).
+
+## Unknown time zone (issue #68, 2026-12-19)
+
+- `--timezone` is checked by argparse (`type=parse_timezone`), so a bad
+  zone is a usage error (exit 2, `argument --timezone: unknown IANA time
+  zone: 'Foo/Bar'`) before any geocoding or computation.
+- **Trap:** `ZoneInfoNotFoundError` is a `KeyError`, not a `ValueError`,
+  and a malformed key (`../x`, `""`) raises `ValueError` instead; catch
+  both. `--timezone ""` used to fall through `args.timezone or …` to
+  timezonefinder silently; it is now refused too.

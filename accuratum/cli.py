@@ -24,7 +24,7 @@ from datetime import datetime
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Sequence
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from matplotlib.colors import to_hex
 from timezonefinder import timezone_at
@@ -100,6 +100,19 @@ def parse_color(value: str) -> str:
         raise ValueError(f"not a color: {value!r}")
 
 
+def parse_timezone(value: str) -> str:
+    """Parse ``--timezone``: an IANA time zone name (``America/Sao_Paulo``), returned unchanged.
+
+    Raises:
+        argparse.ArgumentTypeError: If the zone is unknown or the name malformed.
+    """
+    try:
+        ZoneInfo(value)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise argparse.ArgumentTypeError(f"unknown IANA time zone: {value!r}") from None
+    return value
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The ``accuratum`` argument parser; cross-flag rules are checked in :func:`_parse_args`."""
     parser = argparse.ArgumentParser(
@@ -148,7 +161,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="0 = Dec(year-1) -> Jun(year), 1 = Jun(year) -> Dec(year), between the exact solstices. "
         "Alone, it takes the current year.",
     )
-    parser.add_argument("--timezone", default=None)
+    parser.add_argument("--timezone", type=parse_timezone, default=None)
     parser.add_argument("--line-points", type=int, default=DEFAULT_LINE_POINTS)
     parser.add_argument("--time-step", type=int, default=DEFAULT_TIME_STEP_MIN, metavar="MINUTES")
     parser.add_argument("--dayline-day-step", type=int, default=DEFAULT_DAYLINE_DAY_STEP, metavar="DAYS")
@@ -529,7 +542,7 @@ def _save(plot: Plot, hints: RenderHints, output: str, paper: str | None = None)
     matplotlib_backend.save(fig, output, paper=paper)
 
 
-__all__ = ["build_parser", "main", "parse_lat_long", "parse_rect", "resolve_location"]
+__all__ = ["build_parser", "main", "parse_lat_long", "parse_rect", "parse_timezone", "resolve_location"]
 
 
 if __name__ == "__main__":

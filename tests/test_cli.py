@@ -265,6 +265,20 @@ def test_main_falls_back_to_utc_when_timezonefinder_returns_none(tmp_path):
     assert exit_code == 0
 
 
+@pytest.mark.parametrize("zone", ["Foo/Bar", "../etc/passwd", ""])
+def test_unknown_timezone_is_a_clear_error(capsys, zone):
+    """Issue #68: an unknown zone exits with a one-line usage error, not a traceback."""
+    from accuratum.cli import main
+
+    with pytest.raises(SystemExit) as exc:
+        main(["--lat-long=-15.78,-47.92", "--timezone", zone])
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert "--timezone" in err
+    assert f"{zone!r}" in err
+    assert "Traceback" not in err
+
+
 # --- logo --------------------------------------------------------------------
 
 
