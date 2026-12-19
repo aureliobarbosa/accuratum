@@ -75,13 +75,18 @@ Antártica Comandante Ferraz (Antarctica). All are within ±75° of latitude.
   translating, and the owner wants to keep it simple for now.
 - **Each image** shows the half-year in progress on the day the images are
   generated, titled with the place's name, with the Accuratum logo
-  (Brasília keeps UnB's). It is what the website draws for a visitor
-  reading Portuguese: date labels like `21/6` and the subtitle
-  `21/06/2026 → 21/12/2026`.
+  (Brasília keeps UnB's). It is the first page of what the website draws
+  for a visitor reading Portuguese who changes no other setting (#50):
+  the default design, subtitle (`21/06/2026 → 21/12/2026`), compass and
+  orientation, date labels like `21/6`, and the site's address under
+  the drawing. The script goes through the site's own request path, so
+  a new default reaches the gallery on its next run.
 - **Generated once, not per visit**, by `web/accuratum_web/gallery.py`
-  (`cd web && uv run python -m accuratum_web.gallery`), and served as
-  static files with their list, `gallery/index.json`. Rerun it after any
-  change to the drawing, and at each solstice for the new half-year.
+  (`cd web && uv run python -m accuratum_web.gallery [OUT_DIR]`; without
+  `OUT_DIR` it replaces `static/gallery/`), and served as static files
+  with their list, `gallery/index.json`. Rerun it after any change to the
+  drawing, and at each solstice for the new half-year. The owner approves
+  new images before they are committed.
 - **Later:** photos of real Accuratum sundials.
 
 ## 2. Location
@@ -111,17 +116,12 @@ The form has four fieldsets (issue #50, redesigned by the owner). Every
 choice is a name the server turns into colors, images and texts itself
 (the trust boundary, ADR-0007); only the title is free text.
 
-**Both half-years**, entered once:
-
-- **first half-year**: a dropdown of two choices (issue #36): the
-  half-year in progress at the place (the default) and the next one, named
-  like "June 2026 → December 2026". The server lists them (`GET /api/half-years`), with their local
-  start and end dates, because it knows the place's timezone and the
-  solstices;
-- **PDF paper**: a dropdown of A4 (the default), A3 and US Letter
-  (issue #37). Both PDF pages are that sheet, landscape, with the drawing
-  scaled to fit; the PNG previews and SVGs stay cropped to the drawing.
-  (Part 2 of #50 moves it to the download step and adds A2.)
+**Both half-years**: the **first half-year**, a dropdown of two choices
+(issue #36): the half-year in progress at the place (the default) and the
+next one, named like "June 2026 → December 2026". The server lists them
+(`GET /api/half-years`), with their local start and end dates, because it
+knows the place's timezone and the solstices. The PDF's paper is chosen
+at the download step (step 4).
 
 **Design**: a short list of chosen designs instead of free colors, each
 shown with a sample of its two lines and a one-line note (the `design`
@@ -191,12 +191,24 @@ on the deployed site), then leads to step 4.
 
 ## 4. Result
 
-A PNG preview of each half-year (plain `<img>`s), a **Download PDF**
-button for the two-page PDF and, beside it, a **Download SVG (ZIP)**
-button: one SVG per half-year in a ZIP, since an SVG has one page
-(issue #33). The same request returns all of them, so the sundial isn't
-computed twice. A line under the buttons says how long the sundial took
-("Sundial generated in X seconds.").
+A PNG preview of each half-year (plain `<img>`s), then, on the right of
+Back:
+
+- **PDF paper (landscape)**: a dropdown of A4 (the default), A3, A2 and
+  US Letter (issue #37; moved here and A2 added by #50, the owner's
+  review notes: "the paper choice belongs on the download page").
+  Both PDF pages are that sheet, always landscape, with the drawing
+  scaled to fill it within 10 mm margins (ADR-0010);
+- a **Download PDF** button for the two-page PDF on that paper, named
+  `accuratum-<title>-<first month>-<last month>-<paper>.pdf`;
+- a **Download SVG (ZIP)** button: one SVG per half-year in a ZIP, since
+  an SVG has one page (issue #33). The PNG previews and the SVGs are
+  cropped to the drawing, with no sheet.
+
+The same request returns all of them, the PDF on every paper included,
+so the sundial isn't computed twice and a change of paper only swaps the
+download link, with no wait. A line under the buttons says how long the
+sundial took ("Sundial generated in X seconds.").
 
 That is the end of the flow.
 
@@ -209,7 +221,7 @@ That is the end of the flow.
 - **No label editing on the website.** Goal 3 (human in the loop) stays
   with the CLI and project folders for now. So the planned live
   `/api/render` route is not needed: one call, spec + texts + images →
-  PNG + PDF + SVG ZIP, is enough.
+  PNG + a PDF per paper + SVG ZIP, is enough.
 - **PNG preview, not a PDF viewer or an SVG preview** (owner's choice,
   2026-09-30). A PNG shows the same in every browser, mobile included,
   and it is the output that gets checked visually. It avoids Bingo's PDF

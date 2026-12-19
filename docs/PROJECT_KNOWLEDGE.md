@@ -2613,12 +2613,13 @@ Setup and reading: [web/docs/USAGE.md](../web/docs/USAGE.md).
 
 ## Website redesign (issue #50, 2026-12-19)
 
-The owner's redesign of the details form. **Part 1** (the form) is done;
-**part 2** (the paper choice moves to the download step, A2, the gallery
-redrawn with the new compass) is still open, so the issue stays open.
-The flow is in [web/docs/UX.md § 3. Details](../web/docs/UX.md#3-details);
-the API change is an amendment of
-[ADR-0007](adr/0007-website-workspace-and-trust-boundary.md).
+The owner's redesign of the details form (part 1) and the #37 review
+notes on the download step (part 2). The flow is in
+[web/docs/UX.md § 3. Details](../web/docs/UX.md#3-details) and
+[§ 4. Result](../web/docs/UX.md#4-result); the API changes are
+amendments of [ADR-0007](adr/0007-website-workspace-and-trust-boundary.md),
+[ADR-0010](adr/0010-paper-sizes-for-printed-pages.md) and
+[ADR-0016](adr/0016-usage-counted-from-log-lines-without-cookies.md).
 
 ### Part 1: Design, Images and Texts
 
@@ -2673,3 +2674,61 @@ the API change is an amendment of
   Site PNGs of the designs and north up were rendered and looked at.
 - Commits: a7f4348 (library subtitle kinds), ae7f639 (server), e12aafa
   (page), and this docs commit.
+
+### Part 2: paper at the download step, A2, the gallery
+
+- **Every paper's PDF comes with the drawing.** The owner wants the
+  paper chosen on the download page. The server keeps no state between
+  requests (Cloud Run, scale to zero), so a later "PDF on A3" request
+  would compute both half-years again. Instead each worker saves its
+  drawn figure once per sheet (`make_page` → `PageFiles.pdfs`), and the
+  response carries `pdfs: {a4, a3, a2, letter}`. Changing the paper only
+  swaps the `blob:` link (`showPdf` in `app.js`): no wait, no extra
+  rate-limit hit, no error path. **Cost, measured** on the dev container
+  (Brasília, default grid): two warm workers 2.15 → 3.07 s per request
+  (Cloud Run is ~2× slower), serial 3.9 → 5.7 s; the JSON grows from
+  ~900 to ~1330 KiB (two-page PDFs: A4 89, A3 105, A2 126, Letter
+  87 KiB). Each PDF save is ~0.25 s: `fit_to_paper` measures the tight
+  box twice and saves once. If the first response must get faster, the
+  alternative is a light `POST /api/pdf` that recomputes the two
+  half-years for one paper (~1.3 s on dev) when the paper changes.
+- **Rejected: rescaling one PDF with pypdf** for the other sheets. The
+  logo and compass are embedded at the figure's resolution, so on A2
+  (factor ~2.9 over the nominal figure) they would print at a third of
+  the resolution `fit_to_paper` gives them; ADR-0010 had rejected it too.
+- **The paper left `SundialRequest`:** it no longer crosses the trust
+  boundary. A page cached from before still sends `paper` and reads one
+  `pdf`; `app._legacy_paper` checks it against `PAPERS` (422 otherwise)
+  and adds `pdf` to the response only then, so new pages don't download
+  it twice.
+- **A2** joins `sundial.PAPERS` (`a4`, `a3`, `a2`, `letter`, the owner's
+  order); the library already had `a0`–`a4`. Pages stay landscape
+  (ADR-0010); the dropdown's label says "(landscape)" and each option
+  gives the sheet wider than tall (tested in every language). The PDF's
+  file name ends in its paper (`…-2026-06-2027-06-a3.pdf`).
+- **Usage events:** `sundial_generated` drops `paper` and gains `design`
+  and `orientation`; the beacon's body is `svg` or `pdf:<paper>`, so
+  `download` carries `paper` (a bare `pdf` from an older page still
+  counts). The metric has 9 labels, one under Cloud Logging's 10 per
+  log-based metric; a label can be added to an existing metric but not
+  removed, which is fine since the owner hasn't created it yet. The
+  dashboard's "Sundials by paper" became "PDF downloads by paper", and
+  "Sundials by design" and "by orientation" were added.
+- **Compass routes named by file:** `api/image/compass_S` and
+  `compass_N`, built from `COMPASS_IMAGES`; part 1's `compass_north_up`
+  was never deployed and went; `compass` stays as an alias for cached
+  pages.
+- **The gallery goes through the site's request path**
+  (`gallery.request_for` → `page_jobs` → `page_plot`): the site's
+  defaults plus the place's title, pt-BR and its logo by name. Before, it
+  built its own spec, subtitle and hints, and missed the #38 footer. It
+  takes an optional output folder. **The published images were not
+  regenerated**: all 19 were drawn into `agent-out/i50/gallery/` for the
+  owner to approve (the only visible change is the address under each
+  drawing); then `cd web && uv run python -m accuratum_web.gallery` and
+  commit `static/gallery/`.
+- **Not checked in a browser** (Chromium can't start in the dev
+  container, as in part 1): `app.js` was parsed with QuickJS and the
+  page's structure tested.
+- Commits: 7a8d748 (usage events), 9a27e04 (paper at the download, A2),
+  b4b4e1e (compass routes), 835f2ba (gallery), and this docs commit.

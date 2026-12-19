@@ -1,6 +1,10 @@
 # ADR-0010: A page can be a standard sheet; the site's PDF always is
 
 - **Status:** Accepted (2026-12-19)
+- **Amended 2026-12-19:** the site offers `a4`, `a3`, `a2` and `letter`,
+  chosen at the download step: every request draws its PDF on each of
+  them, and the paper is no longer a request field (#50,
+  [ADR-0007](0007-website-workspace-and-trust-boundary.md)).
 - **Issue:** #37
 
 ## Context

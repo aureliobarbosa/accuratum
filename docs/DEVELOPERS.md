@@ -194,7 +194,7 @@ app (`POST /api/sundial`), `static/` the page (plain JS, translations in
 The page's flow is fixed in [web/docs/UX.md](../web/docs/UX.md). The
 gallery PNGs in `static/gallery/` are committed output: regenerate them
 with `(cd web && uv run python -m accuratum_web.gallery)` when the drawing
-changes. The site is deployed by `deploy.yml` on a `site-v*` tag.
+changes (add a folder, `... gallery OUT_DIR`, to look at them first). The site is deployed by `deploy.yml` on a `site-v*` tag.
 
 **Usage metrics:** the site logs one anonymous JSON line per sundial,
 refusal and download, counted on a Cloud Monitoring dashboard; the

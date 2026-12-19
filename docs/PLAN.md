@@ -2,11 +2,13 @@
 
 > **Status (2026-12-19):** Steps 0–5.5, 7 and 8 are closed; the live
 > release is 0.5.2. The library/CLI phase is done (#37 #39 #40 #41 #46
-> #47 #48 #49 #51 #52 #67 #68), not yet released. **Next: the website
-> phase**: #50 (with the #37 site notes on it; part 1, the Design,
-> Images and Texts form, is done; part 2, paper at download, A2 and the
-> gallery, is next), then the collaborators' meeting and the paper. #38 (the site address under every drawing) is
-> done; the gallery images get it when #50 redraws them. #54 (usage
+> #47 #48 #49 #51 #52 #67 #68), not yet released. The website redesign
+> #50 is done (form, paper at the download step, A2; see
+> [PROJECT_KNOWLEDGE.md § Website redesign](PROJECT_KNOWLEDGE.md#website-redesign-issue-50-2026-12-19)).
+> **Left from it:** the owner approves the redrawn gallery
+> (`agent-out/i50/gallery/`, the #38 address under each drawing), then
+> it is regenerated and committed. **Next:** the collaborators' meeting
+> and the paper (goal 5). #38 (the site address under every drawing) is done. #54 (usage
 > counters) is done in code; the owner runs the one-time `gcloud` steps of
 > [web/docs/USAGE.md](../web/docs/USAGE.md) after the next site deploy. New work is a GitHub issue,
 > labelled as in CLAUDE.md.
