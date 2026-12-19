@@ -3089,3 +3089,12 @@ owner's request came through the lead session.
 - **Checks before the tag (local):** 640 library tests, none skipped
   once the example-projects check was deleted (6628a0e), and 376 website
   tests, ruff clean.
+
+**The first `site-v0.6.1` deploy failed at its smoke test** (2026-12-19):
+`scripts/smoke.sh` still sent the pre-#50 form fields and read a single
+`body["pdf"]`, while `/api/sundial` now answers with `pdfs` (one per
+paper). Nothing went live. Fixed in 8132980; with the owner's OK the
+tag was moved to the fixed commit (it had never deployed). **Trap:** the
+web tests don't run `scripts/smoke.sh`, so a change to the API's request
+or response must update it by hand; run it against a local
+`uvicorn` before tagging.
