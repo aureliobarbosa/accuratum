@@ -62,21 +62,21 @@ echo "3/4 a full sundial (Brasília, takes ~15 s)"
 start=$(date +%s)
 code=$(curl -sS -o "${TMP}/sundial.json" -w '%{http_code}' --max-time 90 \
   -F lat=-15.78 -F lon=-47.92 -F year=2026 \
-  -F dayline_color='#d55e00' -F hourline_color='#0072b2' \
-  -F title0=Smoke -F subtitle0=p0 -F title1=Smoke -F subtitle1=p1 \
+  -F design=classic -F title=Smoke -F subtitle_kind=solstices \
   "${BASE}/api/sundial") || fail "/api/sundial: curl exited ${?}"
 [ "${code}" = "200" ] || fail "/api/sundial: HTTP ${code}: $(head -c 300 "${TMP}/sundial.json")"
 echo "    $(( $(date +%s) - start )) s"
 
-echo "4/4 two PNGs and a PDF in the answer"
+echo "4/4 two PNGs and a PDF per paper in the answer"
 python3 - "${TMP}/sundial.json" <<'EOF' || fail "/api/sundial: unexpected body"
 import base64, json, sys
 body = json.load(open(sys.argv[1]))
 pngs = [base64.b64decode(p) for p in body["pngs"]]
-pdf = base64.b64decode(body["pdf"])
+pdfs = {paper: base64.b64decode(pdf) for paper, pdf in body["pdfs"].items()}
 assert len(pngs) == 2 and all(p[:4] == b"\x89PNG" for p in pngs), "PNGs"
-assert pdf[:4] == b"%PDF" and len(pdf) > 10_000, "PDF"
-print(f"    PNGs {[len(p) for p in pngs]} bytes, PDF {len(pdf)} bytes")
+assert set(pdfs) == {"a4", "a3", "a2", "letter"}, f"papers {sorted(pdfs)}"
+assert all(pdf[:4] == b"%PDF" and len(pdf) > 10_000 for pdf in pdfs.values()), "PDFs"
+print(f"    PNGs {[len(p) for p in pngs]} bytes, PDFs {({k: len(v) for k, v in pdfs.items()})} bytes")
 EOF
 
 echo "Smoke: all good."
