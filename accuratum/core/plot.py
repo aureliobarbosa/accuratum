@@ -10,7 +10,8 @@ Unlike ``SundialSpec``, a ``Plot`` is not required to be JSON-serializable
 — it holds numpy arrays for the polyline samples.
 """
 
-from dataclasses import dataclass, field
+from collections.abc import Iterable
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import numpy as np
@@ -83,6 +84,22 @@ class Plot:
     plumb_length: float = 1.0
     title: str = ""
     subtitle: str = ""
+
+
+LINE_LABEL_KINDS = ("dayline", "hourline")
+"""The kinds of the labels :func:`~accuratum.core.builder.build_plot` writes: dates and hours."""
+
+
+def hide_labels(plot: Plot, kinds: Iterable[str] = LINE_LABEL_KINDS) -> Plot:
+    """*plot* with every label of *kinds* hidden: by default a dial without date and hour labels.
+
+    The labels stay in the data, as when one is hidden by hand, so they can
+    be shown again; hand-added (``"custom"``) ones are kept unless named.
+    *plot* itself is left as it was.
+    """
+    kinds = frozenset(kinds)
+    labels = [replace(label, hidden=True) if label.kind in kinds else label for label in plot.labels]
+    return replace(plot, labels=labels)
 
 
 def data_extent(polylines: list[Polyline]) -> float:
