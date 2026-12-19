@@ -52,6 +52,24 @@ production code.
   issue when that commit reaches `main`, so the owner doesn't have to.
   Use `closes` only in that last commit: a `closes`, `fixes` or
   `resolves` before `#n` in an earlier one would close the issue early.
+- **New work goes in a GitHub issue**, not in a backlog file. Title it
+  `type(area): what`, e.g. `feature(library): …`, `bug(website): …`,
+  `chore(ci): …`. Label every issue with one type (`bug`, `enhancement`,
+  `documentation`, `question`) and at least one area:
+
+  | Label | When |
+  |---|---|
+  | `area: library` | the `accuratum` package: core, projections, defaults, renderers |
+  | `area: cli` | `cli.py`, `location.py`, the command-line options |
+  | `area: website` | `web/` and the live site |
+  | `area: process` | agent docs, PLAN, conventions, contracts |
+  | `area: ci` | CI, releases, deploy, devcontainer |
+  | `agent` | **starts the unattended workflow**; only the owner adds it |
+
+  GitHub's other defaults (`wontfix`, `duplicate`, `invalid`,
+  `good first issue`, `help wanted`, `accessibility`) keep their meaning.
+  An issue that waits on another uses GitHub's "blocked by" link, not a
+  label.
 - **Before each commit:** run `uv run pytest -q`, then
   `uv run ruff check --fix`, then `uv run ruff format`.
 - **One issue per Claude session is preferred.** Close a session once its

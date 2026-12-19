@@ -2153,3 +2153,19 @@ direction).
   committed before the bump (the #9 trap). The site release also carries
   the site-only changes since 0.5.1 (#35, #36, the remove badge, the line
   color pickers).
+
+## GitHub issues and labels (issues #43–#45, 2026-12-19)
+
+- **Labels: one type plus one or more areas** (#45). The type is one of
+  GitHub's defaults (`bug`, `enhancement`, `documentation`, `question`);
+  the areas are new: `area: library`, `area: cli`, `area: website`,
+  `area: process`, `area: ci`. The table is in CLAUDE.md § Working
+  conventions. Five areas match the package's seams (`core/` and the
+  renderers, the CLI, `web/`) plus the two kinds of non-code work.
+- **No `blocked` label:** GitHub's own "blocked by" relationship does it,
+  and a label would go stale. No priority labels either: one developer,
+  and PLAN.md's status line says what is next.
+- **`agent` keeps its meaning:** `claude.yml` starts on the `labeled`
+  event with that label. **Trap:** `gh` here is logged in as the owner,
+  so an agent that adds `agent`, or writes `@claude` in an issue or PR
+  comment, starts the unattended workflow. Never do either from a session.
