@@ -2308,3 +2308,12 @@ direction).
 - `ci.yml` (wheel smoke test) still uses `--line-points 50 --time-step 60`;
   agents may not edit workflows, so the owner should switch it.
 - Commit ae25af4.
+
+## Help for every CLI option (issue #41, 2026-12-19)
+
+- Every argument, the positional `location` included, has a help string
+  with its unit and default. Defaults are read from the code
+  (`GridConfig`, `RenderHints`, `DEFAULT_OVERLAYS`,
+  `DEFAULT_LABEL_FONTSIZE`), never retyped, so `--help` can't drift.
+- `test_every_option_has_help` walks `build_parser()._actions` and fails
+  on any non-suppressed action without help; a new flag needs one.

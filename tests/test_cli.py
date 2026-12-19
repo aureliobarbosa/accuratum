@@ -205,6 +205,18 @@ def test_new_grid_flags_reach_the_spec(tmp_path):
     )
 
 
+def test_every_option_has_help():
+    """Issue #41: --help describes every argument, positional included."""
+    import argparse
+
+    missing = [
+        action.option_strings or action.dest
+        for action in build_parser()._actions
+        if action.help is not argparse.SUPPRESS and not (action.help or "").strip()
+    ]
+    assert missing == []
+
+
 # --- resolve_location --------------------------------------------------------
 
 

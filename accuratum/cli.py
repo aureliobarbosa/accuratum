@@ -47,7 +47,12 @@ from accuratum.core.spec import (
     spec_from_dict,
 )
 from accuratum.defaults.labels import DEFAULT_LABEL_LANG, LABEL_LANGUAGES
-from accuratum.defaults.overlays import DEFAULT_OVERLAYS, default_render_hints, resolve_image_path
+from accuratum.defaults.overlays import (
+    DEFAULT_LABEL_FONTSIZE,
+    DEFAULT_OVERLAYS,
+    default_render_hints,
+    resolve_image_path,
+)
 from accuratum.defaults.titles import default_subtitle, default_title
 from accuratum.location import location_to_latitude_longitude
 from accuratum.renderers import matplotlib_backend
@@ -155,6 +160,11 @@ class _DeprecatedAlias(argparse.Action):
         setattr(namespace, self.dest, values)
 
 
+def _rect_text(name: str) -> str:
+    """The default rect of overlay *name*, as typed on the command line: ``0.12,0.82,0.12,0.12``."""
+    return ",".join(f"{v:g}" for v in DEFAULT_OVERLAYS[name].rect)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The ``accuratum`` argument parser; cross-flag rules are checked in :func:`_parse_args`."""
     parser = argparse.ArgumentParser(
@@ -164,18 +174,25 @@ def build_parser() -> argparse.ArgumentParser:
             "(project.json + polylines.npz), or render a saved project with --project."
         ),
     )
-    parser.add_argument("location", nargs="?", default=None)
+    parser.add_argument(
+        "location",
+        nargs="?",
+        default=None,
+        help='Place to geocode, e.g. "belem, brazil" (needs the network; Nominatim). Or give --lat-long.',
+    )
     parser.add_argument(
         "--lat-long",
         type=parse_lat_long,
         default=None,
         metavar="LAT,LON",
-        help=f"Latitude within ±{MAX_LATITUDE:g}°. Negative values need '=': --lat-long=-15.78,-47.92.",
+        help=f"Coordinates in degrees, latitude within ±{MAX_LATITUDE:g}°. "
+        "Negative values need '=': --lat-long=-15.78,-47.92.",
     )
     parser.add_argument(
         "--output",
         "-o",
         default=None,
+        metavar="FILE",
         help=f"Image to write (.png, .pdf, .svg). Defaults to {DEFAULT_OUTPUT_NAME} in the project folder.",
     )
     parser.add_argument(
@@ -188,12 +205,19 @@ def build_parser() -> argparse.ArgumentParser:
             "Default: the page is cropped to the drawing, so its size changes with the place."
         ),
     )
-    parser.add_argument("--plumb-length", type=float, default=1.0)
+    parser.add_argument(
+        "--plumb-length",
+        type=float,
+        default=1.0,
+        metavar="LENGTH",
+        help="Height of the plumb (gnomon); the drawing's coordinates are in the same unit. Default %(default)g.",
+    )
     parser.add_argument(
         "--year",
         type=int,
         default=None,
-        help="Alone, it gives --period 0. Without --year and --period: the half-year in progress at the location.",
+        help="Year the half-year ends in. Alone, it gives --period 0. "
+        "Without --year and --period: the half-year in progress at the location.",
     )
     parser.add_argument(
         "--period",
@@ -203,7 +227,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="0 = Dec(year-1) -> Jun(year), 1 = Jun(year) -> Dec(year), between the exact solstices. "
         "Alone, it takes the current year.",
     )
-    parser.add_argument("--timezone", type=parse_timezone, default=None)
+    parser.add_argument(
+        "--timezone",
+        type=parse_timezone,
+        default=None,
+        metavar="ZONE",
+        help="IANA time zone of the hour lines, e.g. America/Sao_Paulo. "
+        "Default: the zone at the coordinates, else UTC.",
+    )
     parser.add_argument(
         "--dayline-spacing",
         type=_GRID_TYPES["--dayline-spacing"],
@@ -241,30 +272,52 @@ def build_parser() -> argparse.ArgumentParser:
             default=argparse.SUPPRESS,
             help=argparse.SUPPRESS,
         )
-    parser.add_argument("--logo", default=None, metavar="PATH")
-    parser.add_argument("--logo-rect", type=parse_rect, default=None, metavar="LEFT,BOTTOM,WIDTH,HEIGHT")
-    parser.add_argument("--compass", default=None, metavar="PATH")
-    parser.add_argument("--compass-rect", type=parse_rect, default=None, metavar="LEFT,BOTTOM,WIDTH,HEIGHT")
-    parser.add_argument("--label-fontsize", type=float, default=None, metavar="PT")
+    parser.add_argument(
+        "--logo", default=None, metavar="PATH", help="Image drawn top left. Default: the bundled UnB logo."
+    )
+    parser.add_argument(
+        "--logo-rect",
+        type=parse_rect,
+        default=None,
+        metavar="LEFT,BOTTOM,WIDTH,HEIGHT",
+        help=f"Where the logo goes, in figure fractions (0-1). Default {_rect_text('logo')}.",
+    )
+    parser.add_argument(
+        "--compass", default=None, metavar="PATH", help="Image drawn top right. Default: the bundled compass rose."
+    )
+    parser.add_argument(
+        "--compass-rect",
+        type=parse_rect,
+        default=None,
+        metavar="LEFT,BOTTOM,WIDTH,HEIGHT",
+        help=f"Where the compass goes, in figure fractions (0-1). Default {_rect_text('compass')}.",
+    )
+    parser.add_argument(
+        "--label-fontsize",
+        type=float,
+        default=None,
+        metavar="PT",
+        help=f"Size of the date and hour labels, in points. Default {DEFAULT_LABEL_FONTSIZE:g}.",
+    )
     parser.add_argument(
         "--dayline-color",
         type=parse_color,
         default=None,
         metavar="COLOR",
-        help=f"Name or #rrggbb. Default {RenderHints.dayline_color}.",
+        help=f"Color of the day lines: a name or #rrggbb. Default {RenderHints.dayline_color}.",
     )
     parser.add_argument(
         "--hourline-color",
         type=parse_color,
         default=None,
         metavar="COLOR",
-        help=f"Name or #rrggbb. Default {RenderHints.hourline_color}.",
+        help=f"Color of the hour lines: a name or #rrggbb. Default {RenderHints.hourline_color}.",
     )
     parser.add_argument(
         "--dayline-style",
         choices=LINE_STYLES,
         default=None,
-        help=f"Default {RenderHints.dayline_style}. Hourlines are always solid.",
+        help=f"Line style of the day lines. Default {RenderHints.dayline_style}. Hour lines are always solid.",
     )
     parser.add_argument(
         "--label-line-color",
@@ -284,10 +337,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--title",
         default=None,
-        help="Defaults to the location name, or its coordinates. '' for none. With --project: this run only.",
+        help="Text above the drawing. Defaults to the location name, or its coordinates. "
+        "'' for none. With --project: this run only.",
     )
     parser.add_argument(
-        "--subtitle", default=None, help="Defaults to the timeframe. '' for none. With --project: this run only."
+        "--subtitle",
+        default=None,
+        help="Text under the title. Defaults to the timeframe's dates. '' for none. With --project: this run only.",
     )
     parser.add_argument(
         "--project-dir",
