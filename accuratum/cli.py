@@ -57,6 +57,11 @@ DEFAULT_HOURLINE_DAY_STEP = 1
 
 
 def parse_lat_long(value: str) -> tuple[float, float]:
+    """Parse ``--lat-long``: ``"LAT,LON"`` in degrees, optionally in parentheses.
+
+    Raises:
+        ValueError: If there aren't exactly two numbers.
+    """
     cleaned = value.strip().lstrip("(").rstrip(")")
     parts = [p.strip() for p in cleaned.split(",")]
     if len(parts) != 2:
@@ -68,6 +73,11 @@ def parse_lat_long(value: str) -> tuple[float, float]:
 
 
 def parse_rect(value: str) -> tuple[float, float, float, float]:
+    """Parse an overlay rect: ``"LEFT,BOTTOM,WIDTH,HEIGHT"`` in figure coords, optionally in parentheses.
+
+    Raises:
+        ValueError: If there aren't exactly four numbers.
+    """
     cleaned = value.strip().lstrip("(").rstrip(")")
     parts = [p.strip() for p in cleaned.split(",")]
     if len(parts) != 4:
@@ -79,7 +89,11 @@ def parse_rect(value: str) -> tuple[float, float, float, float]:
 
 
 def parse_color(value: str) -> str:
-    """Any matplotlib color (``orange``, ``#123ABC``, ``C0``), saved as ``#rrggbb``."""
+    """Parse a color flag: any matplotlib color (``orange``, ``#123ABC``, ``C0``), returned as ``#rrggbb``.
+
+    Raises:
+        ValueError: If matplotlib doesn't know the color.
+    """
     try:
         return to_hex(value)
     except ValueError:
@@ -87,6 +101,7 @@ def parse_color(value: str) -> str:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """The ``accuratum`` argument parser; cross-flag rules are checked in :func:`_parse_args`."""
     parser = argparse.ArgumentParser(
         prog="accuratum",
         description=(
@@ -214,6 +229,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
+    """Parse *argv* (``sys.argv`` if ``None``) and reject incompatible flags; exits on error."""
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.location is not None and args.lat_long is not None:
@@ -228,6 +244,11 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 
 def resolve_location(args: argparse.Namespace) -> tuple[float, float]:
+    """``(lat, lon)`` in degrees from ``--lat-long``, or else by geocoding the location string.
+
+    Raises:
+        SystemExit: If neither is given or the geocoder finds nothing.
+    """
     if args.lat_long is not None:
         return args.lat_long
     if args.location is None:
@@ -239,7 +260,15 @@ def resolve_location(args: argparse.Namespace) -> tuple[float, float]:
 
 
 def _spec_from_args(args: argparse.Namespace) -> SundialSpec:
-    """Build a SundialSpec from CLI args."""
+    """Build a :class:`SundialSpec` from CLI args.
+
+    The time zone is ``--timezone``, else the one at the coordinates, else
+    UTC. The timeframe is the solstice-to-solstice half-year from
+    :func:`_half_year`.
+
+    Raises:
+        SystemExit: If a value is out of bounds.
+    """
     lat, lon = resolve_location(args)
     if abs(lat) > MAX_LATITUDE:
         raise SystemExit(f"error: latitude {lat:g}° is outside the supported range ±{MAX_LATITUDE:g}°.")
@@ -265,13 +294,17 @@ def _spec_from_args(args: argparse.Namespace) -> SundialSpec:
 
 
 def _now(tz: ZoneInfo) -> datetime:
+    """The current time in *tz*; a seam for tests to patch."""
     return datetime.now(tz=tz)
 
 
 def _half_year(args: argparse.Namespace, tz: ZoneInfo) -> tuple[int, int]:
-    """``(year, period)`` from the flags. Neither given: the half-year in
-    progress at the location (issue #5). ``--year`` alone keeps period 0,
-    as before; ``--period`` alone takes the current year."""
+    """``(year, period)`` from the flags.
+
+    Neither given: the half-year in progress at the location (issue #5).
+    ``--year`` alone keeps period 0, as before; ``--period`` alone takes
+    the current year.
+    """
     if args.year is None and args.period is None:
         return half_year_on(_now(tz).date(), tz)
     year = args.year if args.year is not None else _now(tz).year
@@ -279,7 +312,11 @@ def _half_year(args: argparse.Namespace, tz: ZoneInfo) -> tuple[int, int]:
 
 
 def _default_project_dir(spec: SundialSpec) -> Path:
-    """``<location-slug>_<year>_p<period>``, e.g. ``planaltina-df_2026_p0``."""
+    """``<location-slug>_<year>_p<period>``, e.g. ``planaltina-df_2026_p0``.
+
+    Without a location name the slug is the coordinates, e.g.
+    ``lat-15.78_lon-47.92``. Relative to the current directory.
+    """
     loc = spec.location
     if loc.name:
         base = re.sub(r"[^a-z0-9]+", "-", loc.name.lower()).strip("-")
@@ -289,7 +326,10 @@ def _default_project_dir(spec: SundialSpec) -> Path:
 
 
 def _provenance() -> dict[str, str]:
+    """The project's ``provenance``: accuratum and astropy versions, and the local creation time."""
+
     def _version(pkg: str) -> str:
+        """*pkg*'s installed version, or ``"unknown"``."""
         try:
             return version(pkg)
         except PackageNotFoundError:
@@ -306,7 +346,12 @@ def _provenance() -> dict[str, str]:
 
 
 def _render_hints(args: argparse.Namespace, saved: RenderHints | None) -> RenderHints:
-    """Merge render flags over *saved* hints (or the defaults). Flags win."""
+    """Merge render flags over *saved* hints (or the defaults). Flags win.
+
+    A ``--logo``/``--compass`` flag (or its rect) replaces the overlay of
+    that name, or adds it from :data:`DEFAULT_OVERLAYS` if the project has
+    none.
+    """
     base = saved or default_render_hints()
     overlays = list(base.overlays)
     for name, path, rect in (("logo", args.logo, args.logo_rect), ("compass", args.compass, args.compass_rect)):
@@ -337,12 +382,16 @@ def _render_hints(args: argparse.Namespace, saved: RenderHints | None) -> Render
 
 
 def _portable_path(path: str) -> str:
-    """User-given image paths are stored absolute, so the project works from any directory."""
+    """*path* made absolute: user-given image paths are stored so, and the project works from any directory."""
     return os.path.abspath(path)
 
 
 def _resolved(hints: RenderHints) -> RenderHints:
-    """Resolve ``accuratum:`` image paths and check that every overlay file exists."""
+    """Resolve ``accuratum:`` image paths and check that every overlay file exists.
+
+    Raises:
+        SystemExit: If a path leaves the package or a file is missing.
+    """
     overlays = []
     for overlay in hints.overlays:
         try:
@@ -365,7 +414,11 @@ def _titled(plot: Plot, args: argparse.Namespace) -> Plot:
 
 
 def _kept(saved: str | None, old_default: str, new_default: str) -> str:
-    """A text edited by hand survives a regenerate; a default one follows the new spec."""
+    """The title or subtitle to keep on regenerate.
+
+    A text edited by hand (*saved* differs from *old_default*) survives; a
+    default or missing one becomes *new_default*.
+    """
     return new_default if saved is None or saved == old_default else saved
 
 
@@ -373,6 +426,16 @@ def _kept(saved: str | None, old_default: str, new_default: str) -> str:
 
 
 def _generate(args: argparse.Namespace) -> tuple[Project, Path]:
+    """Generate mode: compute a new project from the location flags and save it.
+
+    Returns:
+        The project and its folder.
+
+    Raises:
+        SystemExit: If the folder already holds a project (without
+            ``--force``), an overlay image is missing, or a value is out of
+            bounds.
+    """
     spec = _spec_from_args(args)
     folder = Path(args.project_dir) if args.project_dir else _default_project_dir(spec)
     if (folder / PROJECT_FILE).exists() and not args.force:
@@ -390,8 +453,15 @@ def _generate(args: argparse.Namespace) -> tuple[Project, Path]:
 
 
 def _regenerate(folder: Path, label_lang: str | None = None) -> Project:
-    """Recompute *folder*'s project from its spec; the timeframe follows year/period.
-    The labels keep the saved language unless *label_lang* is given."""
+    """Recompute *folder*'s project from its spec and save it, keeping a ``.bak``.
+
+    The timeframe follows ``year``/``period`` when the spec has them. The
+    labels keep the saved language unless *label_lang* is given; label
+    edits are lost (#59), hand-edited titles are kept (:func:`_kept`).
+
+    Raises:
+        ValueError: If the saved spec is malformed or out of bounds.
+    """
     data = json.loads((folder / PROJECT_FILE).read_text(encoding="utf-8"))
     label_lang = label_lang or data.get("label_lang", DEFAULT_LABEL_LANG)
     spec = spec_from_dict(data["spec"])
@@ -413,6 +483,14 @@ def _regenerate(folder: Path, label_lang: str | None = None) -> Project:
 
 
 def _open(args: argparse.Namespace) -> tuple[Project, Path]:
+    """Render mode: load ``--project``, or regenerate it with ``--regenerate``.
+
+    Returns:
+        The project and its folder.
+
+    Raises:
+        SystemExit: If there is no ``project.json``, or it is stale or invalid.
+    """
     folder = Path(args.project)
     if not (folder / PROJECT_FILE).is_file():
         raise SystemExit(f"error: no {PROJECT_FILE} in {folder}")
@@ -427,6 +505,11 @@ def _open(args: argparse.Namespace) -> tuple[Project, Path]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    """Run the CLI on *argv* (``sys.argv`` if ``None``): open or generate a project, then render it.
+
+    Returns:
+        The exit status, 0. Errors exit through ``SystemExit`` with a message.
+    """
     args = _parse_args(argv)
     project, folder = _open(args) if args.project is not None else _generate(args)
     hints = _resolved(_render_hints(args, project.render))
@@ -437,7 +520,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _save(plot: Plot, hints: RenderHints, output: str, paper: str | None = None) -> None:
-    """Render with matplotlib; the extension (.png, .pdf, .svg, ...) picks the format."""
+    """Render with matplotlib and save to *output*; its extension (.png, .pdf, .svg) picks the format.
+
+    *paper* is a key of :data:`~accuratum.renderers.matplotlib_backend.PAPER_SIZES_MM`,
+    or ``None`` to crop the page to the drawing.
+    """
     fig, _ = matplotlib_backend.render(plot, hints)
     matplotlib_backend.save(fig, output, paper=paper)
 

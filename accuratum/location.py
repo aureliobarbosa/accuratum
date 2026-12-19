@@ -1,3 +1,8 @@
+"""Geocoding: a place name to coordinates, through OpenStreetMap's Nominatim.
+
+Nominatim allows one request per second; tests mock it (see CLAUDE.md § Traps).
+"""
+
 from typing import Tuple
 
 from geopy.exc import (
@@ -20,19 +25,22 @@ _GEO_SERVICE_ERRORS = (
 def location_to_latitude_longitude(
     location_string: str, user: str = "Anonymous", project: str = "Accuratum"
 ) -> Tuple[float, float] | None:
-    """
-    Converts a location string to latitude and longitude coordinates.
+    """Look up *location_string* with Nominatim and return its coordinates.
+
+    Needs the network. Error messages are also printed to stdout.
 
     Args:
-        location_string (str): The string representing the location (e.g., "Praça do Cruzeiro, Brasília, Brazil").
-        user (str): An identifier for the user or specific part of the application.
-                    Defaults to "Anonymous".
-        project (str): The name of your project. This will be used in the user_agent string.
-                       Defaults to "Accuratum".
+        location_string: A free-form place, e.g. ``"Praça do Cruzeiro, Brasília, Brazil"``.
+        user: Second part of the HTTP user agent, ``<project>-<user>``.
+        project: First part of the HTTP user agent.
 
     Returns:
-        Tuple[ float, float]:: A tuple containing (latitude, longitude) if successful,
-                                        or None, if the location cannot be found.
+        ``(latitude, longitude)`` in degrees, or ``None`` if nothing matches.
+
+    Raises:
+        ValueError: If Nominatim rejects the query as malformed.
+        geopy.exc.GeopyError: The parse, service, timeout or unavailable
+            error, re-raised as is.
     """
     user_agent = f"{project}-{user}"
     geolocator = Nominatim(user_agent=user_agent)

@@ -26,7 +26,23 @@ from accuratum.core.plot import Plot
 
 
 def render(plot: Plot, hints: RenderHints | None = None) -> tuple[Figure, Axes]:
-    """Render *plot* to a matplotlib ``(Figure, Axes)``."""
+    """Render *plot* to a matplotlib ``(Figure, Axes)``.
+
+    Draws the lines, the visible labels, the overlays, the header texts
+    (shrunk to fit between the overlays), the plumb mark and the scale
+    bars. Uses a bare ``Figure``, not pyplot, so it is safe across threads.
+    Save the result with :func:`save`.
+
+    Args:
+        plot: What to draw; ``hidden`` labels are skipped.
+        hints: How to draw it; ``None`` means ``RenderHints()``, which has
+            no overlays. Overlay paths must already be file paths (resolve
+            ``accuratum:`` ones with
+            :func:`~accuratum.defaults.overlays.resolve_image_path`).
+
+    Returns:
+        The figure and the axes that hold the drawing, in data units.
+    """
     hints = hints or RenderHints()
     fig = Figure(figsize=hints.figsize)  # not pyplot: no global state, safe across threads
     ax = fig.add_axes(hints.axes_rect)
@@ -86,8 +102,9 @@ SCALE_BAR_CAP = 6.0  # length of the perpendicular end caps, in points
 
 
 def _draw_scale_bars(fig: Figure, ax: Axes, plot: Plot, hints: RenderHints) -> None:
-    """Draw a horizontal and a vertical bar, each one plumb (gnomon) long,
-    with perpendicular end caps like a map's scale bar.
+    """Draw a horizontal and a vertical bar, each one plumb (gnomon) long.
+
+    They have perpendicular end caps, like a map's scale bar.
 
     They sit just outside the lower-left corner of everything already drawn
     (lines, plumb and labels, wherever a hand edit put them), so they never
@@ -95,7 +112,8 @@ def _draw_scale_bars(fig: Figure, ax: Axes, plot: Plot, hints: RenderHints) -> N
     unclipped outside them: widening the limits would shrink the drawing
     and break the label size estimate the placement heuristic relies on
     (``defaults/placement.font_size_in_data_units``). Outputs are saved
-    with ``bbox_inches="tight"``, which takes the bars in."""
+    with ``bbox_inches="tight"``, which takes the bars in.
+    """
     ax.set_xlim(ax.get_xlim())
     ax.set_ylim(ax.get_ylim())
     ax.apply_aspect()
@@ -122,11 +140,12 @@ HEADER_PAD = 0.01  # figure fraction kept free on each side of the header texts
 
 
 def _fit_between_overlays(fig: Figure, texts: list[Text], hints: RenderHints) -> None:
-    """Shrink the title and subtitle by one common factor until both fit
-    between the overlays at their height (the logo and compass by default).
+    """Shrink the title and subtitle by one common factor until both fit between the overlays.
 
-    One factor keeps the two in proportion. Text width grows linearly with
-    font size, so a single measurement is enough."""
+    Only overlays at a text's height count (the logo and compass by
+    default). One factor keeps the two in proportion. Text width grows
+    linearly with font size, so a single measurement is enough.
+    """
     if not texts:
         return
     renderer = FigureCanvasAgg(fig).get_renderer()
@@ -171,6 +190,7 @@ DEFAULT_DPI = 200  # PNG resolution, and that of the images embedded in a PDF or
 
 
 def _check_paper(paper: str) -> tuple[float, float]:
+    """The landscape ``(width, height)`` of *paper* in inches; ``ValueError`` if it is unknown."""
     if paper not in PAPER_SIZES_MM:
         raise ValueError(f"paper must be one of {', '.join(PAPER_SIZES_MM)}, got {paper!r}.")
     width, height = PAPER_SIZES_MM[paper]
@@ -178,9 +198,11 @@ def _check_paper(paper: str) -> tuple[float, float]:
 
 
 def _scale_points(fig: Figure, factor: float) -> None:
-    """Grow the figure and everything sized in points (fonts, strokes, markers)
-    by *factor*: the same drawing, larger. Positions are in figure or data
-    coordinates, so they follow on their own."""
+    """Grow the figure and everything sized in points (fonts, strokes, markers) by *factor*.
+
+    The result is the same drawing, larger. Positions are in figure or data
+    coordinates, so they follow on their own.
+    """
     width, height = fig.get_size_inches()
     fig.set_size_inches(width * factor, height * factor)
     for artist in fig.findobj():
@@ -200,14 +222,20 @@ def _scale_points(fig: Figure, factor: float) -> None:
 
 @contextmanager
 def fit_to_paper(fig: Figure, paper: str) -> Iterator[Bbox]:
-    """Scale *fig* so everything drawn fills the landscape *paper* within
-    ``PAPER_MARGIN_MM``, and yield the sheet's box in inches, centred on the
-    drawing, for ``savefig(bbox_inches=...)``. The figure is put back on exit.
+    """Scale *fig* to fill the landscape *paper* within ``PAPER_MARGIN_MM``, and yield the sheet's box.
+
+    The box is in inches, centred on the drawing, for
+    ``savefig(bbox_inches=...)``. The figure is put back on exit.
 
     The figure is scaled after it is drawn, not drawn at the sheet's size:
     label placement estimates text size from ``RenderHints.figsize``
     (``defaults/placement.font_size_in_data_units``), so a larger figure
-    with the same fonts would make the labels collide differently."""
+    with the same fonts would make the labels collide differently. See
+    ``docs/adr/0010-paper-sizes-for-printed-pages.md``.
+
+    Raises:
+        ValueError: If *paper* is not a key of :data:`PAPER_SIZES_MM`.
+    """
     paper_w, paper_h = _check_paper(paper)
     margin = PAPER_MARGIN_MM / 25.4
     size = fig.get_size_inches().copy()
@@ -236,7 +264,18 @@ def save(
     Without *paper* the page is cropped to the drawing (``bbox_inches="tight"``),
     so its size changes with the place and the half-year. With *paper*, one
     of :data:`PAPER_SIZES_MM`, the page is that sheet in landscape and the
-    drawing is scaled to fill it (see :func:`fit_to_paper`)."""
+    drawing is scaled to fill it (see :func:`fit_to_paper`).
+
+    Args:
+        fig: A figure from :func:`render`; left as it was.
+        fname: Path or binary file object, as for ``Figure.savefig``.
+        paper: Sheet name, or ``None`` to crop to the drawing.
+        dpi: Resolution of a PNG, and of the images embedded in a PDF or SVG.
+        format: ``"png"``, ``"pdf"`` or ``"svg"``; needed for a file object.
+
+    Raises:
+        ValueError: If *paper* is unknown.
+    """
     if paper is None:
         fig.savefig(fname, format=format, dpi=dpi, bbox_inches="tight")
         return
