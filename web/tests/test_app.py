@@ -15,6 +15,7 @@ from PIL import Image
 from accuratum.core.spec import GridConfig
 from accuratum.defaults.overlays import DEFAULT_OVERLAYS, resolve_image_path
 from accuratum_web.app import MAX_REQUEST_BYTES, app, create_app
+from accuratum_web.sundial import PAPERS
 
 FAST_GRID = GridConfig(dayline_day_step_days=30, line_points=20, hourline_day_step_days=10, time_step_minutes=60)
 
@@ -62,7 +63,9 @@ def test_sundial_returns_two_pngs_a_pdf_and_a_zip_of_two_svgs(client):
     assert response.status_code == 200, response.text
     body = response.json()
     assert [base64.b64decode(p)[:4] for p in body["pngs"]] == [b"\x89PNG", b"\x89PNG"]
-    assert base64.b64decode(body["pdf"])[:4] == b"%PDF"
+    assert list(body["pdfs"]) == list(PAPERS)  # every sheet: the paper is chosen at the download (issue #50)
+    assert all(base64.b64decode(pdf)[:4] == b"%PDF" for pdf in body["pdfs"].values())
+    assert "pdf" not in body  # only for a page that still sends its paper
     with zipfile.ZipFile(io.BytesIO(base64.b64decode(body["svg_zip"]))) as archive:
         assert [name.endswith(".svg") for name in archive.namelist()] == [True, True]
 
@@ -191,11 +194,10 @@ def test_the_form_carries_the_label_language():
     assert _request_from_form(FORM, NO_UPLOADS).lang == "pt-BR"  # an older page sends none
 
 
-def test_the_form_carries_the_pdf_paper():
-    from accuratum_web.app import _request_from_form
-
-    assert _request_from_form({**FORM, "paper": "letter"}, NO_UPLOADS).paper == "letter"
-    assert _request_from_form(FORM, NO_UPLOADS).paper == "a4"  # an older page sends none
+def test_a_page_cached_before_the_paper_moved_gets_its_pdf(client):
+    # Until issue #50 the details form sent the paper and the page read "pdf".
+    body = client.post("/api/sundial", data={**FORM, "paper": "letter"}).json()
+    assert body["pdf"] == body["pdfs"]["letter"]
 
 
 def test_unknown_paper_is_a_422(client):
@@ -362,7 +364,7 @@ def test_an_invalid_sundial_is_counted_without_the_message(client, capsys):
     "body, fields",
     [
         ("pdf:a4", {"format": "pdf", "paper": "a4"}),
-        ("pdf:a3", {"format": "pdf", "paper": "a3"}),
+        ("pdf:a2", {"format": "pdf", "paper": "a2"}),
         ("pdf:letter", {"format": "pdf", "paper": "letter"}),
         ("svg", {"format": "svg"}),
         ("pdf", {"format": "pdf"}),  # a page cached from before the paper moved to the download step

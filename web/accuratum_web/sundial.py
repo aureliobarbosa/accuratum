@@ -1,4 +1,4 @@
-"""One website request → two half-year sundials as two PNGs, a two-page PDF and a ZIP of two SVGs.
+"""One website request → two half-year sundials as two PNGs, a two-page PDF per paper and a ZIP of two SVGs.
 
 The visitor picks the first half-year (by default the one in progress, from
 :func:`upcoming_half_years`); the second page is the half-year after it.
@@ -6,7 +6,7 @@ The visitor picks the first half-year (by default the one in progress, from
 This is the trust boundary: everything here comes from a visitor. The grid
 is fixed (the spec bounds stop absurd values, not slow ones), every choice
 is a name from a fixed list (the design, the subtitle kind, the
-orientation, the logo and compass, the label language, the paper), the
+orientation, the logo and compass, the label language), the
 title is capped and can't trigger matplotlib's mathtext, and uploaded
 images are decoded and re-encoded before matplotlib reads them. The
 server turns each name into colors, texts and image paths itself
@@ -55,7 +55,8 @@ MAX_IMAGE_BYTES = 2 * 1024 * 1024
 MAX_IMAGE_SIDE = 2000  # a larger upload is shrunk to this, not refused (issue #39)
 MAX_IMAGE_PIXELS = 4096 * 4096  # refused above this, before decoding: a few kB of PNG can hold gigapixels
 PNG_DPI = 150
-PAPERS = ("a4", "a3", "letter")  # the PDF's sheet (issue #37); the library knows more
+PAPERS = ("a4", "a3", "a2", "letter")  # the PDF's sheets (issues #37, #50), landscape; the library knows more
+"""Every request draws its PDF on each of these: the visitor picks one at the download step (issue #50)."""
 DEFAULT_PAPER = "a4"
 COLOR = re.compile(r"#[0-9a-fA-F]{6}")  # what a design's colors must look like
 SITE_ADDRESS = "accuratum.web.app"  # every drawing's footer (issue #38); no https://, .app forces it
@@ -127,10 +128,8 @@ class SundialRequest:
     logo: bytes | None = None
     compass: bytes | None = None
     lang: str = DEFAULT_LABEL_LANG
-    paper: str = DEFAULT_PAPER  # the PDF's sheet, landscape; the PNGs and SVGs are cropped to the drawing
 
     def __post_init__(self) -> None:
-        _check_choice("paper", self.paper, PAPERS)
         _check_choice("lang", self.lang, LABEL_LANGUAGES)
         _check_choice("design", self.design, DESIGNS)
         _check_choice("subtitle_kind", self.subtitle_kind, SUBTITLE_KINDS)
@@ -160,8 +159,13 @@ class SundialRequest:
 @dataclass
 class SundialResult:
     pngs: list[bytes] = field(default_factory=list)  # one per half-year
-    pdf: bytes = b""  # both half-years, one page each
+    pdfs: dict[str, bytes] = field(default_factory=dict)  # per paper: both half-years, one page each
     svg_zip: bytes = b""  # one SVG per half-year, since an SVG has one page
+
+    @property
+    def pdf(self) -> bytes:
+        """The PDF on the default paper."""
+        return self.pdfs[DEFAULT_PAPER]
 
 
 def sanitize_image(data: bytes) -> bytes:
@@ -284,14 +288,13 @@ class PageJob:
     texts: PageTexts
     hints: RenderHints
     lang: str
-    paper: str = DEFAULT_PAPER
 
 
 @dataclass(frozen=True)
 class PageFiles:
     png: bytes
     svg: bytes
-    pdf: bytes  # one page; make_sundial joins the two
+    pdfs: dict[str, bytes]  # one page per paper; make_sundial joins the two half-years of each
 
 
 MapFn = Callable[[Callable[[PageJob], Any], Iterable[PageJob]], Iterable[Any]]
@@ -308,7 +311,6 @@ def page_jobs(request: SundialRequest, grid: GridConfig = GRID, image_dir: Path 
             texts=PageTexts(request.title, subtitle_text(spec, request.subtitle_kind, request.lang)),
             hints=hints,
             lang=request.lang,
-            paper=request.paper,
         )
         for spec in _specs(request, grid)
     ]
@@ -323,16 +325,23 @@ def page_plot(job: PageJob) -> Plot:
 def make_page(job: PageJob) -> PageFiles:
     """Compute and draw one half-year. Runs in a worker process on the site.
 
-    The PDF page is the visitor's sheet, so both pages print alike (issue #37);
-    the PNG preview and the SVG are cropped to the drawing."""
+    The PDF page is a whole sheet, so both pages print alike (issue #37),
+    and is drawn on every paper of :data:`PAPERS`: the visitor picks one
+    after seeing the drawing (issue #50), and saving the drawn figure again
+    costs a fraction of a second, where a second request would compute the
+    half-year again. The PNG preview and the SVG are cropped to the drawing."""
     fig, _ = render(page_plot(job), job.hints)
-    files = {}
-    for fmt in ("png", "svg", "pdf"):
+
+    def saved(fmt: str, paper: str | None = None, dpi: float | str = "figure") -> bytes:
         buf = io.BytesIO()
-        dpi = PNG_DPI if fmt == "png" else "figure"
-        save(fig, buf, format=fmt, dpi=dpi, paper=job.paper if fmt == "pdf" else None)
-        files[fmt] = buf.getvalue()
-    return PageFiles(**files)
+        save(fig, buf, format=fmt, dpi=dpi, paper=paper)
+        return buf.getvalue()
+
+    return PageFiles(
+        png=saved("png", dpi=PNG_DPI),
+        svg=saved("svg"),
+        pdfs={paper: saved("pdf", paper) for paper in PAPERS},
+    )
 
 
 def build_pages(
@@ -360,7 +369,7 @@ def _join_pdfs(pdfs: Iterable[bytes]) -> bytes:
 
 
 def make_sundial(request: SundialRequest, grid: GridConfig = GRID, map_fn: MapFn = map) -> SundialResult:
-    """The two half-years as two PNG previews, one two-page PDF and a ZIP of two SVGs.
+    """The two half-years as two PNG previews, a two-page PDF per paper and a ZIP of two SVGs.
 
     *map_fn* runs :func:`make_page` for each half-year: on the site, a process
     pool's ``map``, so both pages are computed and drawn in parallel."""
@@ -372,5 +381,7 @@ def make_sundial(request: SundialRequest, grid: GridConfig = GRID, map_fn: MapFn
         for job, page in zip(jobs, pages):
             archive.writestr(_svg_name(job.spec), page.svg)
     return SundialResult(
-        pngs=[page.png for page in pages], pdf=_join_pdfs(page.pdf for page in pages), svg_zip=svg_zip.getvalue()
+        pngs=[page.png for page in pages],
+        pdfs={paper: _join_pdfs(page.pdfs[paper] for page in pages) for paper in PAPERS},
+        svg_zip=svg_zip.getvalue(),
     )

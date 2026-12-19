@@ -10,13 +10,15 @@ const NOMINATIM_GAP_MS = 1100; // Nominatim allows 1 request per second
 
 const state = {
   place: null, // {lat, lon, name}
-  result: null, // {pngs: [...], pdf: "...", svg_zip: "..."}
+  result: null, // {pngs: [...], pdfs: {a4: "...", ...}, svg_zip: "..."}
   resultPages: null, // the two half-years of the result
   halfYears: null, // [{year, period, start, end}] at the place, from api/half-years
   seconds: null, // how long the last sundial took, request to response
   images: { logo: null, compass: null }, // the visitor's File for each, kept while another choice is shown
   thumbs: { logo: null, compass: null }, // their data: URIs, for the thumbnails
-  downloadUrls: [], // blob: URLs of the PDF and the SVG ZIP, revoked on the next result
+  downloadName: "", // the downloads' file name, without the paper or extension
+  pdfUrl: null, // blob: URL of the PDF on the chosen paper, revoked when it changes
+  svgUrl: null, // blob: URL of the SVG ZIP, revoked on the next result
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -155,7 +157,7 @@ async function search(event) {
 }
 
 // --- details -----------------------------------------------------------------
-// Four fieldsets (issue #50): the half-years and paper, then Design, Images and
+// Four fieldsets (issue #50): the half-years, then Design, Images and
 // Texts, each sent as names the server turns into colors, images and texts.
 
 const form = () => $("#details-form");
@@ -321,7 +323,7 @@ async function generate(event) {
   data.set("lon", state.place.lon);
   data.set("year", pages[0].year); // the first page; the server adds the next half-year
   data.set("period", pages[0].period);
-  for (const name of ["paper", "title", "subtitle_kind", "design", "orientation", "logo_choice", "compass_choice"]) {
+  for (const name of ["title", "subtitle_kind", "design", "orientation", "logo_choice", "compass_choice"]) {
     data.set(name, f.elements[name].value); // a radio group's value is its checked one
   }
   data.set("lang", I18N.lang); // the date labels and subtitles follow the page's language
@@ -495,7 +497,8 @@ function setDownload(selector, base64, type, filename) {
 }
 
 // Counts a click on a download link (issue #54, ADR-0016). The body is the
-// format and nothing else: no cookie, no id. The download never waits for it.
+// format, with the PDF's paper ("pdf:a3"), and nothing else: no cookie, no id.
+// The download never waits for it.
 function countDownload(format) {
   try {
     navigator.sendBeacon("api/download", format);
@@ -504,18 +507,26 @@ function countDownload(format) {
   }
 }
 
+function showPdf() {
+  // The PDF on the chosen paper (issue #50), e.g. accuratum-brasilia-2026-06-2027-06-a3.pdf.
+  // Every sheet came with the drawing, so a change of paper only swaps the link.
+  if (!state.result) return;
+  const paper = $("#paper").value;
+  if (state.pdfUrl) URL.revokeObjectURL(state.pdfUrl);
+  const name = `${state.downloadName}-${paper}.pdf`;
+  state.pdfUrl = setDownload("#download", state.result.pdfs[paper], "application/pdf", name);
+}
+
 function showResult(result, title, pages) {
   state.result = result;
   state.resultPages = pages;
   result.pngs.forEach((png, i) => ($(`#preview${i}`).src = `data:image/png;base64,${png}`));
-  state.downloadUrls.forEach((url) => URL.revokeObjectURL(url));
-  // From the first page's start to the second's end, e.g. accuratum-brasilia-2026-06-2027-06.pdf
-  const name = `accuratum-${slug(title)}-${pages[0].start.slice(0, 7)}-${pages[1].end.slice(0, 7)}`;
-  state.downloadUrls = [
-    setDownload("#download", result.pdf, "application/pdf", `${name}.pdf`),
-    // One SVG per half-year, zipped: an SVG has only one page.
-    setDownload("#download-svg", result.svg_zip, "application/zip", `${name}-svg.zip`),
-  ];
+  // From the first page's start to the second's end, e.g. accuratum-brasilia-2026-06-2027-06
+  state.downloadName = `accuratum-${slug(title)}-${pages[0].start.slice(0, 7)}-${pages[1].end.slice(0, 7)}`;
+  showPdf();
+  if (state.svgUrl) URL.revokeObjectURL(state.svgUrl);
+  // One SVG per half-year, zipped: an SVG has only one page.
+  state.svgUrl = setDownload("#download-svg", result.svg_zip, "application/zip", `${state.downloadName}-svg.zip`);
   labelPages();
   showElapsed();
   location.hash = "#/result";
@@ -649,7 +660,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#search-form").addEventListener("submit", search);
   $("#to-details").addEventListener("click", () => (location.hash = "#/details"));
   form().addEventListener("submit", generate);
-  $("#download").addEventListener("click", () => countDownload("pdf"));
+  $("#paper").addEventListener("change", showPdf);
+  $("#download").addEventListener("click", () => countDownload(`pdf:${$("#paper").value}`));
   $("#download-svg").addEventListener("click", () => countDownload("svg"));
   form().addEventListener("input", (event) => {
     const name = event.target.name || "";

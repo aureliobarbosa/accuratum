@@ -11,15 +11,18 @@ from pypdf import PdfReader
 
 from accuratum.core.spec import GridConfig
 from accuratum.defaults.overlays import ACCURATUM_LOGO, COMPASS_IMAGES, DEFAULT_OVERLAYS, resolve_image_path
+from accuratum.renderers.matplotlib_backend import PAPER_SIZES_MM
 from accuratum_web.sundial import (
     COLOR,
     COMPASSES,
+    DEFAULT_PAPER,
     DESIGNS,
     LOGOS,
     MAX_IMAGE_BYTES,
     MAX_IMAGE_PIXELS,
     MAX_IMAGE_SIDE,
     MAX_TEXT_LENGTH,
+    PAPERS,
     PNG_DPI,
     SITE_ADDRESS,
     SundialRequest,
@@ -307,15 +310,27 @@ def test_both_pdf_pages_are_one_a4_sheet_by_default(lat, lon):
     assert sizes == [(round(297 * PT_PER_MM, 2), round(210 * PT_PER_MM, 2))] * 2
 
 
-def test_the_visitor_picks_the_pdf_paper():
-    sizes = _page_sizes(make_sundial(_request(paper="letter"), grid=FAST_GRID).pdf)
-    assert sizes == [(round(279.4 * PT_PER_MM, 2), round(215.9 * PT_PER_MM, 2))] * 2
+def test_the_site_offers_a4_a3_a2_and_letter_a4_first():
+    # The owner's #37 review notes on issue #50: A2 was missing.
+    assert PAPERS == ("a4", "a3", "a2", "letter")
+    assert DEFAULT_PAPER == PAPERS[0]
 
 
-@pytest.mark.parametrize("paper", ["b5", "A4", "", None, 4])
-def test_paper_must_be_one_the_site_offers(paper):
-    with pytest.raises(ValueError, match="paper"):
-        _request(paper=paper)
+def test_every_paper_gets_its_own_two_page_pdf_in_one_request():
+    # Issue #50: the paper is chosen at the download step, after the drawing,
+    # so one request draws the PDF on every sheet the site offers.
+    result = make_sundial(_request(), grid=FAST_GRID)
+    assert list(result.pdfs) == list(PAPERS)
+    for paper, pdf in result.pdfs.items():
+        width, height = PAPER_SIZES_MM[paper]
+        landscape = (round(max(width, height) * PT_PER_MM, 2), round(min(width, height) * PT_PER_MM, 2))
+        assert _page_sizes(pdf) == [landscape] * 2, paper
+    assert result.pdf == result.pdfs[DEFAULT_PAPER]
+
+
+def test_a_request_has_no_paper_any_more():
+    with pytest.raises(TypeError):
+        _request(paper="a4")
 
 
 def test_the_png_preview_stays_cropped_to_the_drawing():
@@ -343,8 +358,10 @@ def test_make_page_renders_one_half_year_to_png_svg_and_a_one_page_pdf():
     files = make_page(job)
     assert files.png.startswith(b"\x89PNG")
     assert files.svg.startswith(b"<?xml") and FIRST_PAGE.encode() in files.svg
-    assert files.pdf.startswith(b"%PDF")
-    assert len(re.findall(rb"/Type\s*/Page\b", files.pdf)) == 1
+    assert list(files.pdfs) == list(PAPERS)  # one page on each sheet
+    for pdf in files.pdfs.values():
+        assert pdf.startswith(b"%PDF")
+        assert len(re.findall(rb"/Type\s*/Page\b", pdf)) == 1
 
 
 def test_make_sundial_draws_each_page_through_the_given_map():

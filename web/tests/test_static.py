@@ -281,8 +281,9 @@ def test_every_design_and_line_style_has_its_words_in_every_language():
 def test_the_sundial_request_sends_every_choice_by_name():
     body = _function("generate")
     names = re.search(r"for \(const name of \[(.*?)\]\)", body).group(1)
-    for name in ("paper", "title", "subtitle_kind", "design", "orientation", "logo_choice", "compass_choice"):
+    for name in ("title", "subtitle_kind", "design", "orientation", "logo_choice", "compass_choice"):
         assert f'"{name}"' in names, name
+    assert '"paper"' not in names  # chosen at the download step (issue #50)
 
 
 def test_the_last_details_button_says_generate():
@@ -447,24 +448,46 @@ def test_the_sundial_request_sends_the_page_language():
     assert 'data.set("lang", I18N.lang)' in body
 
 
-# --- the PDF's paper (issue #37) ---------------------------------------------------
+# --- the PDF's paper (issues #37, #50) --------------------------------------------
 
 
-def test_the_paper_dropdown_offers_the_sites_papers_a4_first():
+def _result_view() -> str:
+    return re.search(r'<section id="view-result".*?</section>', HTML, re.S).group(0)
+
+
+def test_the_paper_is_chosen_at_the_download_step_a4_first():
+    # The owner's #37 review notes on issue #50: the paper belongs to the
+    # download, next to "Download PDF", not to the details form.
     from accuratum_web.sundial import DEFAULT_PAPER, PAPERS
 
-    details = re.search(r'<section id="view-details".*?</section>', HTML, re.S).group(0)
-    select = re.search(r'<select name="paper"[^>]*>(.*?)</select>', details, re.S)
-    assert select, "no paper dropdown in the details form"
+    downloads = re.search(r'<div class="downloads">(.*?)</div>', _result_view(), re.S).group(1)
+    select = re.search(r'<select id="paper"[^>]*>(.*?)</select>', downloads, re.S)
+    assert select, "no paper dropdown next to the downloads"
     assert re.findall(r'<option value="([^"]+)"', select.group(1)) == list(PAPERS)
     assert PAPERS[0] == DEFAULT_PAPER  # the first option is the one shown
-    assert 'data-i18n="details.paper"' in details
+    assert downloads.index('id="paper"') < downloads.index('id="download"')
+    assert 'data-i18n="result.paper"' in downloads
+    details = re.search(r'<section id="view-details".*?</section>', HTML, re.S).group(0)
+    assert "paper" not in details
 
 
-def test_the_sundial_request_sends_the_paper():
-    body = re.search(r"async function generate\(.*?\n}", JS, re.S).group(0)
-    names = re.search(r"for \(const name of \[(.*?)\]\)", body).group(1)
-    assert '"paper"' in names
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_every_paper_is_named_landscape_in_every_language(lang):
+    # Pages are always landscape (ADR-0010): each option gives the sheet wider than tall.
+    from accuratum_web.sundial import PAPERS
+
+    for paper in PAPERS:
+        text = LOCALES[lang][f"result.paper{paper.capitalize()}"]
+        width, height = (float(n) for n in re.search(r"\(([\d.]+) × ([\d.]+) (?:mm|in)\)", text).groups())
+        assert width > height, (lang, text)
+
+
+def test_the_pdf_link_follows_the_chosen_paper():
+    # Every sheet's PDF came with the drawing, so a change of paper only swaps the link.
+    assert re.search(r'\$\("#paper"\)\.addEventListener\("change", showPdf\)', JS)
+    body = _function("showPdf")
+    assert "state.result.pdfs[paper]" in body
+    assert "URL.revokeObjectURL" in body
 
 
 # --- the first half-year (issue #5) ---------------------------------------------
@@ -585,8 +608,9 @@ def test_gallery_images_are_named_by_their_place():
 def test_each_download_link_sends_a_beacon_with_its_format_only():
     # The downloads are blob: links, so the server learns of a click only
     # from this beacon; its body is the format, nothing about the visitor.
-    for link, fmt in (("#download", "pdf"), ("#download-svg", "svg")):
-        assert re.search(rf'\$\("{link}"\)\.addEventListener\("click", \(\) => countDownload\("{fmt}"\)\)', JS), link
+    # The PDF's also names its paper (issue #50): "pdf:a3".
+    for link, fmt in (("#download", r"`pdf:\$\{\$\(\"#paper\"\)\.value\}`"), ("#download-svg", '"svg"')):
+        assert re.search(rf'\$\("{link}"\)\.addEventListener\("click", \(\) => countDownload\({fmt}\)\)', JS), link
     body = re.search(r"function countDownload\(.*?\n}", JS, re.S).group(0)
     assert 'navigator.sendBeacon("api/download", format)' in body
     assert "Storage" not in body

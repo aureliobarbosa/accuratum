@@ -1,8 +1,8 @@
 """The FastAPI app: the sundial API and the static page.
 
 One route does the work: ``POST /api/sundial`` takes the form of
-web/docs/UX.md and returns its two half-years as base64 PNGs, a PDF and a
-ZIP of two SVGs.
+web/docs/UX.md and returns its two half-years as base64 PNGs, a PDF on each
+paper the site offers and a ZIP of two SVGs.
 ``GET /api/half-years`` lists the half-years the form can start from.
 ``POST /api/download`` is a beacon that counts a click on a download link
 (issue #54, ADR-0016).
@@ -34,7 +34,6 @@ from accuratum_web.sundial import (
     DEFAULT_COMPASS,
     DEFAULT_DESIGN,
     DEFAULT_LOGO,
-    DEFAULT_PAPER,
     GRID,
     MAX_IMAGE_BYTES,
     PAPERS,
@@ -139,7 +138,6 @@ def _request_from_form(form, uploads: dict[str, bytes | None]) -> SundialRequest
             logo_choice=form.get("logo_choice", old_choice["logo"]),
             compass_choice=form.get("compass_choice", old_choice["compass"]),
             lang=form.get("lang", DEFAULT_LABEL_LANG),
-            paper=form.get("paper", DEFAULT_PAPER),  # an older page sends none
             **uploads,
         )
     except KeyError as exc:
@@ -147,6 +145,16 @@ def _request_from_form(form, uploads: dict[str, bytes | None]) -> SundialRequest
 
 
 DEFAULTS = {"logo": DEFAULT_LOGO, "compass": DEFAULT_COMPASS}
+
+
+def _legacy_paper(form) -> str | None:
+    """The paper a page cached from before issue #50 sends (it reads one ``pdf``), or ``None``.
+
+    Raises ``ValueError`` for a paper the site doesn't offer."""
+    paper = form.get("paper")
+    if paper is not None and paper not in PAPERS:
+        raise ValueError(f"paper must be one of {', '.join(PAPERS)}.")
+    return paper
 
 
 def _download_fields(body: str) -> dict[str, str]:
@@ -259,6 +267,7 @@ def create_app(
                 uploads[name] = await item.read(MAX_IMAGE_BYTES + 1) if isinstance(item, UploadFile) else None
             try:
                 sundial_request = _request_from_form(form, uploads)
+                legacy_paper = _legacy_paper(form)
             except ValueError as exc:
                 record("sundial_refused", reason="invalid")
                 return JSONResponse({"detail": str(exc)}, status_code=422)
@@ -271,11 +280,15 @@ def create_app(
             record("sundial_refused", reason="busy")
             return JSONResponse({"detail": "the server is busy; try again in a minute."}, status_code=504)
         record("sundial_generated", **sundial_fields(sundial_request))
-        return {
+        pdfs = {paper: base64.b64encode(pdf).decode("ascii") for paper, pdf in result.pdfs.items()}
+        body = {
             "pngs": [base64.b64encode(png).decode("ascii") for png in result.pngs],
-            "pdf": base64.b64encode(result.pdf).decode("ascii"),
+            "pdfs": pdfs,
             "svg_zip": base64.b64encode(result.svg_zip).decode("ascii"),
         }
+        if legacy_paper is not None:
+            body["pdf"] = pdfs[legacy_paper]
+        return body
 
     @app.post("/api/download")
     async def download(request: Request):
