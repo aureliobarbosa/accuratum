@@ -311,3 +311,50 @@ only points at them, plus the owner's steps that have no issue.
 - Process: the collaborators' meeting and the paper (#66); a strategy to
   market the project (#53).
 - CI: the PyPI approval gate (#61); the devcontainer's GitHub CLI (#31).
+
+## Next session — proposed statement of work
+
+Written 2026-12-19 at the close of the session that shipped v0.6.0,
+v0.6.1 and site-v0.6.1. A proposal for the owner to reorder, not a
+commitment. CLAUDE.md prefers one issue per session; the bundles below
+share code and can go together.
+
+1. **The owner's feedback on the redesigned page (#50 follow-ups).** First
+   in line when it arrives: the owner said it needs detailed descriptions,
+   so turn each point into an issue (labels per CLAUDE.md), then fix them
+   one per commit. No browser runs in the dev container (Chromium lacks
+   `libatk`), so every UI change needs the owner's look on a local server.
+2. **Website polish: #73 + #72.** #73: first check whether a standard
+   fixes how coordinates are printed (ISO 6709, IBGE practice for pt-BR,
+   the cardinal letters in es/fr); if one says "W" everywhere, comment
+   that and change nothing, as the issue asks. Otherwise localize the
+   `location` subtitle kind (`defaults/titles.py`, `subtitle_text`) in the
+   four languages. #72: move the GitHub badge next to the site version at
+   the bottom of the page. Both end in a `site-v0.6.1a` (ADR-0008:
+   a site-only release adds a letter).
+3. **Library API: #70.** `render(plot, hints)` should resolve bundled
+   `accuratum:` overlay paths itself, so the DEVELOPERS.md example loses
+   its workaround. Small, TDD, no drawing change.
+4. **Labels: #69 + #64.** Both are in `defaults/placement.py`: the last day
+   line unlabelled when the horizon cut ends the dial early (only the
+   first day line of each month gets a label), and hour labels landing
+   inside the dial for lines cut mid-drawing. Render the cases listed in
+   the issues before and after, and send the PNGs for approval
+   (ADR-0006, ADR-0015 for the cut).
+5. **#71, exact solstice dates.** Unclear scope: the timeframe already
+   runs between the exact solstices (`solstice_timeframe`). Post a plan
+   comment asking the owner what should change (day lines on the exact
+   solstice day? the subtitle's dates?) before writing code.
+
+**Not for an agent:** #59 (desired, not planned for now), #61 and the
+`ci.yml` flag names (workflow edits are the owner's), the one-time
+`gcloud` steps of web/docs/USAGE.md, #63 field tests, #53, #66, #31
+(stays open by the owner's choice).
+
+**Working notes that proved useful:** orchestrating with subagents
+worked when each got a short shared brief (CLAUDE.md rules, no push,
+no `git add -A`, never write the at-sign followed by "claude" in GitHub
+text because `gh` runs as the owner and that string starts the
+unattended workflow — see PROJECT_KNOWLEDGE.md). Run the tests in the
+main thread after each agent. Renders go to `agent-out/` and are
+deleted at the end; send PDFs as PDFs.
