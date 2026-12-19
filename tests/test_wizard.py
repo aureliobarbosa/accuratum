@@ -225,3 +225,39 @@ def test_end_to_end_draws_the_sundial(tmp_path):
     folder = tmp_path / "lat-15.78_lon-47.92_2026_p1"
     assert (folder / PROJECT_FILE).is_file()
     assert (folder / "accuratum.png").is_file()
+
+
+# --- how the CLI starts the wizard -------------------------------------------
+
+
+@pytest.mark.parametrize("argv", [["--wizard"], ["-i"]])
+def test_wizard_flag_starts_the_wizard(argv):
+    with patch("accuratum.wizard.run_wizard", return_value=0) as wizard:
+        assert main(argv) == 0
+    wizard.assert_called_once_with()
+
+
+def test_no_arguments_on_a_terminal_starts_the_wizard():
+    with (
+        patch("accuratum.cli._interactive", return_value=True),
+        patch("accuratum.wizard.run_wizard", return_value=0) as wizard,
+    ):
+        assert main([]) == 0
+    wizard.assert_called_once_with()
+
+
+def test_no_arguments_without_a_terminal_is_still_an_error():
+    """Scripts and CI that run a bare `accuratum` get today's error, never a prompt."""
+    with (
+        patch("accuratum.cli._interactive", return_value=False),
+        patch("accuratum.wizard.run_wizard") as wizard,
+        pytest.raises(SystemExit, match="location"),
+    ):
+        main([])
+    wizard.assert_not_called()
+
+
+def test_wizard_flag_refuses_other_arguments(capsys):
+    with pytest.raises(SystemExit):
+        main(["--wizard", "--year", "2026"])
+    assert "--wizard" in capsys.readouterr().err

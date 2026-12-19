@@ -62,7 +62,7 @@ def _words(options: Sequence[str]) -> str:
 def _pick(ask: Ask, say: Say, prompt: str, options: Sequence[str], default: str) -> str:
     """Ask until the answer is one of *options*; Enter gives *default*."""
     while True:
-        answer = ask(f"{prompt} [{default}]: ").strip().lower() or default
+        answer = ask(f"{prompt} ({'/'.join(options)}) [{default}]: ").strip().lower() or default
         for option in options:
             if answer == option.lower():
                 return option
@@ -75,7 +75,11 @@ def _menu(ask: Ask, say: Say, question: str, entries: Sequence[str], default: in
     for number, entry in enumerate(entries, start=1):
         say(f"  {number}) {entry}")
     numbers = [str(n) for n in range(1, len(entries) + 1)]
-    return int(_pick(ask, say, "Choice", numbers, str(default)))
+    while True:
+        answer = ask(f"Choice [{default}]: ").strip() or str(default)
+        if answer in numbers:
+            return int(answer)
+        say(f"Please answer {_words(numbers)}.")
 
 
 def _yes(ask: Ask, say: Say, prompt: str, default: bool) -> bool:
@@ -173,9 +177,8 @@ def _ask_options(ask: Ask, say: Say, place: _Place) -> tuple[list[str], str, lis
     printed command stays short.
     """
     flags: list[str] = []
-    if _pick(ask, say, "Which side faces up, south (west on the right) or north", ("south", "north"), "south") == (
-        "north"
-    ):
+    say("Which side faces up? South has west on the right; north has east on the right, as in many textbooks.")
+    if _pick(ask, say, "Up", ("south", "north"), "south") == "north":
         flags += ["--orientation", "north-up"]
     default_spacing = str(GridConfig().time_step_minutes)
     spacing = _pick(ask, say, "Minutes between hour lines", HOURLINE_SPACINGS, default_spacing)

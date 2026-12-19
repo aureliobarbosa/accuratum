@@ -218,7 +218,7 @@ def test_every_option_has_help():
 
 
 OPTION_GROUPS = {
-    "Location and time": {"location", "--lat-long", "--year", "--period", "--timezone"},
+    "Location and time": {"--wizard", "location", "--lat-long", "--year", "--period", "--timezone"},
     "Output": {"--output", "--paper"},
     "Project folders": {"--project-dir", "--force", "--project", "--regenerate"},
     "Texts": {"--title", "--subtitle"},
@@ -267,6 +267,7 @@ def test_help_ends_with_examples():
     assert 'accuratum "belem, brazil"' in examples
     assert "accuratum --lat-long=-15.78,-47.92" in examples
     assert "--project" in examples
+    assert "accuratum --wizard" in examples
 
 
 # --- resolve_location --------------------------------------------------------

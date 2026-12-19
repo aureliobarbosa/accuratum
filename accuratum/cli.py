@@ -188,6 +188,8 @@ def _rect_text(name: str) -> str:
 
 _EXAMPLES = """\
 examples:
+  # answer a few questions instead (also what a bare `accuratum` does in a terminal)
+  accuratum --wizard
   # the half-year in progress, at a place found by name
   accuratum "belem, brazil"
   # Brasília, June to December 2026, as a PDF on an A4 sheet
@@ -219,7 +221,14 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=_HelpFormatter,
     )
     location_time = parser.add_argument_group(
-        "Location and time", "A place name or --lat-long, and the half-year to draw."
+        "Location and time", "A place name or --lat-long, and the half-year to draw. Or --wizard to be asked."
+    )
+    location_time.add_argument(
+        "--wizard",
+        "-i",
+        action="store_true",
+        help="Ask a few questions instead, print the equivalent command and run it. "
+        "A bare `accuratum` in a terminal does the same. Takes no other arguments.",
     )
     location_time.add_argument(
         "location",
@@ -453,6 +462,8 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     """Parse *argv* (``sys.argv`` if ``None``) and reject incompatible flags; exits on error."""
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.wizard:
+        parser.error("--wizard asks for everything; give it no other arguments.")
     if args.location is not None and args.lat_long is not None:
         parser.error("provide either a location string or --lat-long, not both.")
     if args.project is not None and (args.location is not None or args.lat_long is not None):
@@ -747,12 +758,25 @@ def _open(args: argparse.Namespace) -> tuple[Project, Path]:
         raise SystemExit(f"error: {folder / PROJECT_FILE}: {exc}")
 
 
+def _interactive() -> bool:
+    """Whether a person is at the terminal: stdin and stdout are both TTYs (a seam for tests)."""
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the CLI on *argv* (``sys.argv`` if ``None``): open or generate a project, then render it.
 
+    ``--wizard`` alone, or no arguments at all on a terminal, runs the
+    wizard instead (ADR-0014); with no terminal, no arguments stays an error.
+
     Returns:
-        The exit status, 0. Errors exit through ``SystemExit`` with a message.
+        The exit status: 0, or the wizard's. Errors exit through ``SystemExit`` with a message.
     """
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv in (["--wizard"], ["-i"]) or (not argv and _interactive()):
+        from accuratum.wizard import run_wizard  # the wizard imports this module
+
+        return run_wizard()
     args = _parse_args(argv)
     project, folder = _open(args) if args.project is not None else _generate(args)
     hints = _resolved(_render_hints(args, project.render))
