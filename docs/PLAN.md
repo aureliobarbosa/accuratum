@@ -226,7 +226,8 @@ start of the step. It accepts latitudes within ±`MAX_LATITUDE` (75°).
   - cap the length of the title, subtitle and label texts (matplotlib
     parses `$…$` as math);
   - accept line colors only as `#rrggbb` (a regex), not any string
-    matplotlib would parse;
+    matplotlib would parse (since #50 the site takes only a design name
+    from a fixed list, [ADR-0007](adr/0007-website-workspace-and-trust-boundary.md));
   - geocoding: cache or rate-limit Nominatim (1 req/s per app), or geocode
     in the browser;
   - the server picks the output file name and format;
@@ -237,7 +238,7 @@ start of the step. It accepts latitudes within ±`MAX_LATITUDE` (75°).
   → PNG preview + Download PDF. pt-BR by default, multilingual from the start. No label
   editing on the site, so a single spec → PNG + PDF route replaces the
   `/api/plot` + `/api/render` pair. The logo and compass are uploads.
-  UX.md lists its own open questions.
+  UX.md's own open questions are all answered (2026-12-19).
 - **Decided** (2026-10-06): the site deploys on a `site-v*` tag, apart
   from the `v*` tags that publish the wheel. Bingo stays as it is, and
   the site gets its own Cloud Run service behind Firebase Hosting at
