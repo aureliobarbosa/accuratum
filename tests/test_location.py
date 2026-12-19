@@ -1,7 +1,7 @@
 import pytest
 from geopy.exc import GeocoderQueryError, GeocoderTimedOut, GeocoderUnavailable
 
-from accuratum.location import location_to_latitude_longitude
+from accuratum.location import find_place, location_to_latitude_longitude
 
 
 @pytest.mark.parametrize(
@@ -73,3 +73,28 @@ def test_service_error_is_reraised(mocker, exc):
             project="AccuratumTest",
             user="AccuratumDev",
         )
+
+
+# --- find_place: coordinates plus the name Nominatim found (the wizard shows it) ----
+
+
+def test_find_place_returns_coordinates_and_address(mocker):
+    fake = mocker.Mock(latitude=-1.4558, longitude=-48.5044, address="Belém, Pará, Brasil")
+    nominatim_cls = mocker.patch("accuratum.location.Nominatim")
+    nominatim_cls.return_value.geocode.return_value = fake
+
+    assert find_place("belem, brazil") == (-1.4558, -48.5044, "Belém, Pará, Brasil")
+    nominatim_cls.return_value.geocode.assert_called_once_with("belem, brazil")
+
+
+def test_find_place_returns_none_when_nothing_matches(mocker):
+    mocker.patch("accuratum.location.Nominatim").return_value.geocode.return_value = None
+
+    assert find_place("NonExistentPlaceXYZ123") is None
+
+
+def test_find_place_reraises_service_errors(mocker):
+    mocker.patch("accuratum.location.Nominatim").return_value.geocode.side_effect = GeocoderTimedOut("t")
+
+    with pytest.raises(GeocoderTimedOut):
+        find_place("Paris, France")
