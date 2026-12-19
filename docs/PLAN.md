@@ -1,13 +1,10 @@
 # Accuratum — what's left to do
 
-> **Status (2026-12-16):** Steps 0–5.5, 7 and 8 are closed. Version 0.5.0
-> (library and site): a sundial in seconds instead of half a minute
-> (issue #34). 0.5.1 fixes the hour lines joined across a gap (issue #28).
-> 0.5.2 fixes the dial drawn as a mirror image (issue #27).
-> 0.3.0 closed issues #5, #13, #18, #20, #21 and the gallery
-> page of #22. From now on new bugs and features go
-> through GitHub issues (#29 moves this file's backlog there).
-> Next: the rest of Step 6, then the collaborators' meeting and the paper.
+> **Status (2026-12-19):** Steps 0–5.5, 7 and 8 are closed. Version 0.5.2
+> (library and site) fixes the dial drawn as a mirror image (issue #27).
+> **New bugs and features are GitHub issues**, labelled as in CLAUDE.md;
+> the old backlog moved there (#43). Next: the open issues, the
+> collaborators' meeting and the paper.
 
 This file holds only what is **still to do**. When a step closes, it shrinks
 here to one line per decision plus a pointer. The detail (findings, traps,
@@ -33,7 +30,7 @@ before it.
 5. **A paper**, plus conferences on astronomy education and computer science,
    after the web system ships. A second sundial type was a prerequisite;
    since 2026-09-29 comparing against other people's sundial software may
-   replace it (see the backlog).
+   replace it (#58).
 
 **Audience target** (owner, 2026-12-14): about 100 teachers a year using
 the site, after the paper and its advertising in schools. Size hosting for
@@ -154,7 +151,7 @@ See [PROJECT_KNOWLEDGE.md § Line colors](PROJECT_KNOWLEDGE.md#line-colors-step-
   another workflow's tests.
 - First upload: 0.2.1 (2026-10-01), ahead of the paper, to secure the name.
   Deleted on 2026-10-04 with the old repo; 0.2.2 replaced it.
-- No approval gate until the repo is public (backlog).
+- No approval gate yet (#61).
 
 See [PROJECT_KNOWLEDGE.md § PyPI publishing](PROJECT_KNOWLEDGE.md#pypi-publishing-step-55).
 
@@ -201,11 +198,8 @@ start of the step. It accepts latitudes within ±`MAX_LATITUDE` (75°).
   [PROJECT_KNOWLEDGE.md § Contact page](PROJECT_KNOWLEDGE.md#contact-page-issue-2-2026-12-09).
   The Gallery page (issue #22), see
   [PROJECT_KNOWLEDGE.md § Gallery page](PROJECT_KNOWLEDGE.md#gallery-page-issue-22-2026-12-04).
-- **Left in Step 6:**
-  - the one-line description (owner);
-  - the tutorial (issue #15), mainly how to find north and point the
-    dial. Needs more field tests with the fixed 0.5.2 dial, including
-    one in the northern hemisphere by someone else, and photos of them.
+- **Left in Step 6:** the one-line description (#62) and field tests of
+  the 0.5.2 dial (#63). The tutorial (#15) was closed as not planned.
 - **Security requirements for `web/`** (the trust boundary):
   - no file paths from users: logo and compass uploads with size and type
     limits, re-encoded server-side; never load a user's project folder
@@ -265,38 +259,7 @@ See [PROJECT_KNOWLEDGE.md § Hosting](PROJECT_KNOWLEDGE.md#hosting-step-7).
 
 See [PROJECT_KNOWLEDGE.md § Speed: issue #34](PROJECT_KNOWLEDGE.md#speed-issue-34-2026-12-14).
 
-## Backlog (not scheduled)
+## Backlog
 
-- **A strategy to market the project, online and in the real world**
-  (owner, 2026-12-16). There are no real users yet; the target is the
-  ~100 teachers a year above.
-- **Measure real use** (owner, 2026-12-16): whether people use the
-  website and download the wheel from PyPI. PyPI's download counts are
-  public (BigQuery dataset, pypistats.org), but mirrors and CI inflate
-  them. On the site, count generated sundials and PDF downloads,
-  preferably without cookies or personal data, so no consent banner is
-  needed (LGPD, GDPR). Firebase Analytics was left off at setup.
-- **Let the user choose north up or south up** (owner, 2026-12-16). Many
-  basic-education textbooks draw the compass with north up, so teachers
-  would recognise it. The dial stays a rotation of the ground (issue #27):
-  N up is the S-up drawing turned 180°, with an N-up compass image (the
-  owner has an untracked `fig/compass_N.png`).
-- **Sun map:** a plot of the sun's position (altitude, azimuth), comparing
-  astropy against skyfield.
-- **Guard test** that `core/` never imports matplotlib.
-- **`notebooks/accuratum.ipynb` still imports the deleted v0.1 modules**
-  (`accuratum.astronomy`, `datetime_utils`, `graph`). Port it to
-  `build_plot`, or delete it.
-- **Second sundial type**, once a prerequisite for goal 5. Before building
-  one, look for open-source packages that draw sundials on the web. The
-  user's view (2026-09-29): comparing Accuratum against someone else's
-  software may be enough for the paper, and such a package could even serve
-  as a backend later. Delivering the website and the paper fast comes first.
-- **Keep label edits across `--regenerate`**, by matching labels by
-  `selector`. Today a regenerate resets the labels.
-- **Custom overlay images are stored as absolute paths**, so a project folder
-  that uses one isn't portable. Copy the image into the folder instead.
-- **Approval gate for PyPI uploads**, now that the repo is public:
-  add the owner as required reviewer of the GitHub environment `pypi`
-  (Settings → Environments). Until then a `v*` tag uploads to PyPI without
-  a click (Step 5.5).
+Moved to [GitHub issues](https://github.com/aureliobarbosa/accuratum/issues)
+(#43): #53–#63, and north up or south up in #51.

@@ -126,7 +126,7 @@ It was dropped for good in PLAN Step 2 (1543af6).
 
 Resolved by Step 1: the hand-edit round trip, and whether `dx/dy` moves both
 endpoints (each endpoint is now its own label). The Inkscape check moved to
-PLAN Step 2 (dropped with the SVG backend), and the matplotlib guard test is in the PLAN backlog.
+PLAN Step 2 (dropped with the SVG backend), and the matplotlib guard test is issue #56.
 
 ## Project folders and editable labels
 
@@ -177,7 +177,7 @@ The Planaltina example lives in `example-projects/fup_planaltina_2026_p0/`.
 - **`--regenerate`** derives the timeframe from `year` and `period` when both
   are set, so switching halves of the year is a one-field edit. A timeframe
   edited by hand is overwritten in that case. It backs up `project.json.bak`
-  and resets the labels (keeping label edits is in the backlog).
+  and resets the labels (keeping label edits is issue #59).
 - **Overwrite protection.** Generating into a folder that already holds a
   `project.json` needs `--force`.
 - **Render settings.** CLI render flags override the saved `render` settings
@@ -185,7 +185,7 @@ The Planaltina example lives in `example-projects/fup_planaltina_2026_p0/`.
   (`logo`, `compass`), so a flag replaces the right one.
 - **Image paths.** Package images are stored as `accuratum:fig/...` and
   resolved at render time. User images are stored as absolute paths, which
-  isn't portable (backlog).
+  isn't portable (issue #60).
 - **Precision.** Label `x`/`y` are rounded to 4 decimals on save. The data
   extent is about 11 units, so that is invisible.
 
@@ -478,7 +478,7 @@ GitHub created the `pypi` environment on first use.
 - **No approval gate.** The GitHub environment `pypi` allows only `v*`
   tags. Required reviewers need a public repo on the owner's plan (the
   checkbox doesn't show on a private repo), so a tag whose tests pass
-  uploads without a click. On the backlog for when the repo goes public.
+  uploads without a click. Now that the repo is public: issue #61.
   Creating a `v*` tag stays an ask-first action in CLAUDE.md.
 - **Hardening.** `ci.yml` got a read-only default token
   (`permissions: contents: read`); `release` and `pypi` widen it for
@@ -2125,7 +2125,7 @@ direction).
 - **The fix** (b446933): `x = +L·sin(az)`, so the drawing is the ground
   seen from above turned 180°: S up, W right, as Precision Sundial draws
   it and as Paulo chose. The compass does not change. N up would be one
-  more 180° turn plus an N-up compass (backlog).
+  more 180° turn plus an N-up compass (issue #51).
 - **Day-line labels pick their side from geometry.** They assumed the
   sunrise end was on the left; it is on the right now. Same rule as the
   hour lines: `runs_right = xs[0] <= xs[-1]`.
@@ -2169,3 +2169,8 @@ direction).
   event with that label. **Trap:** `gh` here is logged in as the owner,
   so an agent that adds `agent`, or writes `@claude` in an issue or PR
   comment, starts the unattended workflow. Never do either from a session.
+- **The backlog left PLAN.md** (#43): one issue per item, #53–#63, with
+  the context and links to this file in the body. North up or south up was
+  already #51 and got the context as a comment. The tutorial (#15) was
+  closed as not planned by the owner on 2026-12-18, so only its field
+  tests became an issue (#63). Pointers in this file now name the issues.
