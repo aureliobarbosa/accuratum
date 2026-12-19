@@ -2190,3 +2190,29 @@ direction).
   comment. Items found already done (the high-latitude "seen but not
   fixed" list, the gallery invitation, where the search and reverse
   geocoding run) were marked done where they are written.
+
+## Large uploads refused (issue #39, 2026-12-19)
+
+- **Symptom:** a custom compass "blocked" the site's sundial. The owner's
+  compass (`compass_N.png`, 3840 × 3876 px, black on a transparent
+  background with black under the clear pixels, so it looks completely dark
+  in a dark-themed viewer) came back as a
+  422, "image is wider or taller than 2000 px.", shown under the button.
+  It was the website only: the CLI's `--compass` has no size limit and
+  drew it fine. The site's own default, `fig/rosa.png`, has the same size,
+  so downloading the default compass, editing it and uploading it back
+  always failed.
+- **Not the darkness:** fully black, transparent, greyscale (`L`, `LA`,
+  `1`, `I;16`), palette, CMYK JPEG and 1 × 1 uploads all went through
+  before the fix. There is no blank-image check or auto-crop anywhere.
+- **Fix (e163483):** `sanitize_image` refuses only above
+  `MAX_IMAGE_PIXELS` (4096 × 4096, read from the header before decoding,
+  the decompression-bomb guard the side limit stood for) and shrinks
+  anything larger than `MAX_IMAGE_SIDE` (2000 px) with `thumbnail`,
+  keeping the aspect ratio. JPEGs decode at reduced scale through
+  `draft`; a 16 MP upload costs 0.2–0.6 s and ~130 MB transient memory,
+  well inside the 2 GiB instance (peak 1159 MiB).
+- **Trap:** the 422's `detail` is English, shown inside the localized
+  "failed" message. The page checks only type and the 2 MB size before
+  sending, not pixels; if another server-side image limit is ever added,
+  give it a localized client-side check too.

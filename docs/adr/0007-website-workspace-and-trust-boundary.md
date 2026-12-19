@@ -1,6 +1,8 @@
 # ADR-0007: The website is a workspace project with one route and one trust boundary
 
 - **Status:** Accepted (2026-09-30; recorded 2026-12-19)
+- **Amended 2026-12-19:** uploads above 2000 px a side are shrunk to it,
+  not refused; the hard cap is 4096 × 4096 pixels (#39).
 - **Issue:** PLAN Step 6
 
 ## Context
@@ -21,7 +23,7 @@ parts. The site edits no labels.
   [web/docs/UX.md](../../web/docs/UX.md).
 - **`web/accuratum_web/sundial.py` is the trust boundary:** colors only as
   `#rrggbb`; titles ≤ 80 characters with `$` escaped; uploads PNG/JPEG ≤
-  2 MB and ≤ 2000 px, re-encoded server-side; no user file paths and no
+  2 MB and ≤ 16.8 M pixels, re-encoded server-side at ≤ 2000 px a side; no user file paths and no
   user project folders; the server picks file names and formats.
 - **`app.py` holds the limits:** request size, field and file counts, a
   per-client rate limit, one computation per instance, a timeout, and the
