@@ -1,0 +1,52 @@
+# ADR-0007: The website is a workspace project with one route and one trust boundary
+
+- **Status:** Accepted (2026-09-30; recorded 2026-12-19)
+- **Issue:** PLAN Step 6
+
+## Context
+
+The site (goal 4) serves untrusted users from a public URL on a budget
+(Cloud Run, scales to zero, ~100 teachers a year). The library's wheel must
+stay library + CLI only. One developer, and early changes touch both
+parts. The site edits no labels.
+
+## Decision
+
+- **One repo; `web/` is its own uv workspace project** (`accuratum-web`,
+  `web/pyproject.toml`, one shared `uv.lock`). It imports only the
+  library's public API.
+- **One route, `POST /api/sundial`:** a multipart form in, JSON out (two
+  PNGs and a two-page PDF, both half-years). The grid is fixed server-side
+  (`GridConfig()` defaults). The flow is fixed in
+  [web/docs/UX.md](../../web/docs/UX.md).
+- **`web/accuratum_web/sundial.py` is the trust boundary:** colors only as
+  `#rrggbb`; titles ≤ 80 characters with `$` escaped; uploads PNG/JPEG ≤
+  2 MB and ≤ 2000 px, re-encoded server-side; no user file paths and no
+  user project folders; the server picks file names and formats.
+- **`app.py` holds the limits:** request size, field and file counts, a
+  per-client rate limit, one computation per instance, a timeout, and the
+  CSP (`default-src 'self'`, no inline script or style).
+
+## Consequences
+
+- Sync with `uv sync --all-packages --extra dev --group dev`; a plain sync
+  removes the site's packages. CI has a separate `test-web` job.
+- Any new input to the site is validated in `sundial.py` before it
+  reaches the library; the spec's own validation is the second line.
+
+## Alternatives considered
+
+- **Two routes** (`/api/plot` slow + `/api/render` live), as first
+  planned: only needed for label editing on the site, which UX.md rules
+  out.
+- **Two repos:** a cleaner library repo, but early changes touch both
+  parts (two commits and a pin each time, two sets of docs and CI).
+  Splitting later is one `git filter-repo --subdirectory-filter web`.
+- **The site inside the package** (`accuratum[web]`): the PyPI wheel
+  would carry a web server.
+
+## References
+
+- Commits 0a7c182, 67c4f8e, 244676d, f5f250e, a89b43b.
+- [PROJECT_KNOWLEDGE.md § Website first version](../PROJECT_KNOWLEDGE.md#website-first-version-step-61)
+  and [§ Website groundwork](../PROJECT_KNOWLEDGE.md#website-groundwork-step-6).

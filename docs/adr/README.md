@@ -1,0 +1,50 @@
+# Architecture Decision Records
+
+An ADR records one decision that shapes the project: what was decided,
+why, and what it costs. They exist so that a future session, human or
+agent, doesn't reopen a settled question without knowing why it was
+settled. They are the project's contracts.
+
+## When to write one
+
+Write an ADR for any decision that a future agent could otherwise
+re-litigate:
+
+- **architecture**: module boundaries, what may import what, plug-in points;
+- **contracts and data formats**: files on disk, public API, HTTP routes;
+- **behaviour that looks like a bug but is chosen**, such as the fixed 10°
+  horizon cut;
+- **workflow rules**: releases, versions, issues, how docs are kept.
+
+Don't write one for a bug fix, a measurement or a trap. Those go to
+[PROJECT_KNOWLEDGE.md](../PROJECT_KNOWLEDGE.md) (see
+[ADR-0001](0001-record-decisions-as-adrs.md)).
+
+## How
+
+- **One file per decision**, `NNNN-kebab-title.md`, numbered in order.
+  Copy [0000-template.md](0000-template.md). Keep it to about a page
+  (40–50 lines); link the detail instead of copying it.
+- **Status** is one of `Proposed`, `Accepted` or `Superseded by NNNN`,
+  with a date. An ADR is `Proposed` while its issue is open and becomes
+  `Accepted` in the commit that closes the issue.
+- **Supersede, don't rewrite.** A reversed decision gets a new ADR; the
+  old one only has its status changed to `Superseded by NNNN`. A small
+  change of detail can be an `Amended YYYY-MM-DD:` line under the status.
+- **References** point to the issue, the commits and the
+  PROJECT_KNOWLEDGE.md section that hold the detail.
+- **Add a row to the index** below in the same commit.
+
+## Index
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](0001-record-decisions-as-adrs.md) | Decisions are recorded as ADRs; how the docs are split | Accepted |
+| [0002](0002-pure-data-pipeline.md) | Pure-data pipeline `SundialSpec → build_plot → Plot → renderer`; `core/` imports no matplotlib | Accepted |
+| [0003](0003-project-folder-format.md) | A run is a project folder: `project.json` + `polylines.npz`, refused when the spec is stale | Accepted |
+| [0004](0004-matplotlib-only-renderer.md) | matplotlib is the only renderer; no custom SVG writer, no cairo | Accepted |
+| [0005](0005-fixed-10-degree-horizon-cut.md) | The 10° horizon cut is fixed; latitudes limited to ±75° | Accepted (questioned by #40) |
+| [0006](0006-dial-is-a-rotation-not-a-mirror.md) | The dial is the ground seen from above turned 180° (S up, W right), never a mirror | Accepted |
+| [0007](0007-website-workspace-and-trust-boundary.md) | The website is its own uv workspace project with one route and one trust boundary | Accepted |
+| [0008](0008-version-numbers-and-release-tags.md) | One version for library and site; `v*` and `site-v*` tags; `+a` for site-only releases | Accepted |
+| [0009](0009-github-issues-as-backlog.md) | GitHub issues are the backlog; one type label plus area labels | Accepted |
