@@ -83,6 +83,11 @@ accuratum --lat-long=-15.78,-47.92
 
 Cada comando cria uma pasta com o desenho (`accuratum.png`) dentro. Para
 experimentar uma vez sem instalar nada, use `uvx accuratum "belem, brazil"`.
+
+Prefere responder a algumas perguntas? Rode `accuratum --wizard`, ou só
+`accuratum`. Ele pergunta onde fica o relógio, qual metade do ano desenhar
+e como salvar, depois desenha e mostra o comando que faz o mesmo (as
+perguntas são em inglês).
 Para ver todas as opções, rode `accuratum --help`.
 
 ## Para desenvolvedores

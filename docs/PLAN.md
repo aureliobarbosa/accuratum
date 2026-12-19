@@ -265,4 +265,5 @@ See [PROJECT_KNOWLEDGE.md § Speed: issue #34](PROJECT_KNOWLEDGE.md#speed-issue-
 Moved to [GitHub issues](https://github.com/aureliobarbosa/accuratum/issues)
 (#43): #53–#63. North up or south up (#51) is done in the library and CLI
 ([ADR-0013](adr/0013-north-up-is-south-up-turned-180.md)); the site
-exposes it in #50.
+exposes it in #50. The CLI wizard (#49) is done
+([ADR-0014](adr/0014-bare-run-on-a-terminal-starts-the-wizard.md)).

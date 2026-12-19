@@ -34,7 +34,24 @@ geopy, numpy, timezonefinder) are installed automatically.
 
 ## CLI usage
 
-After installation the `accuratum` command is available:
+After installation the `accuratum` command is available.
+
+### The wizard
+
+`accuratum --wizard` (or `-i`) asks a few questions, each with a default
+that Enter accepts: a place name (geocoded, then confirmed by the name
+OpenStreetMap found) or latitude,longitude; the half-year (the one in
+progress, December → June, June → December, or both); south or north up;
+the hour-line spacing (15/20/30/60 min); png, pdf (with a paper size,
+A4 by default) or svg; the title; and, if asked, the label language and
+the day-line spacing. It prints the equivalent command, then runs it as
+if typed. PDF and SVG files go into the project folder. A bare
+`accuratum` starts the wizard when stdin and stdout are a terminal; in a
+script or CI it still fails with "provide a location"
+([ADR-0014](adr/0014-bare-run-on-a-terminal-starts-the-wizard.md)).
+Ctrl-C or end of input cancels without creating anything.
+
+### Flags
 
 ```bash
 # By location string (resolved via Nominatim/OpenStreetMap), for the

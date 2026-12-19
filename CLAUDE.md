@@ -183,6 +183,7 @@ recomputing. The decisions behind it are ADRs 0002–0004 and 0007.
 | `defaults/labels.py`, `defaults/placement.py`, `defaults/titles.py` | Which labels exist; the collision/placement heuristic (suppressed → `hidden`); the default title and subtitle texts |
 | `renderers/matplotlib_backend.py` | `render(plot, hints)`: one matplotlib figure; `save(fig, fname, paper=)`: the extension picks PNG, PDF or SVG, `paper` an exact landscape sheet (ADR-0010) |
 | `cli.py`, `location.py` | All I/O: argv, project folders, geocoding (Nominatim), timezone lookup, current time, file output |
+| `wizard.py` | `--wizard` (or a bare run on a terminal): questions → a CLI argv → `cli.main`; no logic of its own |
 | `web/accuratum_web/sundial.py` | The website's trust boundary: one request → both half-years → two PNGs + a two-page PDF |
 | `web/accuratum_web/app.py`, `static/` | FastAPI (`POST /api/sundial`, limits, CSP) and the page (plain JS, `locales/*.json`) |
 

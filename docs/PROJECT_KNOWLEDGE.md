@@ -2406,3 +2406,40 @@ direction).
   up; header, scale bars and plumb mark unchanged.
 - **Not done:** the website (ADR-0007) keeps south up until #50; the
   default folder name doesn't carry the orientation.
+
+## Wizard (issue #49, 2026-12-19)
+
+- **Decision** in [ADR-0014](adr/0014-bare-run-on-a-terminal-starts-the-wizard.md):
+  `accuratum --wizard` / `-i`, or a bare `accuratum` when stdin and stdout
+  are TTYs, runs `accuratum/wizard.py`; it builds one argv per half-year
+  and runs it through `cli.main`. Commits 85ea149 (`find_place`), c4bb7f3
+  (wizard), 54f94c4 (entry points), b2e3b45.
+- **Questions:** place or lat,lon (±75° checked at once); the half-year in
+  progress (shown with its months), Dec→Jun, Jun→Dec or both, then the
+  year; south/north up; hour lines 15/20/30/60 (a short list of
+  ADR-0012's choices); png/pdf/svg, and for pdf the paper (A4 by default,
+  `none` crops like the CLI); title; an "advanced" y/N for label language
+  and day-line spacing. Then the command, and "Draw it now? [Y/n]".
+- **Confirming a place** needs the name Nominatim found, so
+  `location.find_place` returns `(lat, lon, address)`;
+  `location_to_latitude_longitude` wraps it. Its printed error messages
+  ("check backtrace") are swallowed with `redirect_stdout` in the wizard,
+  which says its own. A failed, empty or rejected search goes back to
+  "place or coordinates?", so a user without network can switch.
+- **The argv passes the typed place name, not the coordinates**, so the
+  folder name and the default title are the same as for
+  `accuratum "belem, brazil"`; the run geocodes it again (see ADR-0014).
+- **Output path.** PNG keeps the CLI's default (`<folder>/accuratum.png`);
+  PDF/SVG get `-o <folder>/accuratum.<ext>`, the folder from
+  `cli.project_dir_name` (extracted from `_default_project_dir`). The CLI
+  creates the folder before rendering, so the path is valid. An existing
+  `project.json` there is asked about: yes adds `--force`, no cancels.
+- **Tests** (`tests/test_wizard.py`) script sessions with a `Session`
+  object (`ask`/`say`/`run`), mock Nominatim and patch `cli._now` to
+  2026-12-19 (in progress: Jun→Dec 2026). Each built argv is checked with
+  the real `_parse_args`; one end-to-end run appends a coarse grid to the
+  argv. A test patches `cli._interactive` for the TTY rule.
+- `--wizard` sits in the "Location and time" group (the #46 test wants
+  every option grouped), long name first like `--output, -o`.
+- **Not done:** questions in Portuguese; arrow-key menus (would need a
+  dependency, ADR-0014); colours, logo, subtitle and timezone stay flags.

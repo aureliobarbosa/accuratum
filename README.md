@@ -82,6 +82,10 @@ accuratum --lat-long=-15.78,-47.92
 
 Each command creates a folder with the drawing (`accuratum.png`) inside.
 To try it once without installing anything, use `uvx accuratum "belem, brazil"`.
+
+Rather answer a few questions? Run `accuratum --wizard`, or just
+`accuratum`. It asks where the sundial is, which half of the year to draw
+and how to save it, then draws it and shows the command that does the same.
 For all the options, run `accuratum --help`.
 
 ## For developers
