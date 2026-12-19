@@ -112,7 +112,11 @@ sun stays below the 10° horizon cut for some weeks around the solstice, so
 the dial covers less of the year the closer it is to the poles.
 
 See `accuratum --help` for the full list of options (grid resolution,
-timezone override, plumb length, etc.).
+timezone override, plumb length, etc.). The grid flags are saved in the
+spec's `grid` under the library's names: `--dayline-spacing` →
+`dayline_day_step_days`, `--dayline-points` → `line_points`,
+`--hourline-spacing` → `time_step_minutes`, `--hourline-sampling` →
+`hourline_day_step_days` ([ADR-0011](adr/0011-cli-grid-flags-name-what-they-space.md)).
 
 Geocoding uses the free [Nominatim](https://nominatim.org/) service via
 `geopy`, which has strict rate limits and requires network access. For

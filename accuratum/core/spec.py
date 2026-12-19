@@ -110,11 +110,17 @@ class TimeFrame:
 class GridConfig:
     """How densely the day and hour lines are sampled, and where the horizon cut is.
 
+    The CLI flags have clearer names (``docs/adr/0011-cli-grid-flags-name-what-they-space.md``),
+    given in brackets.
+
     Attributes:
-        dayline_day_step_days: Days between two day lines; the frame's last date always gets one.
-        line_points: Samples along each day line, sunrise to sunset.
-        hourline_day_step_days: Days between two samples along each hour line.
-        time_step_minutes: Minutes between two hour lines (20 gives three per hour).
+        dayline_day_step_days: Days between two day lines; the frame's last date always gets
+            one (``--dayline-spacing``).
+        line_points: Samples along each day line, sunrise to sunset (``--dayline-points``).
+        hourline_day_step_days: Days between two samples along each hour line
+            (``--hourline-sampling``).
+        time_step_minutes: Minutes between two hour lines; 20 gives three per hour
+            (``--hourline-spacing``).
         horizon_degrees: Solar altitude, in degrees, below which nothing is drawn. Fixed at
             10° by default; see ``docs/adr/0005-fixed-10-degree-horizon-cut.md``.
 

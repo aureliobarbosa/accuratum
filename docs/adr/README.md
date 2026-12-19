@@ -49,3 +49,4 @@ Don't write one for a bug fix, a measurement or a trap. Those go to
 | [0008](0008-version-numbers-and-release-tags.md) | One version for library and site; `v*` and `site-v*` tags; `+a` for site-only releases | Accepted |
 | [0009](0009-github-issues-as-backlog.md) | GitHub issues are the backlog; one type label plus area labels | Accepted |
 | [0010](0010-paper-sizes-for-printed-pages.md) | A page can be a standard landscape sheet (`--paper`); the site's PDF always is | Accepted |
+| [0011](0011-cli-grid-flags-name-what-they-space.md) | CLI grid flags say what they space (`--dayline-spacing`, ...); old names are hidden aliases; `GridConfig` keeps its names | Accepted |

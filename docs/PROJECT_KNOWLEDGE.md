@@ -34,8 +34,8 @@ done is in [PLAN.md](PLAN.md) and the GitHub issues; how to work is in
   (see § Latitude range).
 - **Leap years need no special handling**; astropy takes care of them.
 - **Resolution agreed with Paulo (the creator):** day lines every 7 days
-  (`--dayline-day-step` default), hour lines every 20 minutes
-  (`--time-step` default).
+  (`--dayline-spacing` default), hour lines every 20 minutes
+  (`--hourline-spacing` default).
 
 ## Day/hour-line grids (v0.1, superseded)
 
@@ -55,7 +55,8 @@ replaced by the rewrite, but the grid logic carried over into
   `dayline_grid/hourline_grid` (31343fa), the CLI switched to them (5db960d),
   and the old `build_*_grid` helpers were deleted (b78fed2).
 - **Tests run faster** through CLI flags for grid resolution (`--line-points`,
-  `--time-step`, `--*-day-step`) and coarser fixtures (172c6b1, e3a568c).
+  `--time-step`, `--*-day-step`, renamed in #48) and coarser fixtures
+  (172c6b1, e3a568c).
 - **Logo overlay:** `--logo` / `--logo-rect`, with the default logo resolved
   through `importlib.resources` so it works from an installed wheel (06db857,
   9de9d52).
@@ -2284,3 +2285,26 @@ direction).
   and a malformed key (`../x`, `""`) raises `ValueError` instead; catch
   both. `--timezone ""` used to fall through `args.timezone or …` to
   timezonefinder silently; it is now refused too.
+
+## Grid flag names (issue #48, 2026-12-19)
+
+- Decision and old→new table in
+  [ADR-0011](adr/0011-cli-grid-flags-name-what-they-space.md):
+  `--dayline-spacing`, `--dayline-points`, `--hourline-spacing`,
+  `--hourline-sampling`; the old flags are hidden aliases that warn.
+- **Day lines and hour lines are sampled differently:** a day line gets a
+  fixed *number* of points between that day's sunrise and sunset
+  (`line_points`), an hour line one point every N *days*
+  (`hourline_day_step_days`). Hence `points` vs `sampling`.
+- **Trap (argparse):** an alias sharing the new flag's `dest` must have
+  `default=argparse.SUPPRESS`, or its default could overwrite the real one.
+  The `type=` runs before the action, so an out-of-range value given to an
+  alias errors without the deprecation warning.
+- The bounds are checked by argparse (`_int_in` over the `*_RANGE`
+  constants), so `--hourline-spacing 0` says `argument
+  --hourline-spacing: must be an integer from 1 to 240`, not
+  `time_step_minutes must be…`. `GridConfig` still checks them for library
+  users.
+- `ci.yml` (wheel smoke test) still uses `--line-points 50 --time-step 60`;
+  agents may not edit workflows, so the owner should switch it.
+- Commit ae25af4.
