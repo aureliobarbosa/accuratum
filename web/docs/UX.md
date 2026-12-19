@@ -77,7 +77,8 @@ Antártica Comandante Ferraz (Antarctica). All are within ±75° of latitude.
   generated, titled with the place's name, with the Accuratum logo
   (Brasília keeps UnB's). It is the first page of what the website draws
   for a visitor reading Portuguese who changes no other setting (#50):
-  the default design, subtitle (`21/06/2026 → 21/12/2026`), compass and
+  the default design, subtitle (`21/06 → 21/12`; the published images
+  still show the year until the gallery is regenerated), compass and
   orientation, date labels like `21/6`, and the site's address under
   the drawing. The script goes through the site's own request path, so
   a new default reaches the gallery on its next run.
@@ -159,15 +160,18 @@ red remove badge.
 - **title**: one for both pages; the place's name (default: the name, or
   the coordinates when there is none; see `defaults/titles.py`), until
   the visitor types their own;
-- **subtitle**: a kind, not a text (`subtitle_kind`), one subtitle per
-  page written by the library (`subtitle_text` in `defaults/titles.py`)
-  in the page's language: **coordinates of the place**
-  (`15.78° S, 47.92° W`), **months of each half-year**
-  (`December → June`, then `June → December`) or **dates of both
-  solstices** (the default, as before #50: `21/12/2025 → 21/06/2026`,
-  `mm/dd/yyyy` in English). The server sends each kind's text with the
-  half-years (`GET /api/half-years?lang=`), and the page reloads them when
-  the language changes, so the page writes no date itself.
+- **subtitle**: one choice for both pages, a kind, not a text
+  (`subtitle_kind`); each page's subtitle is written from it by the
+  library (`subtitle_text` in `defaults/titles.py`) in the page's
+  language. The dropdown reads **Location (latitude, longitude)**
+  (`15.78° S, 47.92° W`); then, grouped under **Period** (an
+  `<optgroup>`), **Months** (`Dezembro → junho`, then `Junho → dezembro`)
+  and **Solstice dates** (the default: `21/12 → 21/06`, no year, by the
+  owner's call; `Dec 21 → Jun 21` in English, as the date labels); and
+  **No subtitle**, which leaves the line out. The server sends each
+  kind's text with the half-years (`GET /api/half-years?lang=`, `none`
+  is `""`), and the page reloads them when the language changes, so the
+  page writes no date itself.
 
 **Settings badges**: Design, Images and Texts each have a round "i"
 badge at their top right (32 px, above WCAG 2.2's 24 px target). It opens
@@ -176,7 +180,8 @@ Esc, the Close button or a click outside closes it, and focus goes back
 to the badge) that lists everything the fieldset applies: the design's
 exact colors, dashes, label colors and line width; each image's choice,
 place and size (12 % of the page) and the upload rules; the title, the
-subtitle kind, each page's exact subtitle and the font sizes. The values
+subtitle kind, each page's exact subtitle (none listed for "No
+subtitle") and the font sizes. The values
 come from the markup, which tests check against `DESIGNS` and the
 library's defaults.
 

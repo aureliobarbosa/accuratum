@@ -6,7 +6,8 @@
 > #50 is done (form, paper at the download step, A2; see
 > [PROJECT_KNOWLEDGE.md § Website redesign](PROJECT_KNOWLEDGE.md#website-redesign-issue-50-2026-12-19)).
 > **Left from it:** the owner approves the redrawn gallery
-> (`agent-out/i50/gallery/`, the #38 address under each drawing), then
+> (`agent-out/i50/gallery/`, the #38 address under each drawing; a new
+> run would also drop the year from the subtitle, part 3), then
 > it is regenerated and committed. **Next:** the collaborators' meeting
 > and the paper (goal 5). #38 (the site address under every drawing) is done. #54 (usage
 > counters) is done in code; the owner runs the one-time `gcloud` steps of

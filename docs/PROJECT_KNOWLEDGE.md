@@ -2732,3 +2732,36 @@ amendments of [ADR-0007](adr/0007-website-workspace-and-trust-boundary.md),
   page's structure tested.
 - Commits: 7a8d748 (usage events), 9a27e04 (paper at the download, A2),
   b4b4e1e (compass routes), 835f2ba (gallery), and this docs commit.
+
+### Part 3: one subtitle, without the year, or none
+
+The owner's answers after part 2: "only one subtitle, not two", chosen
+as the place or the period, and the dates without the year.
+
+- **Kinds:** `location` | `months` | `solstices` (default) | `none`
+  (`SUBTITLE_KINDS`). The form already had one `subtitle_kind` for both
+  pages and no per-page text fields, so nothing had to be removed; each
+  page's text is still derived from the one kind.
+- **Solstices drop the year:** `21/12 → 21/06` (pt-BR, es, fr: day and
+  month with two digits, as the owner wrote it), `Dec 21 → Jun 21` in
+  English through `date_label`, like the dial's date labels. The US
+  numeric `mm/dd/yyyy` went with the year, and so did `DATE_FORMATS`
+  (now the private `_day_and_month`). The dial's own labels stay
+  unpadded (`21/6`); only the subtitle pads.
+- **`none` is `""`:** the renderer already skips an empty header text,
+  so the title has the header to itself (it keeps its height; the header
+  is not re-centred). `GET /api/half-years` sends `"none": ""`; the
+  Text settings list no per-page subtitle for it.
+- **Form:** `months` and `solstices` sit in an `<optgroup>` "Period"
+  between "Location (latitude, longitude)" and "No subtitle"; each option
+  shows an example. `i18n.js` gained `data-i18n-label` (an optgroup's
+  `label`). No cached-page path: an old page only sends the old kinds.
+- **CLI unchanged:** it uses `default_subtitle` (ISO
+  `2025-12-21 / 2026-06-21`), a separate function; the example projects
+  were not regenerated.
+- **Gallery not regenerated:** its code path now writes `21/06 → 21/12`,
+  but `static/gallery/` still shows the year until the owner approves a
+  new run (the `agent-out/i50/gallery/` render predates this part).
+- Site PNGs looked at: `agent-out/i50b/` (solstices pt-BR and en, none).
+- Commits: 1664c9a (no year), e6c6eb9 (`none`, the period group), and
+  this docs commit.

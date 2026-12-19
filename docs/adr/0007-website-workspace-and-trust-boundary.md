@@ -12,7 +12,8 @@
   `title` replaces the four free texts), `orientation`, and
   `logo_choice`/`compass_choice` (package image, `custom` upload or
   `none`). `GET /api/half-years` takes `lang` and returns each kind's
-  subtitle. A page cached from before gets the defaults.
+  subtitle (`none` is `""`, added the same day). A page cached from
+  before gets the defaults.
 - **Amended 2026-12-19:** `paper` is no longer an input: the response
   carries the two-page PDF on every paper the site offers (`pdfs`), and
   the visitor picks one at the download step. A page cached from before
