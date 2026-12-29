@@ -306,8 +306,7 @@ only points at them, plus the owner's steps that have no issue.
   early (#69); `render()` and the default overlays' package paths (#70);
   exact solstice dates (#71); field tests of the dial (#63).
 - CLI: keep label edits across `--regenerate` (#59).
-- Website: the GitHub badge at the bottom (#72); the coordinates subtitle
-  not localized (#73).
+- Website: the coordinates subtitle not localized (#73).
 - Process: the collaborators' meeting and the paper (#66); a strategy to
   market the project (#53).
 - CI: the PyPI approval gate (#61); the devcontainer's GitHub CLI (#31).
@@ -324,14 +323,13 @@ share code and can go together.
    so turn each point into an issue (labels per CLAUDE.md), then fix them
    one per commit. No browser runs in the dev container (Chromium lacks
    `libatk`), so every UI change needs the owner's look on a local server.
-2. **Website polish: #73 + #72.** #73: first check whether a standard
+2. **Website polish: #73.** First check whether a standard
    fixes how coordinates are printed (ISO 6709, IBGE practice for pt-BR,
    the cardinal letters in es/fr); if one says "W" everywhere, comment
    that and change nothing, as the issue asks. Otherwise localize the
    `location` subtitle kind (`defaults/titles.py`, `subtitle_text`) in the
-   four languages. #72: move the GitHub badge next to the site version at
-   the bottom of the page. Both end in a `site-v0.6.1a` (ADR-0008:
-   a site-only release adds a letter).
+   four languages. #72 (the GitHub icon in the footer) is done. Both go
+   out in a `site-v0.6.1a` (ADR-0008: a site-only release adds a letter).
 3. **Library API: #70.** `render(plot, hints)` should resolve bundled
    `accuratum:` overlay paths itself, so the DEVELOPERS.md example loses
    its workaround. Small, TDD, no drawing change.

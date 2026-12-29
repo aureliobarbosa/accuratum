@@ -3098,3 +3098,12 @@ tag was moved to the fixed commit (it had never deployed). **Trap:** the
 web tests don't run `scripts/smoke.sh`, so a change to the API's request
 or response must update it by hand; run it against a local
 `uvicorn` before tagging.
+
+## GitHub icon in the footer (issue #72, 2026-12-29)
+
+- **Moved from the top bar to the footer**, next to the versions, as the
+  owner asked (aa3b998). Same link, title and 24 px size; it takes the
+  footer's muted color. [web/docs/UX.md](../web/docs/UX.md) is updated.
+- If `/api/health` fails, the footer now shows the icon alone instead of
+  staying empty.
+- Not deployed: it goes out with the next site release.
