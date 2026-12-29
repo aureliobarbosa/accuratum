@@ -12,10 +12,7 @@ The top bar stays on every page. It holds:
 - **About**;
 - **Gallery** (issue #22: between About and Contact);
 - **Contact**;
-- **a language selector**: `pt-BR` (the default), `en`, `es` and `fr`;
-- **a GitHub icon** linking to
-  [github.com/aureliobarbosa/accuratum](https://github.com/aureliobarbosa/accuratum).
-  It is there even while the repo is private.
+- **a language selector**: `pt-BR` (the default), `en`, `es` and `fr`.
 
 **Multilingual from the start.** Portuguese (Brazil) is the default
 language. Every visible string comes from one translation table per
@@ -27,8 +24,12 @@ one table.
 A small muted line at the bottom of every page shows the site's and the
 library's versions (the `footer.version` text, worded by the owner), read from
 `/api/health`. It is there so a deploy shows on the page even when nothing
-else changed (added 2026-11-26). If the request fails, the footer stays
-empty.
+else changed (added 2026-11-26).
+
+Next to the versions, a **GitHub icon** links to
+[github.com/aureliobarbosa/accuratum](https://github.com/aureliobarbosa/accuratum)
+(issue #72: it was in the top bar before). If the version request fails, the
+footer shows only the icon.
 
 ## 1. Landing page (`accuratum.web.app`)
 

@@ -360,6 +360,17 @@ def test_the_footer_shows_the_site_and_library_versions():
         assert {"{site}", "{library}"} <= set(re.findall(r"\{\w+\}", LOCALES[lang]["footer.version"])), lang
 
 
+def test_the_github_icon_is_in_the_footer_with_the_versions():
+    # Owner's choice (issue #72): next to the site version, no longer in the top bar.
+    topbar = re.search(r'<header class="topbar">(.*?)</header>', HTML, re.S).group(1)
+    footer = re.search(r'<footer class="site-footer">(.*?)</footer>', HTML, re.S).group(1)
+    assert "github" not in topbar
+    link = re.search(r'<a class="github"[^>]*>', footer).group(0)
+    assert 'href="https://github.com/aureliobarbosa/accuratum"' in link
+    assert 'data-i18n-title="nav.github"' in link  # its accessible name
+    assert HTML.count('class="github"') == 1
+
+
 # --- long texts: one HTML fragment per language ---------------------------------
 
 TEXTS = ["about", "contact", "gallery-invite"]  # translated into every language

@@ -632,7 +632,7 @@ async function loadVersions() {
     if (!response.ok) return;
     versions = await response.json();
   } catch {
-    return; // the footer just stays empty
+    return; // the footer just shows no versions
   }
   showVersions();
 }
