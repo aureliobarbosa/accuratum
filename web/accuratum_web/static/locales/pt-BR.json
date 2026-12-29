@@ -99,5 +99,7 @@
   "result.download": "Baixar PDF",
   "result.downloadSvg": "Baixar SVG (ZIP)",
   "result.elapsed": "Relógio de sol gerado em {seconds} segundos.",
-  "footer.version": "Accuratum {library} · site {site}"
+  "footer.version": "Accuratum {library} · site {site}",
+  "footer.copyright": "Copyright de Paulo Brito e Marco Barbosa, 2026.",
+  "footer.openSource": "Código aberto em"
 }

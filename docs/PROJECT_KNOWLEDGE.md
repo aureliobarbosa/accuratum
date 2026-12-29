@@ -3101,9 +3101,10 @@ or response must update it by hand; run it against a local
 
 ## GitHub icon in the footer (issue #72, 2026-12-29)
 
-- **Moved from the top bar to the footer**, next to the versions, as the
-  owner asked (aa3b998). Same link, title and 24 px size; it takes the
-  footer's muted color. [web/docs/UX.md](../web/docs/UX.md) is updated.
-- If `/api/health` fails, the footer now shows the icon alone instead of
-  staying empty.
+- **Moved from the top bar to the footer**, as the owner asked (aa3b998).
+  On review the footer became three lines: the versions, the copyright, and
+  "Open Source at" ending in the icon, now as big as the text. All are
+  translated. [web/docs/UX.md](../web/docs/UX.md) is updated.
+- The icon is drawn at 12 px, so padding with an equal negative margin
+  keeps its tap target at 24 px (WCAG 2.2).
 - Not deployed: it goes out with the next site release.

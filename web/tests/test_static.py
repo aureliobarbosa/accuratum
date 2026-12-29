@@ -371,6 +371,23 @@ def test_the_github_icon_is_in_the_footer_with_the_versions():
     assert HTML.count('class="github"') == 1
 
 
+def test_the_footer_has_the_copyright_and_open_source_lines():
+    # Owner's wording (issue #72): versions, copyright, then the icon ending the last line.
+    footer = re.search(r'<footer class="site-footer">(.*?)</footer>', HTML, re.S).group(1)
+    lines = re.findall(r"<p\b.*?</p>", footer, re.S)
+    assert len(lines) == 3
+    assert 'id="version"' in lines[0]
+    assert 'data-i18n="footer.copyright"' in lines[1]
+    assert lines[2].index('data-i18n="footer.openSource"') < lines[2].index('class="github"')
+    assert LOCALES["en"]["footer.copyright"] == "Copyright by Paulo Brito and Marco Barbosa, 2026."
+    assert LOCALES["en"]["footer.openSource"] == "Open Source at"
+
+
+def test_the_github_icon_is_as_big_as_the_footer_text():
+    icon = _css_rule(".github svg")
+    assert _declaration(icon, "width") == _declaration(icon, "height") == "1em"
+
+
 # --- long texts: one HTML fragment per language ---------------------------------
 
 TEXTS = ["about", "contact", "gallery-invite"]  # translated into every language

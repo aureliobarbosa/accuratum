@@ -21,15 +21,17 @@ one table.
 
 ## Every page: the footer
 
-A small muted line at the bottom of every page shows the site's and the
-library's versions (the `footer.version` text, worded by the owner), read from
-`/api/health`. It is there so a deploy shows on the page even when nothing
-else changed (added 2026-11-26).
+Three small muted lines at the bottom of every page, worded by the owner
+(issue #72):
 
-Next to the versions, a **GitHub icon** links to
-[github.com/aureliobarbosa/accuratum](https://github.com/aureliobarbosa/accuratum)
-(issue #72: it was in the top bar before). If the version request fails, the
-footer shows only the icon.
+1. the library's and the site's **versions** (`footer.version`), read from
+   `/api/health`, so a deploy shows on the page even when nothing else
+   changed (added 2026-11-26). If the request fails, the line stays empty;
+2. the **copyright** (`footer.copyright`);
+3. **"Open Source at"** (`footer.openSource`), ending in a **GitHub icon**, as
+   big as the text, that links to
+   [github.com/aureliobarbosa/accuratum](https://github.com/aureliobarbosa/accuratum).
+   It was in the top bar before.
 
 ## 1. Landing page (`accuratum.web.app`)
 

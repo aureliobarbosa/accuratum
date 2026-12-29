@@ -162,16 +162,11 @@ select, input:not([type="radio"]):not([type="file"]) {
 .search-results li { border-bottom: 1px solid var(--border); }
 .status { color: var(--muted); font-size: 0.875rem; margin: 0.5rem 0; min-height: 1.25rem; }
 .status[role="alert"] { color: var(--text); font-size: 1rem; }
-.site-footer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  color: var(--muted);
-  font-size: 0.75rem;
-  padding: 0 var(--gutter) 1.5rem;
-}
-.github { display: inline-flex; color: inherit; }
+.site-footer { color: var(--muted); font-size: 0.75rem; text-align: center; padding: 0 var(--gutter) 1.5rem; }
+.site-footer p { margin: 0; }
+/* The icon is as big as the text; the padding keeps a 24 px target (WCAG 2.2) without moving the line. */
+.github { display: inline-flex; padding: 0.5em; margin: -0.5em; color: inherit; vertical-align: -0.15em; }
+.github svg { width: 1em; height: 1em; }
 .github:hover { color: var(--accent); }
 .map {
   height: 60vh;
