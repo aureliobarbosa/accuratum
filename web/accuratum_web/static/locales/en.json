@@ -99,5 +99,7 @@
   "result.download": "Download PDF",
   "result.downloadSvg": "Download SVG (ZIP)",
   "result.elapsed": "Sundial generated in {seconds} seconds.",
-  "footer.version": "Accuratum {library} · Site {site}"
+  "footer.version": "Accuratum {library} · Site {site}",
+  "footer.copyright": "Copyright by Paulo Brito and Marco Barbosa, 2026.",
+  "footer.openSource": "Open Source at"
 }

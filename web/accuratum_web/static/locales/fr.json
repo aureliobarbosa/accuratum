@@ -99,5 +99,7 @@
   "result.download": "Télécharger le PDF",
   "result.downloadSvg": "Télécharger les SVG (ZIP)",
   "result.elapsed": "Cadran solaire généré en {seconds} secondes.",
-  "footer.version": "Site {site} · Accuratum {library}"
+  "footer.version": "Site {site} · Accuratum {library}",
+  "footer.copyright": "Copyright de Paulo Brito et Marco Barbosa, 2026.",
+  "footer.openSource": "Open source sur"
 }

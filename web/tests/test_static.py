@@ -360,6 +360,34 @@ def test_the_footer_shows_the_site_and_library_versions():
         assert {"{site}", "{library}"} <= set(re.findall(r"\{\w+\}", LOCALES[lang]["footer.version"])), lang
 
 
+def test_the_github_icon_is_in_the_footer_with_the_versions():
+    # Owner's choice (issue #72): next to the site version, no longer in the top bar.
+    topbar = re.search(r'<header class="topbar">(.*?)</header>', HTML, re.S).group(1)
+    footer = re.search(r'<footer class="site-footer">(.*?)</footer>', HTML, re.S).group(1)
+    assert "github" not in topbar
+    link = re.search(r'<a class="github"[^>]*>', footer).group(0)
+    assert 'href="https://github.com/aureliobarbosa/accuratum"' in link
+    assert 'data-i18n-title="nav.github"' in link  # its accessible name
+    assert HTML.count('class="github"') == 1
+
+
+def test_the_footer_has_the_copyright_and_open_source_lines():
+    # Owner's wording (issue #72): versions, copyright, then the icon ending the last line.
+    footer = re.search(r'<footer class="site-footer">(.*?)</footer>', HTML, re.S).group(1)
+    lines = re.findall(r"<p\b.*?</p>", footer, re.S)
+    assert len(lines) == 3
+    assert 'id="version"' in lines[0]
+    assert 'data-i18n="footer.copyright"' in lines[1]
+    assert lines[2].index('data-i18n="footer.openSource"') < lines[2].index('class="github"')
+    assert LOCALES["en"]["footer.copyright"] == "Copyright by Paulo Brito and Marco Barbosa, 2026."
+    assert LOCALES["en"]["footer.openSource"] == "Open Source at"
+
+
+def test_the_github_icon_is_as_big_as_the_footer_text():
+    icon = _css_rule(".github svg")
+    assert _declaration(icon, "width") == _declaration(icon, "height") == "1em"
+
+
 # --- long texts: one HTML fragment per language ---------------------------------
 
 TEXTS = ["about", "contact", "gallery-invite"]  # translated into every language

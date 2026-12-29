@@ -12,10 +12,7 @@ The top bar stays on every page. It holds:
 - **About**;
 - **Gallery** (issue #22: between About and Contact);
 - **Contact**;
-- **a language selector**: `pt-BR` (the default), `en`, `es` and `fr`;
-- **a GitHub icon** linking to
-  [github.com/aureliobarbosa/accuratum](https://github.com/aureliobarbosa/accuratum).
-  It is there even while the repo is private.
+- **a language selector**: `pt-BR` (the default), `en`, `es` and `fr`.
 
 **Multilingual from the start.** Portuguese (Brazil) is the default
 language. Every visible string comes from one translation table per
@@ -24,11 +21,17 @@ one table.
 
 ## Every page: the footer
 
-A small muted line at the bottom of every page shows the site's and the
-library's versions (the `footer.version` text, worded by the owner), read from
-`/api/health`. It is there so a deploy shows on the page even when nothing
-else changed (added 2026-11-26). If the request fails, the footer stays
-empty.
+Three small muted lines at the bottom of every page, worded by the owner
+(issue #72):
+
+1. the library's and the site's **versions** (`footer.version`), read from
+   `/api/health`, so a deploy shows on the page even when nothing else
+   changed (added 2026-11-26). If the request fails, the line stays empty;
+2. the **copyright** (`footer.copyright`);
+3. **"Open Source at"** (`footer.openSource`), ending in a **GitHub icon**, as
+   big as the text, that links to
+   [github.com/aureliobarbosa/accuratum](https://github.com/aureliobarbosa/accuratum).
+   It was in the top bar before.
 
 ## 1. Landing page (`accuratum.web.app`)
 

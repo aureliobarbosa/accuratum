@@ -3098,3 +3098,13 @@ tag was moved to the fixed commit (it had never deployed). **Trap:** the
 web tests don't run `scripts/smoke.sh`, so a change to the API's request
 or response must update it by hand; run it against a local
 `uvicorn` before tagging.
+
+## GitHub icon in the footer (issue #72, 2026-12-29)
+
+- **Moved from the top bar to the footer**, as the owner asked (aa3b998).
+  On review the footer became three lines: the versions, the copyright, and
+  "Open Source at" ending in the icon, now as big as the text. All are
+  translated. [web/docs/UX.md](../web/docs/UX.md) is updated.
+- The icon is drawn at 12 px, so padding with an equal negative margin
+  keeps its tap target at 24 px (WCAG 2.2).
+- Not deployed: it goes out with the next site release.

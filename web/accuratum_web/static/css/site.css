@@ -64,8 +64,6 @@ a { color: var(--accent); }
 .nav a { color: var(--text); text-decoration: none; padding: 0.25rem 0; }
 .nav a:hover { color: var(--accent); text-decoration: underline; }
 .topbar-end { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
-.github { display: inline-flex; color: var(--text); }
-.github:hover { color: var(--accent); }
 
 select, input:not([type="radio"]):not([type="file"]) {
   font: inherit;
@@ -164,7 +162,12 @@ select, input:not([type="radio"]):not([type="file"]) {
 .search-results li { border-bottom: 1px solid var(--border); }
 .status { color: var(--muted); font-size: 0.875rem; margin: 0.5rem 0; min-height: 1.25rem; }
 .status[role="alert"] { color: var(--text); font-size: 1rem; }
-.site-footer { color: var(--muted); font-size: 0.75rem; text-align: center; padding: 0 var(--gutter) 1.5rem; min-height: 1rem; }
+.site-footer { color: var(--muted); font-size: 0.75rem; text-align: center; padding: 0 var(--gutter) 1.5rem; }
+.site-footer p { margin: 0; }
+/* The icon is as big as the text; the padding keeps a 24 px target (WCAG 2.2) without moving the line. */
+.github { display: inline-flex; padding: 0.5em; margin: -0.5em; color: inherit; vertical-align: -0.15em; }
+.github svg { width: 1em; height: 1em; }
+.github:hover { color: var(--accent); }
 .map {
   height: 60vh;
   min-height: 300px;
